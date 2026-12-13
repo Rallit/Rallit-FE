@@ -128,6 +128,10 @@ export default function App() {
                 )
               }
             />
+            <Route
+              path="players"
+              element={<MainTabPlaceholder title="플레이어" />}
+            />
             <Route path="schedule" element={<MatchSchedulePage />} />
             <Route path="my" element={<MainTabPlaceholder title="마이" />} />
           </Route>

@@ -2,12 +2,20 @@ import homeActiveIcon from "../../assets/icons/home-active.svg";
 import homeIcon from "../../assets/icons/home.svg";
 import myActiveIcon from "../../assets/icons/my-active.svg";
 import myIcon from "../../assets/icons/my.svg";
+import playerActiveIcon from "../../assets/icons/player-active.svg";
+import playerIcon from "../../assets/icons/player.svg";
 import tennisActiveIcon from "../../assets/icons/tennis-active.svg";
 import tennisIcon from "../../assets/icons/tennis.svg";
 import { BottomNavItem } from "./BottomNavItem";
 
 const items = [
   { href: "/", label: "홈", icon: homeIcon, activeIcon: homeActiveIcon },
+  {
+    href: "/players",
+    label: "플레이어",
+    icon: playerIcon,
+    activeIcon: playerActiveIcon,
+  },
   {
     href: "/schedule",
     label: "매치 현황",
