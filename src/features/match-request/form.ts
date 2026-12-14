@@ -1,5 +1,6 @@
 import type { ActivityArea } from "@/apis/locations";
 import {
+  LAST_HOUR,
   MAX_NTRP,
   MIN_NTRP,
   NTRP_STEP,
@@ -16,7 +17,6 @@ export function savedMatchRequestResultsPath(requestId: number) {
   return `/match-requests/${requestId}/results`;
 }
 export const MAX_REQUEST_AREAS = 3;
-export const LAST_REQUEST_HOUR = 24;
 
 type MatchRequestDraft = {
   dates: string[];
@@ -59,7 +59,7 @@ export function getMatchRequest(draft: MatchRequestDraft): MatchRequest | null {
     !Number.isInteger(startHour) ||
     !Number.isInteger(endHour) ||
     startHour < 0 ||
-    endHour > LAST_REQUEST_HOUR ||
+    endHour > LAST_HOUR ||
     startHour >= endHour ||
     activityAreas.length === 0 ||
     activityAreas.length > MAX_REQUEST_AREAS ||

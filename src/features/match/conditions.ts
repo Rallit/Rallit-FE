@@ -10,3 +10,4 @@ export const matchFormats = [
 ] as const;
 
 export type MatchFormat = (typeof matchFormats)[number]["value"];
+export const LAST_HOUR = 24;

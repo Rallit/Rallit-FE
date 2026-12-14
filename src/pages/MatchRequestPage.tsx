@@ -9,13 +9,11 @@ import { Checkbox } from "@/components/Checkbox";
 import { DaySelector } from "@/components/DaySelector";
 import { Header } from "@/components/Header";
 import { PageLayout } from "@/components/layout/PageLayout";
-import {
-  MatchRequestTimePicker,
-  type MatchRequestTimeRange,
-} from "@/components/match-request/MatchRequestTimePicker";
+import { TimeRangePicker, type TimeRange } from "@/components/TimeRangePicker";
 import { RangeSlider, type RangeSliderValue } from "@/components/RangeSlider";
 import { SelectionChip } from "@/components/SelectionChip";
 import {
+  LAST_HOUR,
   MAX_NTRP,
   MIN_NTRP,
   NTRP_STEP,
@@ -24,7 +22,6 @@ import {
 } from "@/features/match/conditions";
 
 import {
-  LAST_REQUEST_HOUR,
   MATCH_REQUEST_COMPLETE_PATH,
   MAX_REQUEST_AREAS,
   getMatchRequest,
@@ -115,7 +112,7 @@ export default function MatchRequestPage() {
     getCalendar(new Date()),
   );
   const [selectedDates, setSelectedDates] = useState<string[]>([]);
-  const [timeRange, setTimeRange] = useState<MatchRequestTimeRange>({
+  const [timeRange, setTimeRange] = useState<TimeRange>({
     startHour: null,
     endHour: null,
   });
@@ -172,7 +169,7 @@ export default function MatchRequestPage() {
   const todayOnly =
     selectedDates.length === 1 && selectedDates[0] === days[0].id;
   const minStartHour = todayOnly ? seoulHour + 1 : 0;
-  const hasTimeLeft = minStartHour < LAST_REQUEST_HOUR;
+  const hasTimeLeft = minStartHour < LAST_HOUR;
   const showTodayTimeCaption =
     selectedDates.length > 1 &&
     selectedDates.includes(days[0].id) &&
@@ -306,7 +303,7 @@ export default function MatchRequestPage() {
               }
             />
             <div className="grid gap-(--spacing-gap-small)">
-              <MatchRequestTimePicker
+              <TimeRangePicker
                 value={availableTimeRange}
                 onChange={setTimeRange}
                 minStartHour={minStartHour}
