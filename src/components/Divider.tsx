@@ -10,17 +10,17 @@ export function Divider(props: DividerProps) {
         ? "h-(--unit-16) w-px"
         : "h-(--unit-32) w-px"
       : props.variant === "thick"
-        ? "h-(--unit-4) w-full"
+        ? "h-(--unit-8) w-full"
         : "h-px w-full";
+  const color =
+    props.orientation !== "vertical" && props.variant === "thick"
+      ? "bg-(--border-neutral-weak)"
+      : "bg-(--border-neutral-default)";
 
   return (
     <span
       aria-hidden="true"
-      className={[
-        "block shrink-0 bg-(--border-neutral-default)",
-        size,
-        props.className,
-      ]
+      className={["block shrink-0", color, size, props.className]
         .filter(Boolean)
         .join(" ")}
     />

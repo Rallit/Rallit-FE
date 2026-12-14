@@ -64,7 +64,7 @@ export function ApplySheet({ match, onClose, onApplied }: ApplySheetProps) {
     >
       {(dismiss) => (
         <>
-          <div className="flex flex-col gap-(--spacing-gap-large) px-(--spacing-padding-large) py-(--spacing-padding-medium)">
+          <div className="flex flex-col gap-(--spacing-gap-large) px-(--spacing-padding-large) py-(--spacing-padding-large)">
             {/* 임시: API에 구 정보가 없어 장소에 코트명을 표시합니다. */}
             <SummaryBox
               date={formatMatchDate(match.startsAt)}
