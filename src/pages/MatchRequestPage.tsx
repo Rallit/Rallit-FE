@@ -30,7 +30,7 @@ import {
   getMatchRequest,
 } from "@/features/match-request/form";
 import { storeMatchRequest } from "@/features/match-request/storage.web";
-import { formatRequestedNtrp } from "@/features/match-request/summary";
+import { formatRequestedNtrp } from "@/features/match/format";
 import {
   toMatchRequestConditions,
   type MatchRequestCompletion,

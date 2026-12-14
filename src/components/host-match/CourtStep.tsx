@@ -15,7 +15,7 @@ import {
   toFeeDigits,
   type CourtDraft,
 } from "@/features/host-match/form";
-import { formatMatchDate } from "@/features/match-request/summary";
+import { formatMatchDate } from "@/features/match/format";
 import { COURTS_MOCK } from "@/mocks/courts";
 import { CourtSearchSheet } from "./CourtSearchSheet";
 

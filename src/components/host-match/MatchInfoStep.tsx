@@ -16,7 +16,7 @@ import {
   NTRP_STEP,
   matchFormats,
 } from "@/features/match/conditions";
-import { formatRequestedNtrp } from "@/features/match-request/summary";
+import { formatRequestedNtrp } from "@/features/match/format";
 
 const ageGroups = [
   { value: "TEENS", label: "10대" },

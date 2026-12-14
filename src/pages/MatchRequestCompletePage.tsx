@@ -13,10 +13,8 @@ import {
   savedMatchRequestResultsPath,
 } from "@/features/match-request/form";
 import type { MatchRequestCompletion } from "@/features/match-request/submission";
-import {
-  formatMatchDate,
-  formatMatchTimeRange,
-} from "@/features/match-request/summary";
+import { formatMatchTimeRange } from "@/features/match-request/summary";
+import { formatMatchDate } from "@/features/match/format";
 
 export default function MatchRequestCompletePage() {
   const navigate = useNavigate();

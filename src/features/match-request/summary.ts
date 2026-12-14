@@ -1,18 +1,8 @@
 import type { ActivityArea } from "@/apis/locations";
 import type { SavedMatchRequest } from "@/apis/matchRequests";
-import { MAX_NTRP, matchFormats } from "@/features/match/conditions";
+import { matchFormats } from "@/features/match/conditions";
+import { formatMatchDate } from "@/features/match/format";
 import type { MatchRequest } from "./form";
-
-const weekdayFormat = new Intl.DateTimeFormat("ko-KR", { weekday: "short" });
-
-export function formatMatchDate(date: string, weekdaySeparator = "") {
-  const selected = new Date(date + "T00:00:00");
-  return `${selected.getMonth() + 1}.${selected.getDate()}${weekdaySeparator}(${weekdayFormat.format(selected)})`;
-}
-
-export function formatRequestedNtrp(value: number) {
-  return value.toFixed(1) + (value === MAX_NTRP ? "+" : "");
-}
 
 export function formatHour(hour: number) {
   return String(hour).padStart(2, "0") + ":00";
