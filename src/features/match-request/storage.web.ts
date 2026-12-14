@@ -1,5 +1,6 @@
 import { authMode } from "@/platform/authConfig.web";
-import { getMatchRequest, matchFormats, type MatchRequest } from "./form";
+import { matchFormats } from "@/features/match/conditions";
+import { getMatchRequest, type MatchRequest } from "./form";
 
 export type StoredMatchRequest = {
   id: string;

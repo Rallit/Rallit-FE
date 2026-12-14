@@ -1,5 +1,5 @@
 import type { OnboardingProfile } from "@/apis/onboarding.types";
-import type { MatchFormat } from "@/features/match-request/form";
+import type { MatchFormat } from "@/features/match/conditions";
 
 export const HOST_MATCH_NEW_PATH = "/host/matches/new";
 export const HOST_MATCH_PREVIEW_PATH = "/host/matches/preview";

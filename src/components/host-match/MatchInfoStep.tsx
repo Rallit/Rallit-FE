@@ -15,7 +15,7 @@ import {
   MIN_NTRP,
   NTRP_STEP,
   matchFormats,
-} from "@/features/match-request/form";
+} from "@/features/match/conditions";
 import { formatRequestedNtrp } from "@/features/match-request/summary";
 
 const ageGroups = [

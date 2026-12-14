@@ -1,4 +1,10 @@
 import type { ActivityArea } from "@/apis/locations";
+import {
+  MAX_NTRP,
+  MIN_NTRP,
+  NTRP_STEP,
+  type MatchFormat,
+} from "@/features/match/conditions";
 
 export const MATCH_REQUEST_PATH = "/match-requests/new";
 export const MATCH_REQUEST_COMPLETE_PATH = "/match-requests/complete";
@@ -11,18 +17,6 @@ export function savedMatchRequestResultsPath(requestId: number) {
 }
 export const MAX_REQUEST_AREAS = 3;
 export const LAST_REQUEST_HOUR = 24;
-export const MIN_NTRP = 1;
-export const MAX_NTRP = 4;
-export const NTRP_STEP = 0.5;
-
-export const matchFormats = [
-  { value: "SINGLES", label: "단식" },
-  { value: "RALLY", label: "랠리" },
-  { value: "DOUBLES", label: "복식" },
-  { value: "MIXED_DOUBLES", label: "혼합복식" },
-] as const;
-
-export type MatchFormat = (typeof matchFormats)[number]["value"];
 
 type MatchRequestDraft = {
   dates: string[];

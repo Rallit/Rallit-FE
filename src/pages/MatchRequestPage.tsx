@@ -16,15 +16,18 @@ import {
 import { RangeSlider, type RangeSliderValue } from "@/components/RangeSlider";
 import { SelectionChip } from "@/components/SelectionChip";
 import {
-  LAST_REQUEST_HOUR,
-  MATCH_REQUEST_COMPLETE_PATH,
   MAX_NTRP,
-  MAX_REQUEST_AREAS,
   MIN_NTRP,
   NTRP_STEP,
-  getMatchRequest,
   matchFormats,
   type MatchFormat,
+} from "@/features/match/conditions";
+
+import {
+  LAST_REQUEST_HOUR,
+  MATCH_REQUEST_COMPLETE_PATH,
+  MAX_REQUEST_AREAS,
+  getMatchRequest,
 } from "@/features/match-request/form";
 import { storeMatchRequest } from "@/features/match-request/storage.web";
 import { formatRequestedNtrp } from "@/features/match-request/summary";

@@ -1,6 +1,7 @@
 import type { ActivityArea } from "@/apis/locations";
 import type { SavedMatchRequest } from "@/apis/matchRequests";
-import { MAX_NTRP, matchFormats, type MatchRequest } from "./form";
+import { MAX_NTRP, matchFormats } from "@/features/match/conditions";
+import type { MatchRequest } from "./form";
 
 const weekdayFormat = new Intl.DateTimeFormat("ko-KR", { weekday: "short" });
 

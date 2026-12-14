@@ -6,10 +6,10 @@ import completionImage from "../../assets/images/match-request-placeholder.png";
 import { IconButton } from "@/components/IconButton";
 import { Toast } from "@/components/Toast";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { matchFormats } from "@/features/match/conditions";
 import {
   MATCH_REQUEST_PATH,
   MATCH_REQUEST_RESULTS_PATH,
-  matchFormats,
   savedMatchRequestResultsPath,
 } from "@/features/match-request/form";
 import type { MatchRequestCompletion } from "@/features/match-request/submission";

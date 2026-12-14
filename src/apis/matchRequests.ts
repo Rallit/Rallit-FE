@@ -1,6 +1,6 @@
 import { ApiError } from "@/apis/client";
 import type { RecommendedMatchesPage } from "@/apis/matches.types";
-import type { MatchFormat } from "@/features/match-request/form";
+import type { MatchFormat } from "@/features/match/conditions";
 import { requestWithAuth } from "@/services/authSession";
 
 export type MatchRequestConditions = {
