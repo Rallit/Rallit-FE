@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { getRecommendedMatches } from "@/apis/matches";
 import { ActionButton } from "@/components/ActionButton";
 import { TextButton } from "@/components/TextButton";
-import { HomeMatchRequestList } from "@/components/home/HomeMatchRequestList";
 import { RecommendedMatchCarousel } from "@/components/home/RecommendedMatchCarousel";
 import { RECOMMENDED_MATCHES_MOCK } from "@/components/home/recommendedMatches.mock";
 import {
@@ -16,15 +15,9 @@ const EMPTY_MESSAGE =
 
 type HomePageProps = {
   matches?: readonly RecommendedMatch[];
-  onRequestMatch?: () => void;
-  userId: number;
 };
 
-export default function HomePage({
-  matches: suppliedMatches,
-  onRequestMatch,
-  userId,
-}: HomePageProps) {
+export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
     attempt: number;
@@ -104,12 +97,6 @@ export default function HomePage({
           </p>
         </div>
       )}
-      <HomeMatchRequestList
-        key={userId}
-        userId={userId}
-        onRequestMatch={onRequestMatch}
-        promptSpacing={showEmpty ? "mt-1" : "mt-3"}
-      />
     </div>
   );
 }
