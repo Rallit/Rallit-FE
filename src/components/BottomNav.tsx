@@ -29,7 +29,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="하단 메뉴"
-      className="box-border flex h-[69px] w-full justify-between border-t border-(--border-neutral-weak) bg-(--bg-neutral-default) px-(--spacing-padding-extra-large)"
+      className="box-border flex h-[71px] w-full justify-between border-t border-(--border-neutral-weak) bg-(--bg-neutral-default) px-(--spacing-padding-extra-large)"
     >
       {items.map(({ href, label, icon, activeIcon }) => (
         <BottomNavItem
