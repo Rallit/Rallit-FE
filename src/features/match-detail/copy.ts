@@ -13,7 +13,16 @@ export const APPLIED_TOAST = "호스트가 수락하면 알려드릴게요";
 export const applicationBlockLabels: Record<ApplicationBlockReason, string> = {
   MATCH_RECRUITMENT_CLOSED: "모집 마감",
   HOST_NOT_ALLOWED: "내가 연 매치",
-  GENDER_NOT_RECRUITED: "모집 성별이 아니에요",
+  GENDER_NOT_RECRUITED: "신청하기",
   RECRUITMENT_FULL: "모집 인원 마감",
   APPLICATION_DUPLICATED: "수락 대기중",
 };
+
+export function getIneligibleMessage(
+  reason: ApplicationBlockReason | null,
+  nickname: string,
+) {
+  if (reason !== "GENDER_NOT_RECRUITED") return null;
+
+  return `${nickname}님은 신청할 수 없는 매치예요`;
+}

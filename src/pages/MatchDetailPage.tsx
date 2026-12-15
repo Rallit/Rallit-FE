@@ -4,12 +4,14 @@ import clockIcon from "../../assets/icons/clock.svg";
 import participantIcon from "../../assets/icons/match-participant.svg";
 import parkingIcon from "../../assets/icons/parking.svg";
 import showerIcon from "../../assets/icons/shower.svg";
+import alertIcon from "../../assets/icons/toast-alert-round.svg";
 import { getMatchDetail } from "@/apis/matches";
 import type { MatchDetail } from "@/apis/matches.types";
 import { ActionButton } from "@/components/ActionButton";
 import { Badge } from "@/components/Badge";
 import { Divider } from "@/components/Divider";
 import { Header } from "@/components/Header";
+import { useAuthContext } from "@/hooks/useAuthContext";
 import { useSignedImage } from "@/hooks/useSignedImage";
 import { ProfileCard } from "@/components/ProfileCard";
 import { PageLayout } from "@/components/layout/PageLayout";
@@ -27,6 +29,7 @@ import {
   APPLIED_TOAST,
   REFUND_POLICY,
   applicationBlockLabels,
+  getIneligibleMessage,
 } from "@/features/match-detail/copy";
 
 const HEADER_SCROLL_THRESHOLD = 240;
@@ -40,6 +43,7 @@ type DetailResult = { key: string; match?: MatchDetail; failed?: boolean };
 
 export default function MatchDetailPage() {
   const navigate = useNavigate();
+  const { authState } = useAuthContext();
   const { matchId } = useParams();
   const id = Number(matchId);
   const validId = Number.isSafeInteger(id) && id > 0;
@@ -88,6 +92,13 @@ export default function MatchDetailPage() {
 
   const current = result?.key === requestKey ? result : undefined;
   const match = current?.match;
+  const ineligibleMessage =
+    match && authState.status === "authenticated"
+      ? getIneligibleMessage(
+          match.applicationBlockReason,
+          authState.user.nickname,
+        )
+      : null;
   const courtImage = useSignedImage(match?.court.thumbnailUrl);
   const hostImage = useSignedImage(match?.host.profileImageUrl);
 
@@ -182,9 +193,12 @@ export default function MatchDetailPage() {
 
       {match && (
         <div className="pt-5 pb-8">
-          <Badge>
-            {`${match.recruitmentOpen ? "모집중" : "모집 마감"} ${match.currentParticipantCount}/${match.capacity}`}
-          </Badge>
+          <div className="flex items-center gap-(--spacing-gap-micro)">
+            <Badge>
+              {`${match.recruitmentOpen ? "모집중" : "모집 마감"} ${match.currentParticipantCount}/${match.capacity}`}
+            </Badge>
+            {match.ranked && <Badge variant="blue">랭킹</Badge>}
+          </div>
 
           <section className="mt-3 flex flex-col gap-(--spacing-gap-small)">
             <h1 className="typography-heading-bold m-0 text-(color:--fg-neutral-default)">
@@ -302,8 +316,9 @@ export default function MatchDetailPage() {
         />
       )}
       <Toast
-        message={toast}
-        onDismiss={() => setToast(null)}
+        message={ineligibleMessage ?? toast}
+        icon={ineligibleMessage ? alertIcon : undefined}
+        onDismiss={ineligibleMessage ? undefined : () => setToast(null)}
         className="pointer-events-none fixed inset-x-0 bottom-[calc(93px+env(safe-area-inset-bottom,0px))] z-20 mx-auto flex max-w-[480px] justify-center px-(--unit-16)"
       />
     </PageLayout>

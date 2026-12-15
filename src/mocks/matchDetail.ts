@@ -3,6 +3,9 @@ import type { MatchDetail } from "@/apis/matches.types";
 export function createMockMatchDetail(matchId: number): MatchDetail {
   const resultFixture =
     (matchId >= 101 && matchId <= 108) || (matchId >= 201 && matchId <= 207);
+  // 화면 확인용: 1번은 랭킹 매치, 2번은 모집 성별 불일치입니다.
+  const genderMismatch = matchId === 2;
+
   return {
     matchId,
     matchStatus: "RECRUITING",
@@ -16,8 +19,9 @@ export function createMockMatchDetail(matchId: number): MatchDetail {
     capacity: 4,
     recruitmentDeadline: "2026-12-22T14:00:00+09:00",
     recruitmentOpen: true,
-    canApply: true,
-    applicationBlockReason: null,
+    canApply: !genderMismatch,
+    applicationBlockReason: genderMismatch ? "GENDER_NOT_RECRUITED" : null,
+    ranked: matchId === 1,
     maleRecruitCount: 2,
     femaleRecruitCount: 0,
     preferredAgeGroups: [],
