@@ -11,7 +11,8 @@ export type ApplicationBlockReason =
   | "HOST_NOT_ALLOWED"
   | "GENDER_NOT_RECRUITED"
   | "RECRUITMENT_FULL"
-  | "APPLICATION_DUPLICATED";
+  | "APPLICATION_DUPLICATED"
+  | "APPLICATION_REJECTED";
 
 export type ApplicationStatus =
   | "PENDING"
