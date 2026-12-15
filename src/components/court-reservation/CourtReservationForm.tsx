@@ -11,7 +11,6 @@ import {
   type CourtDraft,
 } from "@/features/court-reservation/form";
 import { formatMatchDate } from "@/features/match/format";
-import { COURTS_MOCK } from "@/mocks/courts";
 import { CourtSearchSheet } from "./CourtSearchSheet";
 
 type CourtReservationFormProps = {
@@ -47,21 +46,14 @@ export function CourtReservationForm({
           aria-controls={courtSheetId}
           aria-expanded={courtSheetOpen}
           placeholder="예약한 코트를 선택해주세요"
-          value={value.courtName || undefined}
+          value={value.court?.name}
           trailingIcon={searchIcon}
           onClick={() => setCourtSheetOpen(true)}
         />
         <CourtSearchSheet
           id={courtSheetId}
           open={courtSheetOpen}
-          courts={COURTS_MOCK}
-          onSelect={(court) =>
-            onChange({
-              ...value,
-              courtId: court.id,
-              courtName: court.name,
-            })
-          }
+          onSelect={(court) => onChange({ ...value, court })}
           onDismiss={() => setCourtSheetOpen(false)}
         />
       </div>

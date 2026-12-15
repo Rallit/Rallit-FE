@@ -1,5 +1,6 @@
 import type { CourtSearchPage, CourtSearchParams } from "@/apis/courts.types";
 import { ApiError } from "@/apis/client";
+import { authMode } from "@/platform/authConfig.web";
 import { requestWithAuth } from "@/services/authSession";
 
 export async function getCourts(
@@ -25,6 +26,13 @@ export async function getCourts(
     }
     query.set("latitude", String(location.latitude));
     query.set("longitude", String(location.longitude));
+  }
+
+  if (import.meta.env.DEV && authMode === "mock") {
+    signal?.throwIfAborted();
+    const { createMockCourtSearchPage } = await import("@/mocks/courts");
+    signal?.throwIfAborted();
+    return createMockCourtSearchPage(trimmedKeyword, page, size);
   }
 
   const result = await requestWithAuth<CourtSearchPage>(
