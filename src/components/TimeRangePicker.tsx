@@ -3,8 +3,8 @@ import { BottomCTA } from "@/components/BottomCTA";
 import { BottomSheet } from "@/components/BottomSheet";
 import { NumberWheel } from "@/components/NumberWheel";
 import { Select } from "@/components/Select";
+import { LAST_HOUR } from "@/features/match/conditions";
 
-import { LAST_REQUEST_HOUR } from "@/features/match-request/form";
 const fields = [
   {
     key: "startHour",
@@ -22,7 +22,7 @@ const fields = [
   },
 ] as const;
 
-export type MatchRequestTimeRange = {
+export type TimeRange = {
   startHour: number | null;
   endHour: number | null;
 };
@@ -32,32 +32,32 @@ const gapStyles = {
   medium: "gap-(--spacing-gap-medium)",
 };
 
-type TimePickerProps = {
-  value: MatchRequestTimeRange;
-  onChange: (value: MatchRequestTimeRange) => void;
+type TimeRangePickerProps = {
+  value: TimeRange;
+  onChange: (value: TimeRange) => void;
   gap?: keyof typeof gapStyles;
   minStartHour?: number;
 };
 
 type Draft = { field: (typeof fields)[number]; hour: number };
 
-export function MatchRequestTimePicker({
+export function TimeRangePicker({
   value,
   onChange,
   gap = "medium",
   minStartHour = 0,
-}: TimePickerProps) {
+}: TimeRangePickerProps) {
   const dialogId = useId();
   const [draft, setDraft] = useState<Draft | null>(null);
 
   const limits = {
     startHour: {
       first: minStartHour,
-      last: (value.endHour ?? LAST_REQUEST_HOUR) - 1,
+      last: (value.endHour ?? LAST_HOUR) - 1,
     },
     endHour: {
       first: (value.startHour ?? minStartHour) + 1,
-      last: LAST_REQUEST_HOUR,
+      last: LAST_HOUR,
     },
   };
   const draftLimits = draft ? limits[draft.field.key] : null;

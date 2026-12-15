@@ -6,20 +6,11 @@ import {
   MainTabPlaceholder,
   MainTabsLayout,
 } from "@/components/layout/MainTabsLayout";
-import {
-  MATCH_REQUEST_COMPLETE_PATH,
-  MATCH_REQUEST_RESULTS_PATH,
-  MATCH_REQUEST_PATH,
-  SAVED_MATCH_REQUEST_RESULTS_PATH,
-} from "@/features/match-request/form";
 import { useAuthContext } from "@/hooks/useAuthContext";
 import AuthCompletePage from "@/pages/AuthCompletePage";
 import HomePage from "@/pages/HomePage";
 import MatchSchedulePage from "@/pages/MatchSchedulePage";
 import LoginPage from "@/pages/LoginPage";
-import MatchRequestCompletePage from "@/pages/MatchRequestCompletePage";
-import MatchRequestPage from "@/pages/MatchRequestPage";
-import MatchRequestResultsPage from "@/pages/MatchRequestResultsPage";
 import OnboardingPage from "@/pages/OnboardingPage";
 import MatchDetailPage from "@/pages/MatchDetailPage";
 import {
@@ -73,7 +64,6 @@ function OnboardingIntroRoute() {
 }
 
 export default function App() {
-  const navigate = useNavigate();
   const { authState, completeLogin } = useAuthContext();
   const loginDestination =
     authState.status === "authenticated" && authState.user.onboardingCompleted
@@ -119,14 +109,7 @@ export default function App() {
           <Route element={<MainTabsLayout />}>
             <Route
               index
-              element={
-                authState.status === "authenticated" && (
-                  <HomePage
-                    userId={authState.user.id}
-                    onRequestMatch={() => void navigate(MATCH_REQUEST_PATH)}
-                  />
-                )
-              }
+              element={authState.status === "authenticated" && <HomePage />}
             />
             <Route
               path="players"
@@ -140,19 +123,6 @@ export default function App() {
           <Route
             path={HOST_MATCH_PREVIEW_PATH}
             element={<HostMatchPreviewPage />}
-          />
-          <Route path={MATCH_REQUEST_PATH} element={<MatchRequestPage />} />
-          <Route
-            path={MATCH_REQUEST_COMPLETE_PATH}
-            element={<MatchRequestCompletePage />}
-          />
-          <Route
-            path={MATCH_REQUEST_RESULTS_PATH}
-            element={<MatchRequestResultsPage />}
-          />
-          <Route
-            path={SAVED_MATCH_REQUEST_RESULTS_PATH}
-            element={<MatchRequestResultsPage />}
           />
         </Route>
 

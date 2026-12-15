@@ -5,7 +5,7 @@ import { BottomCTA } from "@/components/BottomCTA";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Calendar } from "@/components/Calendar";
 import { IconButton } from "@/components/IconButton";
-import { MatchRequestTimePicker } from "@/components/match-request/MatchRequestTimePicker";
+import { TimeRangePicker } from "@/components/TimeRangePicker";
 import { Select } from "@/components/Select";
 import { TextInputField } from "@/components/TextInputField";
 import { UploadZone } from "@/components/UploadZone";
@@ -15,7 +15,7 @@ import {
   toFeeDigits,
   type CourtDraft,
 } from "@/features/host-match/form";
-import { formatMatchDate } from "@/features/match-request/summary";
+import { formatMatchDate } from "@/features/match/format";
 import { COURTS_MOCK } from "@/mocks/courts";
 import { CourtSearchSheet } from "./CourtSearchSheet";
 
@@ -131,7 +131,7 @@ export function CourtStep({
 
       <div className="grid gap-(--spacing-gap-medium)">
         <p className={`m-0 ${labelStyle}`}>이용 시간</p>
-        <MatchRequestTimePicker
+        <TimeRangePicker
           gap="small"
           value={{ startHour: value.startHour, endHour: value.endHour }}
           onChange={(time) => onChange({ ...value, ...time })}
