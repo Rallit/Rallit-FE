@@ -40,7 +40,6 @@ export type CourtDraft = {
   date: string | null;
   startHour: number | null;
   endHour: number | null;
-  fee: string;
 };
 
 export const initialCourtDraft: CourtDraft = {
@@ -50,7 +49,6 @@ export const initialCourtDraft: CourtDraft = {
   date: null,
   startHour: null,
   endHour: null,
-  fee: "",
 };
 
 export function isCourtDraftReady(draft: CourtDraft) {
@@ -59,8 +57,7 @@ export function isCourtDraftReady(draft: CourtDraft) {
     draft.courtNumber.trim() !== "" &&
     draft.date !== null &&
     draft.startHour !== null &&
-    draft.endHour !== null &&
-    draft.fee.trim() !== ""
+    draft.endHour !== null
   );
 }
 

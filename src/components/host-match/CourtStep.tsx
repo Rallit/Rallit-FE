@@ -10,9 +10,7 @@ import { Select } from "@/components/Select";
 import { TextInputField } from "@/components/TextInputField";
 import { UploadZone } from "@/components/UploadZone";
 import {
-  formatFee,
   getReservableDateRange,
-  toFeeDigits,
   type CourtDraft,
 } from "@/features/host-match/form";
 import { formatMatchDate } from "@/features/match/format";
@@ -135,21 +133,6 @@ export function CourtStep({
           gap="small"
           value={{ startHour: value.startHour, endHour: value.endHour }}
           onChange={(time) => onChange({ ...value, ...time })}
-        />
-      </div>
-
-      <div className="grid gap-(--spacing-gap-medium)">
-        <label htmlFor="court-fee" className={labelStyle}>
-          이용료
-        </label>
-        <TextInputField
-          id="court-fee"
-          inputMode="numeric"
-          placeholder="금액만 입력해주세요"
-          value={formatFee(value.fee)}
-          onChange={(event) =>
-            onChange({ ...value, fee: toFeeDigits(event.currentTarget.value) })
-          }
         />
       </div>
 
