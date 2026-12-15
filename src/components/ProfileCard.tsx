@@ -2,17 +2,32 @@ import { ActionButton } from "./ActionButton";
 import { Badge } from "./Badge";
 import { Profile } from "./Profile";
 
-type ProfileCardProps = {
+type ProfileCardBaseProps = {
   name: string;
   imageSrc?: string | null;
   badge?: string;
   details: readonly { label: string; value: string }[];
-  actions?: {
-    onReject: () => void;
-    onAccept: () => void;
-    disabled?: boolean;
-  };
 };
+
+type ProfileCardProps = ProfileCardBaseProps &
+  (
+    | {
+        actions?: {
+          onReject: () => void;
+          onAccept: () => void;
+          disabled?: boolean;
+        };
+        singleAction?: never;
+      }
+    | {
+        actions?: never;
+        singleAction?: {
+          label?: string;
+          onClick: () => void;
+          disabled?: boolean;
+        };
+      }
+  );
 
 export function ProfileCard({
   name,
@@ -20,7 +35,9 @@ export function ProfileCard({
   badge,
   details,
   actions,
+  singleAction,
 }: ProfileCardProps) {
+  const hasAction = Boolean(actions || singleAction);
   const profile = (
     <>
       <div className="flex items-start justify-between">
@@ -50,36 +67,50 @@ export function ProfileCard({
 
   return (
     <article
-      className={`box-border flex w-[152px] shrink-0 flex-col rounded-(--radius-medium) border border-solid border-(--border-neutral-default) bg-(--bg-neutral-default) p-(--spacing-padding-large) ${actions ? "h-[218px] justify-between" : "h-[174px] gap-(--spacing-gap-small)"}`}
+      className={`box-border flex w-[152px] shrink-0 flex-col rounded-(--radius-medium) border border-solid border-(--border-neutral-default) bg-(--bg-neutral-default) p-(--spacing-padding-large) ${hasAction ? "h-[218px] justify-between" : "h-[174px] gap-(--spacing-gap-small)"}`}
     >
-      {actions ? (
+      {hasAction ? (
         <>
           <div className="flex flex-col gap-(--spacing-gap-small)">
             {profile}
           </div>
           <div className="flex flex-col gap-(--spacing-gap-small)">
             {detailList}
-            <div className="flex gap-(--spacing-gap-micro)">
-              <ActionButton
-                variant="tertiary"
-                size="S"
-                disabled={actions.disabled}
-                onClick={actions.onReject}
-                aria-label={`${name} 신청 거절`}
-                className="flex-1"
-              >
-                거절
-              </ActionButton>
-              <ActionButton
-                size="S"
-                disabled={actions.disabled}
-                onClick={actions.onAccept}
-                aria-label={`${name} 신청 수락`}
-                className="flex-1"
-              >
-                수락
-              </ActionButton>
-            </div>
+            {actions ? (
+              <div className="flex gap-(--spacing-gap-micro)">
+                <ActionButton
+                  variant="tertiary"
+                  size="S"
+                  disabled={actions.disabled}
+                  onClick={actions.onReject}
+                  aria-label={`${name} 신청 거절`}
+                  className="flex-1"
+                >
+                  거절
+                </ActionButton>
+                <ActionButton
+                  size="S"
+                  disabled={actions.disabled}
+                  onClick={actions.onAccept}
+                  aria-label={`${name} 신청 수락`}
+                  className="flex-1"
+                >
+                  수락
+                </ActionButton>
+              </div>
+            ) : (
+              singleAction && (
+                <ActionButton
+                  size="S"
+                  disabled={singleAction.disabled}
+                  onClick={singleAction.onClick}
+                  aria-label={`${name} ${singleAction.label ?? "제안"}`}
+                  className="w-full"
+                >
+                  {singleAction.label ?? "제안"}
+                </ActionButton>
+              )
+            )}
           </div>
         </>
       ) : (
