@@ -19,12 +19,9 @@ export const applicationBlockLabels: Record<ApplicationBlockReason, string> = {
   APPLICATION_REJECTED: "신청하기",
 };
 
-export function getIneligibleMessage(
-  reason: ApplicationBlockReason | null,
-  nickname: string,
-) {
+export function getIneligibleMessage(reason: ApplicationBlockReason | null) {
   if (reason !== "GENDER_NOT_RECRUITED" && reason !== "APPLICATION_REJECTED")
     return null;
 
-  return `${nickname}님은 신청할 수 없는 매치예요`;
+  return "이 매치는 신청할 수 없어요";
 }

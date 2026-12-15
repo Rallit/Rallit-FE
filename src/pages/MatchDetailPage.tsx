@@ -11,7 +11,6 @@ import { ActionButton } from "@/components/ActionButton";
 import { Badge } from "@/components/Badge";
 import { Divider } from "@/components/Divider";
 import { Header } from "@/components/Header";
-import { useAuthContext } from "@/hooks/useAuthContext";
 import { useSignedImage } from "@/hooks/useSignedImage";
 import { ProfileCard } from "@/components/ProfileCard";
 import { PageLayout } from "@/components/layout/PageLayout";
@@ -43,7 +42,6 @@ type DetailResult = { key: string; match?: MatchDetail; failed?: boolean };
 
 export default function MatchDetailPage() {
   const navigate = useNavigate();
-  const { authState } = useAuthContext();
   const { matchId } = useParams();
   const id = Number(matchId);
   const validId = Number.isSafeInteger(id) && id > 0;
@@ -92,13 +90,9 @@ export default function MatchDetailPage() {
 
   const current = result?.key === requestKey ? result : undefined;
   const match = current?.match;
-  const ineligibleMessage =
-    match && authState.status === "authenticated"
-      ? getIneligibleMessage(
-          match.applicationBlockReason,
-          authState.user.nickname,
-        )
-      : null;
+  const ineligibleMessage = match
+    ? getIneligibleMessage(match.applicationBlockReason)
+    : null;
   const courtImage = useSignedImage(match?.court.thumbnailUrl);
   const hostImage = useSignedImage(match?.host.profileImageUrl);
 
