@@ -186,7 +186,8 @@ export default function MatchDetailPage() {
       )}
 
       {match && (
-        <div className="pt-5 pb-8">
+        // 신청 불가 토스트(48px)가 고정 노출되는 동안 마지막 규정 줄이 가려지지 않도록 여백을 늘립니다.
+        <div className={ineligibleMessage ? "pt-5 pb-20" : "pt-5 pb-8"}>
           <div className="flex items-center gap-(--spacing-gap-micro)">
             <Badge>
               {`${match.recruitmentOpen ? "모집중" : "모집 마감"} ${match.currentParticipantCount}/${match.capacity}`}
