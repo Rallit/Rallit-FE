@@ -1,9 +1,10 @@
 import { useState } from "react";
 
 const sizeStyles = {
-  S: "size-10",
-  M: "size-15",
-  L: "size-24",
+  XS: "size-5 border-[0.5px]",
+  S: "size-10 border",
+  M: "size-15 border",
+  L: "size-24 border",
 };
 
 type ProfileProps = {
@@ -25,7 +26,7 @@ export function Profile({
   return (
     <span
       className={[
-        "relative inline-block box-border shrink-0 overflow-hidden rounded-(--radius-full) border border-solid border-(--border-neutral-default) bg-(--bg-neutral-weak) align-middle",
+        "relative inline-block box-border shrink-0 overflow-hidden rounded-(--radius-full) border-solid border-(--border-neutral-default) bg-(--bg-neutral-weak) align-middle",
         sizeStyles[size],
         className,
       ]
