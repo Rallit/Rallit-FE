@@ -7,9 +7,9 @@ import { Select } from "@/components/Select";
 import { TextInputField } from "@/components/TextInputField";
 import { TimeRangePicker } from "@/components/TimeRangePicker";
 import {
-  getReservableDateRange,
   getMinStartHour,
-  isReservableDate,
+  getSelectableDateRange,
+  isSelectableDate,
   normalizeCourtDraft,
   type CourtDraft,
 } from "@/features/court-reservation/form";
@@ -39,12 +39,12 @@ export function CourtReservationForm({
   const [dateDraft, setDateDraft] = useState<string | null>(null);
   const [calendarKey, setCalendarKey] = useState(0);
 
-  const dateRange = getReservableDateRange(now);
-  const selectedDate = isReservableDate(dateDraft, now) ? dateDraft : null;
+  const dateRange = getSelectableDateRange(now);
+  const selectedDate = isSelectableDate(dateDraft, now) ? dateDraft : null;
 
   function confirmDate(date: string) {
     const current = new Date();
-    if (!isReservableDate(date, current)) return;
+    if (!isSelectableDate(date, current)) return;
     onChange((previous) => {
       const draft = normalizeCourtDraft(previous, current);
       return normalizeCourtDraft({ ...draft, date }, current);
@@ -100,7 +100,7 @@ export function CourtReservationForm({
             value={value.date ? formatMatchDate(value.date) : undefined}
             onClick={() => {
               setDateDraft(
-                isReservableDate(value.date, new Date()) ? value.date : null,
+                isSelectableDate(value.date, new Date()) ? value.date : null,
               );
               setCalendarKey((key) => key + 1);
               setDateSheetOpen(true);
@@ -127,8 +127,8 @@ export function CourtReservationForm({
                     children: "확인",
                     disabled: selectedDate === null,
                     onClick: () => {
-                      if (selectedDate)
-                        dismiss(() => confirmDate(selectedDate));
+                      if (!isSelectableDate(selectedDate, new Date())) return;
+                      dismiss(() => confirmDate(selectedDate));
                     },
                   }}
                 />

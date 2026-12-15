@@ -59,6 +59,22 @@ export function getMinStartHour(date: string | null, now = new Date()) {
   return date === firstDay ? earliest.getUTCHours() : 0;
 }
 
+export function isSelectableDate(
+  date: string | null,
+  now = new Date(),
+): date is string {
+  return date !== null && getMinStartHour(date, now) < LAST_HOUR;
+}
+
+export function getSelectableDateRange(now = new Date()) {
+  const range = getReservableDateRange(now);
+  if (isSelectableDate(range.min, now)) return range;
+
+  const tomorrow = seoulTime(now);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  return { min: tomorrow.toISOString().slice(0, 10), max: range.max };
+}
+
 type ReservationTime = Pick<CourtDraft, "date" | "startHour" | "endHour">;
 
 function validHour(hour: number | null, min: number, max: number) {
@@ -70,10 +86,10 @@ export function normalizeCourtDraft(
   now = new Date(),
 ): CourtDraft {
   const { date, startHour, endHour } = draft;
-  if (date !== null && !isReservableDate(date, now)) {
+  const min = getMinStartHour(date, now);
+  if (min >= LAST_HOUR) {
     return { ...draft, date: null, startHour: null, endHour: null };
   }
-  const min = getMinStartHour(date, now);
   const start = validHour(startHour, min, LAST_HOUR - 1) ? startHour : null;
   const end = validHour(endHour, (start ?? min) + 1, LAST_HOUR)
     ? endHour
