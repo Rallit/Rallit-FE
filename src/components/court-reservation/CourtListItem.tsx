@@ -1,6 +1,5 @@
 import locationIcon from "../../../assets/icons/location.svg";
-import type { CourtOption } from "@/features/host-match/form";
-
+import type { CourtOption } from "@/features/court-reservation/form";
 type CourtListItemProps = {
   court: CourtOption;
   onSelect: () => void;

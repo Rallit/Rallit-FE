@@ -1,4 +1,4 @@
-import type { CourtOption } from "@/features/host-match/form";
+import type { CourtOption } from "@/features/court-reservation/form";
 
 // 코트 목록 API 제공 전 임시 데이터입니다(Figma 시안 샘플 문구).
 export const COURTS_MOCK: readonly CourtOption[] = [

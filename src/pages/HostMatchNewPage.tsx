@@ -6,11 +6,13 @@ import { CourtStep } from "@/components/host-match/CourtStep";
 import { MatchInfoStep } from "@/components/host-match/MatchInfoStep";
 import { PageLayout } from "@/components/layout/PageLayout";
 import {
-  HOST_MATCH_PREVIEW_PATH,
   initialCourtDraft,
   isCourtDraftReady,
-  isMatchInfoDraftReady,
   type CourtDraft,
+} from "@/features/court-reservation/form";
+import {
+  HOST_MATCH_PREVIEW_PATH,
+  isMatchInfoDraftReady,
   type MatchInfoDraft,
 } from "@/features/host-match/form";
 import { useAuthContext } from "@/hooks/useAuthContext";
