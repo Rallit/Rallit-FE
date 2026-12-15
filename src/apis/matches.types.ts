@@ -11,7 +11,8 @@ export type ApplicationBlockReason =
   | "HOST_NOT_ALLOWED"
   | "GENDER_NOT_RECRUITED"
   | "RECRUITMENT_FULL"
-  | "APPLICATION_DUPLICATED";
+  | "APPLICATION_DUPLICATED"
+  | "APPLICATION_REJECTED";
 
 export type ApplicationStatus =
   | "PENDING"
@@ -62,6 +63,8 @@ export type MatchDetail = {
   recruitmentOpen: boolean;
   canApply: boolean;
   applicationBlockReason: ApplicationBlockReason | null;
+  // 임시: API에 랭킹 여부가 없어 목에서만 값을 넣습니다.
+  ranked?: boolean;
   maleRecruitCount: number;
   femaleRecruitCount: number;
   preferredAgeGroups: OnboardingProfile["ageGroup"][];
