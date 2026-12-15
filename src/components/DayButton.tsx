@@ -54,7 +54,7 @@ export function DayButton({
         <>
           <span
             aria-hidden="true"
-            className={`absolute top-2 right-2 size-1.5 rounded-(--radius-full) ${selected ? "bg-(--fg-neutral-inverse)" : "bg-(--red-500)"}`}
+            className={`absolute bottom-0.5 left-1/2 size-(--unit-8) -translate-x-1/2 rounded-(--radius-full) ${selected ? "bg-(--bg-primary-default)" : "bg-(--fg-accent-default)"}`}
           />
           <span className="sr-only">일정 있음</span>
         </>

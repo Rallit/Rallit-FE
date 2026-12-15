@@ -1,6 +1,6 @@
 export const INTRO_COPY = {
   service: {
-    titleWithName: (name: string) => `${name}님에게 딱 맞는 매치를\n찾아보세요`,
+    titleWithName: (name: string) => `${name}님에게\n딱 맞는 매치를 찾아보세요`,
     titleWithoutName: "딱 맞는 매치를\n찾아보세요",
     startLabel: "시작하기",
   },
