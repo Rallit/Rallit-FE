@@ -2,12 +2,12 @@ import { useRef } from "react";
 import closeIcon from "../../../assets/icons/close.svg";
 import { IconButton } from "@/components/IconButton";
 import { UploadZone } from "@/components/UploadZone";
-import { CourtReservationForm } from "@/components/court-reservation/CourtReservationForm";
-import type { CourtDraft } from "@/features/court-reservation/form";
+import {
+  CourtReservationForm,
+  type CourtReservationFormProps,
+} from "@/components/court-reservation/CourtReservationForm";
 
-type CourtStepProps = {
-  value: CourtDraft;
-  onChange: (value: CourtDraft) => void;
+type CourtStepProps = CourtReservationFormProps & {
   evidenceUrl: string | null;
   onEvidenceChange: (file: File | null) => void;
 };
@@ -17,6 +17,7 @@ const labelStyle =
 
 export function CourtStep({
   value,
+  now,
   onChange,
   evidenceUrl,
   onEvidenceChange,
@@ -25,7 +26,7 @@ export function CourtStep({
 
   return (
     <div className="mt-(--spacing-gap-extra-large) grid gap-(--spacing-gap-extra-large) pb-(--spacing-padding-large)">
-      <CourtReservationForm value={value} onChange={onChange} />
+      <CourtReservationForm now={now} value={value} onChange={onChange} />
 
       <div className="grid gap-(--spacing-gap-medium)">
         <div className="flex items-center justify-between">

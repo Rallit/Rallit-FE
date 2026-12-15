@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type Dispatch, type SetStateAction } from "react";
 import searchIcon from "../../../assets/icons/search.svg";
 import { BottomCTA } from "@/components/BottomCTA";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -8,14 +8,18 @@ import { TextInputField } from "@/components/TextInputField";
 import { TimeRangePicker } from "@/components/TimeRangePicker";
 import {
   getReservableDateRange,
+  getMinStartHour,
+  isReservableDate,
+  normalizeCourtDraft,
   type CourtDraft,
 } from "@/features/court-reservation/form";
 import { formatMatchDate } from "@/features/match/format";
 import { CourtSearchSheet } from "./CourtSearchSheet";
 
-type CourtReservationFormProps = {
+export type CourtReservationFormProps = {
   value: CourtDraft;
-  onChange: (value: CourtDraft) => void;
+  now: Date;
+  onChange: Dispatch<SetStateAction<CourtDraft>>;
 };
 
 const labelStyle =
@@ -23,6 +27,7 @@ const labelStyle =
 
 export function CourtReservationForm({
   value,
+  now,
   onChange,
 }: CourtReservationFormProps) {
   const courtSheetId = useId();
@@ -34,7 +39,17 @@ export function CourtReservationForm({
   const [dateDraft, setDateDraft] = useState<string | null>(null);
   const [calendarKey, setCalendarKey] = useState(0);
 
-  const dateRange = getReservableDateRange();
+  const dateRange = getReservableDateRange(now);
+  const selectedDate = isReservableDate(dateDraft, now) ? dateDraft : null;
+
+  function confirmDate(date: string) {
+    const current = new Date();
+    if (!isReservableDate(date, current)) return;
+    onChange((previous) => {
+      const draft = normalizeCourtDraft(previous, current);
+      return normalizeCourtDraft({ ...draft, date }, current);
+    });
+  }
 
   return (
     <div className="grid gap-(--spacing-gap-extra-large)">
@@ -53,7 +68,7 @@ export function CourtReservationForm({
         <CourtSearchSheet
           id={courtSheetId}
           open={courtSheetOpen}
-          onSelect={(court) => onChange({ ...value, court })}
+          onSelect={(court) => onChange((previous) => ({ ...previous, court }))}
           onDismiss={() => setCourtSheetOpen(false)}
         />
       </div>
@@ -67,12 +82,10 @@ export function CourtReservationForm({
             id={courtNumberId}
             placeholder="번호 입력"
             value={value.courtNumber}
-            onChange={(event) =>
-              onChange({
-                ...value,
-                courtNumber: event.currentTarget.value,
-              })
-            }
+            onChange={(event) => {
+              const courtNumber = event.currentTarget.value;
+              onChange((previous) => ({ ...previous, courtNumber }));
+            }}
           />
         </div>
 
@@ -86,7 +99,9 @@ export function CourtReservationForm({
             placeholder="예약일자"
             value={value.date ? formatMatchDate(value.date) : undefined}
             onClick={() => {
-              setDateDraft(value.date);
+              setDateDraft(
+                isReservableDate(value.date, new Date()) ? value.date : null,
+              );
               setCalendarKey((key) => key + 1);
               setDateSheetOpen(true);
             }}
@@ -101,8 +116,8 @@ export function CourtReservationForm({
             {(dismiss) => (
               <>
                 <Calendar
-                  key={calendarKey}
-                  value={dateDraft}
+                  key={`${calendarKey}-${dateRange.min}`}
+                  value={selectedDate}
                   onChange={setDateDraft}
                   min={dateRange.min}
                   max={dateRange.max}
@@ -110,9 +125,11 @@ export function CourtReservationForm({
                 <BottomCTA
                   primaryAction={{
                     children: "확인",
-                    disabled: dateDraft === null,
-                    onClick: () =>
-                      dismiss(() => onChange({ ...value, date: dateDraft })),
+                    disabled: selectedDate === null,
+                    onClick: () => {
+                      if (selectedDate)
+                        dismiss(() => confirmDate(selectedDate));
+                    },
                   }}
                 />
               </>
@@ -124,12 +141,20 @@ export function CourtReservationForm({
       <div className="grid gap-(--spacing-gap-medium)">
         <p className={`m-0 ${labelStyle}`}>이용 시간</p>
         <TimeRangePicker
+          key={value.date}
           gap="small"
+          minStartHour={getMinStartHour(value.date, now)}
           value={{
             startHour: value.startHour,
             endHour: value.endHour,
           }}
-          onChange={(time) => onChange({ ...value, ...time })}
+          onChange={(time) => {
+            const current = new Date();
+            onChange((previous) => {
+              if (previous.date !== value.date) return previous;
+              return normalizeCourtDraft({ ...previous, ...time }, current);
+            });
+          }}
         />
       </div>
     </div>

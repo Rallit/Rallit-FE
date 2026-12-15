@@ -16,6 +16,7 @@ import {
   type MatchInfoDraft,
 } from "@/features/host-match/form";
 import { useAuthContext } from "@/hooks/useAuthContext";
+import { useReservationClock } from "@/hooks/useReservationClock";
 
 const steps = [
   {
@@ -47,6 +48,8 @@ export default function HostMatchNewPage() {
     fee: "",
   });
   const [court, setCourt] = useState<CourtDraft>(initialCourtDraft);
+  const { now, refresh } = useReservationClock(setCourt);
+  const courtReady = isCourtDraftReady(court, now);
   const [evidence, setEvidence] = useState<{ file: File; url: string } | null>(
     null,
   );
@@ -73,8 +76,10 @@ export default function HostMatchNewPage() {
             <BottomCTA
               primaryAction={{
                 children: "코트 등록하기",
-                disabled: !isCourtDraftReady(court),
-                onClick: () => setStepIndex(1),
+                disabled: !courtReady,
+                onClick: () => {
+                  if (isCourtDraftReady(court, refresh())) setStepIndex(1);
+                },
               }}
             />
           ) : (
@@ -83,9 +88,11 @@ export default function HostMatchNewPage() {
                 layout="horizontal"
                 primaryAction={{
                   children: "매칭 시작",
-                  disabled: !isMatchInfoDraftReady(matchInfo),
-                  onClick: () =>
-                    void navigate(HOST_MATCH_PREVIEW_PATH, { replace: true }),
+                  disabled: !courtReady || !isMatchInfoDraftReady(matchInfo),
+                  onClick: () => {
+                    if (!isCourtDraftReady(court, refresh())) return;
+                    void navigate(HOST_MATCH_PREVIEW_PATH, { replace: true });
+                  },
                 }}
                 secondaryAction={{
                   variant: "tertiary",
@@ -106,6 +113,7 @@ export default function HostMatchNewPage() {
       </section>
       {isCourtStep ? (
         <CourtStep
+          now={now}
           value={court}
           onChange={setCourt}
           evidenceUrl={evidenceUrl}
