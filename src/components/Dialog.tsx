@@ -1,16 +1,20 @@
 import { useEffect, useId, useRef } from "react";
 import { ActionButton } from "./ActionButton";
 
-type DialogProps = {
+type DialogBaseProps = {
   open: boolean;
   title: string;
   description?: string;
   confirmLabel: string;
-  cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
-  confirmDisabled?: boolean;
 };
+
+type DialogProps = DialogBaseProps &
+  (
+    | { variant?: "confirm"; cancelLabel?: string; confirmDisabled?: boolean }
+    | { variant: "alert"; cancelLabel?: never; confirmDisabled?: never }
+  );
 
 export function Dialog({
   open,
@@ -20,6 +24,7 @@ export function Dialog({
   cancelLabel = "취소",
   onConfirm,
   onCancel,
+  variant = "confirm",
   confirmDisabled = false,
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -66,24 +71,32 @@ export function Dialog({
             </p>
           )}
         </div>
-        <div className="flex gap-(--spacing-gap-small) p-(--spacing-padding-large)">
-          <ActionButton
-            variant="tertiary"
-            size="M"
-            onClick={onCancel}
-            className="flex-1"
-          >
-            {cancelLabel}
-          </ActionButton>
-          <ActionButton
-            size="M"
-            disabled={confirmDisabled}
-            onClick={onConfirm}
-            className="flex-1"
-          >
-            {confirmLabel}
-          </ActionButton>
-        </div>
+        {variant === "alert" ? (
+          <div className="flex justify-end p-(--spacing-padding-large)">
+            <ActionButton variant="secondary" onClick={onConfirm}>
+              {confirmLabel}
+            </ActionButton>
+          </div>
+        ) : (
+          <div className="flex gap-(--spacing-gap-small) p-(--spacing-padding-large)">
+            <ActionButton
+              variant="tertiary"
+              size="M"
+              onClick={onCancel}
+              className="flex-1"
+            >
+              {cancelLabel}
+            </ActionButton>
+            <ActionButton
+              size="M"
+              disabled={confirmDisabled}
+              onClick={onConfirm}
+              className="flex-1"
+            >
+              {confirmLabel}
+            </ActionButton>
+          </div>
+        )}
       </div>
     </dialog>
   );
