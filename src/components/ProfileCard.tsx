@@ -102,13 +102,11 @@ export function ProfileCard({
               singleAction && (
                 <ActionButton
                   size="S"
+                  fullWidth // ← 108번 줄 자리에 이 줄을 넣기
                   disabled={singleAction.disabled}
                   onClick={singleAction.onClick}
                   aria-label={`${name} ${singleAction.label ?? "제안"}`}
-                  className="w-full"
-                >
-                  {singleAction.label ?? "제안"}
-                </ActionButton>
+                ></ActionButton>
               )
             )}
           </div>
