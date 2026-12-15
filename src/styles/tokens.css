@@ -137,7 +137,7 @@
   --bg-neutral-inverse: var(--gray-1000);
   --bg-state-hover: var(--gray-alpha-100);
   --bg-state-pressed: var(--gray-alpha-200);
-  --bg-state-disabled: var(--gray-200);
+  --bg-state-disabled: var(--gray-100);
   --bg-system-error: var(--red-50);
   --bg-system-alert: var(--red-200);
   --bg-layer-overlay: var(--gray-alpha-300);
