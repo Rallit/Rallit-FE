@@ -8,10 +8,19 @@ import {
 } from "@/features/match/conditions";
 
 export const HOST_MATCH_NEW_PATH = "/host/matches/new";
+export const HOST_MATCH_COMPLETE_PATH = "/host/matches/complete";
 export const HOST_MATCH_PREVIEW_PATH = "/host/matches/preview";
 
 export const MAX_RECRUIT_COUNT = 5;
 const MAX_PARTICIPATION_FEE = 2_147_483_647;
+
+export type HostMatchCompleteSummary = {
+  matchId: number;
+  date: string;
+  time: string;
+  region: string;
+  matchType: string;
+};
 
 export type HostMatchPreviewSummary = {
   courtName: string;
