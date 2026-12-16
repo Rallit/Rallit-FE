@@ -19,6 +19,10 @@ export type MatchCreatePayload = {
 
 const UUID_PATTERN = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
+export function isValidEvidenceUploadId(id: string) {
+  return typeof id === "string" && UUID_PATTERN.test(id);
+}
+
 export function buildCourtRegisterRequest(
   court: CourtPlace | null,
 ): CourtRegisterRequest | null {
@@ -97,11 +101,7 @@ export function buildMatchCreateRequest(
   evidenceUploadId?: string | null,
 ): MatchCreateRequest | null {
   if (!Number.isSafeInteger(courtId) || courtId <= 0) return null;
-  if (
-    evidenceUploadId != null &&
-    (typeof evidenceUploadId !== "string" ||
-      !UUID_PATTERN.test(evidenceUploadId))
-  ) {
+  if (evidenceUploadId != null && !isValidEvidenceUploadId(evidenceUploadId)) {
     return null;
   }
 
