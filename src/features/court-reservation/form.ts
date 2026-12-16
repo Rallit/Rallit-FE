@@ -18,6 +18,7 @@ export const initialCourtDraft: CourtDraft = {
   endHour: null,
 };
 
+const MAX_COURT_NUMBER_LENGTH = 20;
 export const RESERVABLE_DAYS = 14;
 export const HOUR_MS = 60 * 60 * 1000;
 const SEOUL_OFFSET_MS = 9 * HOUR_MS;
@@ -111,9 +112,11 @@ export function isReservationTimeValid(
 }
 
 export function isCourtDraftReady(draft: CourtDraft, now = new Date()) {
+  const courtNumber = draft.courtNumber.trim();
   return (
     draft.court !== null &&
-    draft.courtNumber.trim() !== "" &&
+    courtNumber.length > 0 &&
+    courtNumber.length <= MAX_COURT_NUMBER_LENGTH &&
     isReservationTimeValid(draft, now)
   );
 }

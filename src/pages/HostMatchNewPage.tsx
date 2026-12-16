@@ -90,9 +90,16 @@ export default function HostMatchNewPage() {
                 layout="horizontal"
                 primaryAction={{
                   children: "매칭 시작",
-                  disabled: !courtReady || !isMatchInfoDraftReady(matchInfo),
+                  disabled:
+                    !courtReady ||
+                    !isMatchInfoDraftReady(matchInfo, hostGender),
                   onClick: () => {
-                    if (!isCourtDraftReady(court, refresh())) return;
+                    if (
+                      !isCourtDraftReady(court, refresh()) ||
+                      !isMatchInfoDraftReady(matchInfo, hostGender)
+                    ) {
+                      return;
+                    }
                     void navigate(HOST_MATCH_PREVIEW_PATH, { replace: true });
                   },
                 }}

@@ -6,6 +6,7 @@ import { RangeSlider } from "@/components/RangeSlider";
 import { SelectionChip } from "@/components/SelectionChip";
 import { TextInputField } from "@/components/TextInputField";
 import {
+  MAX_RECRUIT_COUNT,
   formatFee,
   toFeeDigits,
   type MatchInfoDraft,
@@ -114,6 +115,7 @@ export function MatchInfoStep({
           <NumberStepper
             label="남자"
             value={value.maleRecruitCount}
+            max={MAX_RECRUIT_COUNT - value.femaleRecruitCount}
             disabled={maleDisabled}
             onChange={(maleRecruitCount) =>
               onChange({ ...value, maleRecruitCount })
@@ -122,6 +124,7 @@ export function MatchInfoStep({
           <NumberStepper
             label="여자"
             value={value.femaleRecruitCount}
+            max={MAX_RECRUIT_COUNT - value.maleRecruitCount}
             disabled={femaleDisabled}
             onChange={(femaleRecruitCount) =>
               onChange({ ...value, femaleRecruitCount })
