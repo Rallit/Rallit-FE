@@ -58,7 +58,7 @@ export function Header(props: HeaderProps) {
     const action = isSheet ? props.onClose : props.onSettings;
     const titleStyle = isSheet
       ? "typography-heading-bold"
-      : "typography-title-bold font-bold!";
+      : "typography-title-bold";
     const height = isSheet ? "h-16" : "h-14";
     const Title = isSheet ? "h2" : "h1";
 

@@ -1,16 +1,29 @@
 import { useEffect, useId, useRef } from "react";
 import { ActionButton } from "./ActionButton";
 
-type DialogProps = {
+type DialogBaseProps = {
   open: boolean;
   title: string;
   description?: string;
   confirmLabel: string;
-  cancelLabel?: string;
   onConfirm: () => void;
-  onCancel: () => void;
-  confirmDisabled?: boolean;
 };
+
+type DialogProps = DialogBaseProps &
+  (
+    | {
+        variant?: "confirm";
+        onCancel: () => void;
+        cancelLabel?: string;
+        confirmDisabled?: boolean;
+      }
+    | {
+        variant: "alert";
+        onCancel?: never;
+        cancelLabel?: never;
+        confirmDisabled?: never;
+      }
+  );
 
 export function Dialog({
   open,
@@ -20,8 +33,10 @@ export function Dialog({
   cancelLabel = "취소",
   onConfirm,
   onCancel,
+  variant = "confirm",
   confirmDisabled = false,
 }: DialogProps) {
+  const dismiss = variant === "alert" ? onConfirm : onCancel;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -40,13 +55,13 @@ export function Dialog({
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
-        onCancel();
+        dismiss?.();
       }}
       className="fixed inset-0 m-0 box-border h-dvh max-h-none w-full max-w-none place-items-center overflow-hidden border-0 bg-transparent p-0 open:grid backdrop:bg-transparent"
     >
       <div
         aria-hidden="true"
-        onClick={onCancel}
+        onClick={dismiss}
         className="absolute inset-0 bg-(--bg-layer-overlay)"
       />
       <div className="relative box-border w-[312px] max-w-[calc(100%-64px)] overflow-hidden rounded-(--radius-large) bg-(--bg-neutral-default) text-(color:--fg-neutral-default)">
@@ -66,24 +81,32 @@ export function Dialog({
             </p>
           )}
         </div>
-        <div className="flex gap-(--spacing-gap-small) p-(--spacing-padding-large)">
-          <ActionButton
-            variant="tertiary"
-            size="M"
-            onClick={onCancel}
-            className="flex-1"
-          >
-            {cancelLabel}
-          </ActionButton>
-          <ActionButton
-            size="M"
-            disabled={confirmDisabled}
-            onClick={onConfirm}
-            className="flex-1"
-          >
-            {confirmLabel}
-          </ActionButton>
-        </div>
+        {variant === "alert" ? (
+          <div className="flex justify-end p-(--spacing-padding-large)">
+            <ActionButton variant="secondary" onClick={onConfirm}>
+              {confirmLabel}
+            </ActionButton>
+          </div>
+        ) : (
+          <div className="flex gap-(--spacing-gap-small) p-(--spacing-padding-large)">
+            <ActionButton
+              variant="tertiary"
+              size="M"
+              onClick={onCancel}
+              className="flex-1"
+            >
+              {cancelLabel}
+            </ActionButton>
+            <ActionButton
+              size="M"
+              disabled={confirmDisabled}
+              onClick={onConfirm}
+              className="flex-1"
+            >
+              {confirmLabel}
+            </ActionButton>
+          </div>
+        )}
       </div>
     </dialog>
   );
