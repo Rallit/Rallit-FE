@@ -104,3 +104,40 @@ export type MatchApplication = {
   status: ApplicationStatus;
   appliedAt: string;
 };
+
+export type MatchCreateRequest = {
+  reservation: {
+    courtId: number;
+    courtNumber: string;
+    date: string; // 서울 기준 YYYY-MM-DD
+    startTime: string; // HH:mm
+    endTime: string; // HH:mm, 다음 날 자정은 24:00
+    evidenceUploadId?: string | null;
+  };
+  recruitment: {
+    matchTypes: MatchType[];
+    sameGenderOnly: boolean;
+    maleRecruitCount: number;
+    femaleRecruitCount: number;
+    minNtrp?: number | null;
+    maxNtrp?: number | null;
+    preferredAgeGroups?: OnboardingProfile["ageGroup"][];
+    participationFee: number;
+  };
+};
+
+export type EvidenceReviewStatus =
+  "NOT_SUBMITTED" | "PENDING" | "APPROVED" | "REJECTED";
+
+export type MatchCreateResponse = {
+  matchId: number;
+  matchStatus: MatchStatus;
+  courtId: number;
+  courtSlotId: number;
+  startsAt: string;
+  endsAt: string;
+  recruitmentDeadline: string;
+  evidenceReviewStatus: EvidenceReviewStatus;
+  evidenceVerified: boolean;
+  createdAt: string;
+};
