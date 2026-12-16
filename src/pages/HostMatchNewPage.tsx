@@ -107,6 +107,7 @@ export default function HostMatchNewPage() {
   const [matchInfo, setMatchInfo] = useState(initialMatchInfoDraft);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [inputMode, setInputMode] = useState<ReservationInputMode | null>(null);
+  const [evidence, setEvidence] = useState<File | null>(null);
   const [reservation, setReservation] = useState(initialCourtReservation);
   const { draft: court, errors } = reservation;
   const { now, refresh } = useReservationClock(setReservation);
@@ -179,7 +180,7 @@ export default function HostMatchNewPage() {
       setStepIndex(0);
       return;
     }
-    if (isHostMatchDirty(court, matchInfo)) {
+    if (evidence || isHostMatchDirty(court, matchInfo)) {
       setExitDialogOpen(true);
       return;
     }
@@ -245,6 +246,8 @@ export default function HostMatchNewPage() {
       </section>
       {isCourtStep ? (
         <CourtStep
+          evidence={evidence}
+          onEvidenceChange={setEvidence}
           mode={inputMode}
           onModeChange={setInputMode}
           now={now}
