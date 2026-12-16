@@ -104,14 +104,13 @@ export function isMatchInfoDraftReady(
     return false;
   }
 
-  if (
-    sameGenderOnly &&
-    (!hostGender ||
-      matchFormat === "MIXED_DOUBLES" ||
-      (hostGender === "MALE" && femaleRecruitCount !== 0) ||
-      (hostGender === "FEMALE" && maleRecruitCount !== 0))
-  ) {
-    return false;
+  const mixedDoubles = matchFormat === "MIXED_DOUBLES";
+  if (sameGenderOnly || mixedDoubles) {
+    if (!hostGender || (sameGenderOnly && mixedDoubles)) return false;
+    const oppositeGenderCount =
+      hostGender === "MALE" ? femaleRecruitCount : maleRecruitCount;
+    if (sameGenderOnly && oppositeGenderCount > 0) return false;
+    if (mixedDoubles && oppositeGenderCount < 1) return false;
   }
 
   const [minNtrp, maxNtrp] = draft.ntrp;

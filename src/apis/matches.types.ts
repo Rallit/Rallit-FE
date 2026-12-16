@@ -1,7 +1,6 @@
 import type { OnboardingProfile } from "@/apis/onboarding.types";
 
-export type MatchType =
-  "SINGLES" | "RALLY" | "MIXED_DOUBLES" | "WOMENS_DOUBLES" | "MENS_DOUBLES";
+export type MatchType = "SINGLES" | "RALLY" | "DOUBLES" | "MIXED_DOUBLES";
 
 export type MatchStatus =
   "PENDING_APPROVAL" | "RECRUITING" | "CONFIRMED" | "COMPLETED" | "CANCELED";
