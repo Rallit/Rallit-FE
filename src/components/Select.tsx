@@ -99,7 +99,7 @@ export function Select({
           className={[
             "box-border flex min-h-[52px] items-center justify-between gap-(--spacing-gap-small) py-(--spacing-padding-micro)",
             chipsWithDropdown &&
-              "rounded-(--radius-medium) border border-solid border-(--border-neutral-default) px-(--spacing-padding-small) focus-within:border-(--border-brand-focus)",
+              "rounded-(--radius-medium) border border-solid border-(--border-neutral-weak) pr-(--spacing-padding-medium) pl-(--spacing-padding-small) focus-within:border-(--border-brand-focus)",
           ]
             .filter(Boolean)
             .join(" ")}

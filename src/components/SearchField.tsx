@@ -17,15 +17,20 @@ export function SearchField({
   onValueChange,
   clearLabel = "검색어 지우기",
   className,
+  disabled,
   ...props
 }: SearchFieldProps) {
+  const toneStyle = disabled
+    ? "bg-(--bg-neutral-weak) inset-ring-(--border-neutral-weak)"
+    : value
+      ? "bg-(--bg-neutral-default) inset-ring-(--border-neutral-weak)"
+      : "bg-(--bg-neutral-default) inset-ring-(--border-neutral-default)";
+
   return (
     <div
       className={[
-        "box-border flex h-[52px] w-full items-center gap-(--spacing-gap-small) rounded-(--radius-medium) bg-(--bg-neutral-default) px-(--spacing-padding-medium) inset-ring has-[input:focus]:inset-ring-(--border-brand-focus)",
-        value
-          ? "inset-ring-(--border-neutral-weak)"
-          : "inset-ring-(--border-neutral-default)",
+        "box-border flex h-[52px] w-full items-center gap-(--spacing-gap-small) rounded-(--radius-medium) px-(--spacing-padding-medium) inset-ring has-[input:focus]:inset-ring-(--border-brand-focus)",
+        toneStyle,
         className,
       ]
         .filter(Boolean)
@@ -34,12 +39,13 @@ export function SearchField({
       <img src={searchIcon} alt="" className="block size-6 shrink-0" />
       <input
         {...props}
+        disabled={disabled}
         type="search"
         value={value}
         onChange={(event) => onValueChange(event.currentTarget.value)}
-        className="typography-body-regular min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-(color:--fg-neutral-default) outline-none placeholder:text-(color:--fg-neutral-subtle) [&::-webkit-search-cancel-button]:appearance-none"
+        className="typography-body-regular min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-(color:--fg-neutral-default) outline-none placeholder:text-(color:--fg-neutral-subtle) disabled:text-(color:--fg-neutral-subtle) [&::-webkit-search-cancel-button]:appearance-none"
       />
-      {value && (
+      {value && !disabled && (
         <IconButton
           size="small"
           icon={closeIcon}
