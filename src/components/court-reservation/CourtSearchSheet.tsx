@@ -1,10 +1,13 @@
+import { useState } from "react";
 import type { CourtPlace } from "@/apis/courts.types";
+import { ActionButton } from "@/components/ActionButton";
 import { BottomSheet } from "@/components/BottomSheet";
 import { SearchField } from "@/components/SearchField";
 import { TextButton } from "@/components/TextButton";
 import { useCourtSearch } from "@/hooks/useCourtSearch";
 import { authMode } from "@/platform/authConfig.web";
 import { CourtListItem } from "./CourtListItem";
+import { LocationPermissionDialog } from "./LocationPermissionDialog";
 
 type CourtSearchSheetProps = {
   id: string;
@@ -45,6 +48,7 @@ export function CourtSearchSheet({
 function CourtSearchContent({
   onSelect,
 }: Pick<CourtSearchSheetProps, "onSelect">) {
+  const [showGuide, setShowGuide] = useState(false);
   const { keyword, changeKeyword, items, status, isNearby, hasNext, loadPage } =
     useCourtSearch();
   const locationMessage =
@@ -98,6 +102,17 @@ function CourtSearchContent({
               <p className="typography-body-regular m-0 text-(color:--fg-neutral-tertiary)">
                 {message}
               </p>
+              <ActionButton
+                variant="tertiary"
+                size="S"
+                aria-haspopup="dialog"
+                onClick={(event) => {
+                  event.currentTarget.focus();
+                  setShowGuide(true);
+                }}
+              >
+                켜는 법 확인하기
+              </ActionButton>
             </div>
           ) : (
             message && <p className={messageStyle}>{message}</p>
@@ -112,6 +127,9 @@ function CourtSearchContent({
           </div>
         )}
       </div>
+      {showGuide && (
+        <LocationPermissionDialog onDismiss={() => setShowGuide(false)} />
+      )}
     </>
   );
 }
