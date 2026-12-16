@@ -66,7 +66,7 @@ function CourtSearchContent({
 
   return (
     <>
-      <div className="px-(--spacing-padding-large) pt-[15px]">
+      <div className="px-(--spacing-padding-large) pt-(--spacing-gap-medium)">
         <SearchField
           aria-label="코트 검색"
           placeholder="코트 이름으로 검색"
@@ -74,7 +74,7 @@ function CourtSearchContent({
           onValueChange={changeKeyword}
         />
       </div>
-      <div className="mt-[15px] min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+      <div className="mt-(--spacing-gap-medium) min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
         {(isNearby || status === "denied") && (
           <h3 className="typography-headline-bold m-0 px-(--spacing-padding-large) py-(--spacing-padding-medium)">
             근처에 있는 코트
