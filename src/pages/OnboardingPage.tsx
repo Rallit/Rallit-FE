@@ -229,13 +229,20 @@ export default function OnboardingPage() {
           />
         )}
         {isSkillStep && (
-          <SkillStep
-            value={skill}
-            onChange={(value) => {
-              setSubmitError(null);
-              setSkill(value);
-            }}
-          />
+          <fieldset
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+            className="m-0 min-w-0 border-0 p-0"
+          >
+            <SkillStep
+              value={skill}
+              disabled={isSubmitting}
+              onChange={(value) => {
+                setSubmitError(null);
+                setSkill(value);
+              }}
+            />
+          </fieldset>
         )}
         {submitError?.step === stepIndex && (
           <p
