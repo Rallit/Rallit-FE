@@ -3,13 +3,13 @@ import { useNavigate } from "react-router";
 import { BottomCTA } from "@/components/BottomCTA";
 import { Dialog } from "@/components/Dialog";
 import { Header } from "@/components/Header";
+import { ReservationError } from "@/components/court-reservation/CourtReservationForm";
 import { CourtStep } from "@/components/host-match/CourtStep";
 import { MatchInfoStep } from "@/components/host-match/MatchInfoStep";
 import { PageLayout } from "@/components/layout/PageLayout";
 import {
-  initialCourtDraft,
+  initialCourtReservation,
   isCourtDraftReady,
-  type CourtDraft,
 } from "@/features/court-reservation/form";
 import {
   HOST_MATCH_PREVIEW_PATH,
@@ -41,9 +41,11 @@ export default function HostMatchNewPage() {
   const [stepIndex, setStepIndex] = useState(0);
   const [matchInfo, setMatchInfo] = useState(initialMatchInfoDraft);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
-  const [court, setCourt] = useState<CourtDraft>(initialCourtDraft);
-  const { now, refresh } = useReservationClock(setCourt);
-  const courtReady = isCourtDraftReady(court, now);
+  const [reservation, setReservation] = useState(initialCourtReservation);
+  const { draft: court, errors } = reservation;
+  const { now, refresh } = useReservationClock(setReservation);
+  const hasErrors = errors.date || errors.startHour || errors.endHour;
+  const courtReady = !hasErrors && isCourtDraftReady(court, now);
   const [evidence, setEvidence] = useState<{ file: File; url: string } | null>(
     null,
   );
@@ -80,12 +82,19 @@ export default function HostMatchNewPage() {
                 children: "코트 등록하기",
                 disabled: !courtReady,
                 onClick: () => {
-                  if (isCourtDraftReady(court, refresh())) setStepIndex(1);
+                  if (isCourtDraftReady(court, refresh()) && !hasErrors) {
+                    setStepIndex(1);
+                  }
                 },
               }}
             />
           ) : (
             <div className="pt-(--spacing-padding-medium)">
+              {hasErrors && (
+                <div className="px-(--spacing-padding-large) pb-(--spacing-gap-small)">
+                  <ReservationError message="예약 일시가 지났어요. 이전 단계에서 다시 선택해주세요." />
+                </div>
+              )}
               <BottomCTA
                 layout="horizontal"
                 primaryAction={{
@@ -96,6 +105,7 @@ export default function HostMatchNewPage() {
                   onClick: () => {
                     if (
                       !isCourtDraftReady(court, refresh()) ||
+                      hasErrors ||
                       !isMatchInfoDraftReady(matchInfo, hostGender)
                     ) {
                       return;
@@ -124,7 +134,14 @@ export default function HostMatchNewPage() {
         <CourtStep
           now={now}
           value={court}
-          onChange={setCourt}
+          errors={errors}
+          onConfirm={refresh}
+          onChange={(change) =>
+            setReservation((previous) => ({
+              ...previous,
+              draft: { ...previous.draft, ...change },
+            }))
+          }
           evidenceUrl={evidenceUrl}
           onEvidenceChange={(file) =>
             setEvidence(file ? { file, url: URL.createObjectURL(file) } : null)

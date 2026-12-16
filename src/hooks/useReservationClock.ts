@@ -7,21 +7,27 @@ import {
 } from "react";
 import {
   HOUR_MS,
-  normalizeCourtDraft,
-  type CourtDraft,
+  updateReservation,
+  type ReservationSelection,
+  type CourtReservationState,
 } from "@/features/court-reservation/form";
 
 export function useReservationClock(
-  setCourt: Dispatch<SetStateAction<CourtDraft>>,
+  setReservation: Dispatch<SetStateAction<CourtReservationState>>,
 ) {
   const [now, setNow] = useState(() => new Date());
 
-  const refresh = useCallback(() => {
-    const current = new Date();
-    setNow(current);
-    setCourt((draft) => normalizeCourtDraft(draft, current));
-    return current;
-  }, [setCourt]);
+  const refresh = useCallback(
+    (selection?: ReservationSelection, phase?: "check" | "commit") => {
+      const current = new Date();
+      setNow(current);
+      setReservation((state) =>
+        updateReservation(state, current, selection, phase),
+      );
+      return current;
+    },
+    [setReservation],
+  );
 
   useEffect(() => {
     let timer: number;

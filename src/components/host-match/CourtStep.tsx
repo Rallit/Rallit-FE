@@ -16,17 +16,15 @@ const labelStyle =
   "typography-label-r-medium text-(color:--fg-neutral-secondary)";
 
 export function CourtStep({
-  value,
-  now,
-  onChange,
   evidenceUrl,
   onEvidenceChange,
+  ...reservation
 }: CourtStepProps) {
   const evidenceInputRef = useRef<HTMLInputElement>(null);
 
   return (
     <div className="mt-(--spacing-gap-extra-large) grid gap-(--spacing-gap-extra-large) pb-(--spacing-padding-large)">
-      <CourtReservationForm now={now} value={value} onChange={onChange} />
+      <CourtReservationForm {...reservation} />
 
       <div className="grid gap-(--spacing-gap-medium)">
         <div className="flex items-center justify-between">

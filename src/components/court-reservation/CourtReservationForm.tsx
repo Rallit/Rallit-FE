@@ -1,4 +1,5 @@
-import { useId, useState, type Dispatch, type SetStateAction } from "react";
+import { useId, useState } from "react";
+import errorIcon from "../../../assets/icons/toast-alert-round.svg";
 import searchIcon from "../../../assets/icons/search.svg";
 import { BottomCTA } from "@/components/BottomCTA";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -10,7 +11,8 @@ import {
   getMinStartHour,
   getSelectableDateRange,
   isSelectableDate,
-  normalizeCourtDraft,
+  type ReservationErrors,
+  type ReservationSelection,
   type CourtDraft,
 } from "@/features/court-reservation/form";
 import { formatMatchDate } from "@/features/match/format";
@@ -19,20 +21,50 @@ import { CourtSearchSheet } from "./CourtSearchSheet";
 export type CourtReservationFormProps = {
   value: CourtDraft;
   now: Date;
-  onChange: Dispatch<SetStateAction<CourtDraft>>;
+  errors: ReservationErrors;
+  onChange: (
+    change: Partial<Pick<CourtDraft, "court" | "courtNumber">>,
+  ) => void;
+  onConfirm: (
+    selection: ReservationSelection,
+    phase: "check" | "commit",
+  ) => void;
 };
 
 const labelStyle =
   "typography-label-r-medium text-(color:--fg-neutral-secondary)";
 
+export function ReservationError({
+  id,
+  message,
+}: {
+  id?: string;
+  message: string;
+}) {
+  return (
+    <p
+      id={id}
+      role="alert"
+      className="typography-caption-r-regular m-0 flex min-w-0 items-start gap-(--spacing-gap-micro) text-(color:--fg-system-error)"
+    >
+      <img src={errorIcon} alt="" className="size-4 shrink-0" />
+      <span className="min-w-0 wrap-anywhere break-keep">{message}</span>
+    </p>
+  );
+}
+
 export function CourtReservationForm({
   value,
   now,
   onChange,
+  errors,
+  onConfirm,
 }: CourtReservationFormProps) {
   const courtSheetId = useId();
   const courtNumberId = useId();
   const dateSheetId = useId();
+  const dateErrorId = useId();
+  const timeErrorId = useId();
 
   const [courtSheetOpen, setCourtSheetOpen] = useState(false);
   const [dateSheetOpen, setDateSheetOpen] = useState(false);
@@ -41,15 +73,6 @@ export function CourtReservationForm({
 
   const dateRange = getSelectableDateRange(now);
   const selectedDate = isSelectableDate(dateDraft, now) ? dateDraft : null;
-
-  function confirmDate(date: string) {
-    const current = new Date();
-    if (!isSelectableDate(date, current)) return;
-    onChange((previous) => {
-      const draft = normalizeCourtDraft(previous, current);
-      return normalizeCourtDraft({ ...draft, date }, current);
-    });
-  }
 
   return (
     <div className="grid gap-(--spacing-gap-extra-large)">
@@ -68,7 +91,7 @@ export function CourtReservationForm({
         <CourtSearchSheet
           id={courtSheetId}
           open={courtSheetOpen}
-          onSelect={(court) => onChange((previous) => ({ ...previous, court }))}
+          onSelect={(court) => onChange({ court })}
           onDismiss={() => setCourtSheetOpen(false)}
         />
       </div>
@@ -84,28 +107,38 @@ export function CourtReservationForm({
             value={value.courtNumber}
             onChange={(event) => {
               const courtNumber = event.currentTarget.value;
-              onChange((previous) => ({ ...previous, courtNumber }));
+              onChange({ courtNumber });
             }}
           />
         </div>
 
         <div className="grid min-w-0 flex-1 gap-(--spacing-gap-medium)">
           <p className={`m-0 ${labelStyle}`}>날짜</p>
-          <Select
-            aria-label="예약 일자 선택"
-            aria-haspopup="dialog"
-            aria-controls={dateSheetId}
-            aria-expanded={dateSheetOpen}
-            placeholder="예약일자"
-            value={value.date ? formatMatchDate(value.date) : undefined}
-            onClick={() => {
-              setDateDraft(
-                isSelectableDate(value.date, new Date()) ? value.date : null,
-              );
-              setCalendarKey((key) => key + 1);
-              setDateSheetOpen(true);
-            }}
-          />
+          <div className="grid min-w-0 gap-(--spacing-gap-small)">
+            <Select
+              aria-label="예약 일자 선택"
+              aria-describedby={errors.date ? dateErrorId : undefined}
+              error={errors.date}
+              aria-haspopup="dialog"
+              aria-controls={dateSheetId}
+              aria-expanded={dateSheetOpen}
+              placeholder="예약일자"
+              value={value.date ? formatMatchDate(value.date) : undefined}
+              onClick={() => {
+                setDateDraft(
+                  isSelectableDate(value.date, new Date()) ? value.date : null,
+                );
+                setCalendarKey((key) => key + 1);
+                setDateSheetOpen(true);
+              }}
+            />
+            {errors.date && (
+              <ReservationError
+                id={dateErrorId}
+                message="해당 날짜에 매치를 열 수 있는 시간이 지났어요."
+              />
+            )}
+          </div>
           <BottomSheet
             id={dateSheetId}
             title="예약 일자"
@@ -127,8 +160,13 @@ export function CourtReservationForm({
                     children: "확인",
                     disabled: selectedDate === null,
                     onClick: () => {
-                      if (!isSelectableDate(selectedDate, new Date())) return;
-                      dismiss(() => confirmDate(selectedDate));
+                      if (!selectedDate) return;
+                      const selection = {
+                        field: "date",
+                        date: selectedDate,
+                      } as const;
+                      onConfirm(selection, "check");
+                      dismiss(() => onConfirm(selection, "commit"));
                     },
                   }}
                 />
@@ -140,22 +178,34 @@ export function CourtReservationForm({
 
       <div className="grid gap-(--spacing-gap-medium)">
         <p className={`m-0 ${labelStyle}`}>이용 시간</p>
-        <TimeRangePicker
-          key={value.date}
-          gap="small"
-          minStartHour={getMinStartHour(value.date, now)}
-          value={{
-            startHour: value.startHour,
-            endHour: value.endHour,
-          }}
-          onChange={(time) => {
-            const current = new Date();
-            onChange((previous) => {
-              if (previous.date !== value.date) return previous;
-              return normalizeCourtDraft({ ...previous, ...time }, current);
-            });
-          }}
-        />
+        <div className="grid gap-(--spacing-gap-small)">
+          <TimeRangePicker
+            key={value.date}
+            gap="small"
+            minStartHour={getMinStartHour(value.date, now)}
+            value={{
+              startHour: value.startHour,
+              endHour: value.endHour,
+            }}
+            errors={errors}
+            errorMessageId={timeErrorId}
+            onBeforeConfirm={(field, hour) =>
+              onConfirm({ field, date: value.date, hour }, "check")
+            }
+            onChange={(time, field) => {
+              const hour = time[field];
+              if (hour !== null) {
+                onConfirm({ field, date: value.date, hour }, "commit");
+              }
+            }}
+          />
+          {(errors.startHour || errors.endHour) && (
+            <ReservationError
+              id={timeErrorId}
+              message="선택한 시간이 지났어요. 다른 시간을 선택해주세요."
+            />
+          )}
+        </div>
       </div>
     </div>
   );
