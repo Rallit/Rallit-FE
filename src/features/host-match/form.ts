@@ -52,18 +52,13 @@ export const initialMatchInfoDraft: MatchInfoDraft = {
   fee: "",
 };
 
-export function isHostMatchDirty(
-  court: CourtDraft,
-  match: MatchInfoDraft,
-  hasEvidence: boolean,
-) {
+export function isHostMatchDirty(court: CourtDraft, match: MatchInfoDraft) {
   return (
     court.court !== null ||
     court.courtNumber !== "" ||
     court.date !== null ||
     court.startHour !== null ||
     court.endHour !== null ||
-    hasEvidence ||
     match.matchFormat !== null ||
     match.sameGenderOnly ||
     match.maleRecruitCount !== 0 ||

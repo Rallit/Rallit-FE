@@ -26,7 +26,7 @@ type Submission = {
   evidenceUploadId?: string;
 };
 
-type CreationState =
+export type CreationState =
   | { status: "idle" | "submitting" | "success" }
   | { status: "failed"; reason: "validation" | "expired" }
   | { status: "failed"; reason: "court" | "rejected"; error: unknown }
@@ -156,5 +156,11 @@ export function useHostMatchCreation() {
     }
   }
 
-  return { state, submit };
+  function clearFailure() {
+    setState((current) =>
+      current.status === "failed" ? { status: "idle" } : current,
+    );
+  }
+
+  return { state, submit, clearFailure };
 }
