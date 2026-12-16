@@ -11,6 +11,7 @@ import { PageLayout } from "@/components/layout/PageLayout";
 import {
   initialCourtReservation,
   isCourtDraftReady,
+  type ReservationInputMode,
 } from "@/features/court-reservation/form";
 import {
   HOST_MATCH_COMPLETE_PATH,
@@ -105,11 +106,15 @@ export default function HostMatchNewPage() {
   const [stepIndex, setStepIndex] = useState(0);
   const [matchInfo, setMatchInfo] = useState(initialMatchInfoDraft);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
+  const [inputMode, setInputMode] = useState<ReservationInputMode | null>(null);
   const [reservation, setReservation] = useState(initialCourtReservation);
   const { draft: court, errors } = reservation;
   const { now, refresh } = useReservationClock(setReservation);
   const hasErrors = errors.date || errors.startHour || errors.endHour;
-  const courtReady = !hasErrors && isCourtDraftReady(court, now);
+  function isCourtReady(at: Date) {
+    return inputMode === "manual" && !hasErrors && isCourtDraftReady(court, at);
+  }
+  const courtReady = isCourtReady(now);
   const { state, submit, clearFailure } = useHostMatchCreation();
   const submitting = state.status === "submitting";
   const headerLocked = submitting || state.status === "success";
@@ -127,8 +132,7 @@ export default function HostMatchNewPage() {
     const { matchFormat } = matchInfo;
     if (
       locked ||
-      hasErrors ||
-      !isCourtDraftReady(court, refresh()) ||
+      !isCourtReady(refresh()) ||
       !isMatchInfoDraftReady(matchInfo, hostGender) ||
       !date ||
       startHour === null ||
@@ -197,7 +201,7 @@ export default function HostMatchNewPage() {
                 children: "코트 등록하기",
                 disabled: !courtReady,
                 onClick: () => {
-                  if (isCourtDraftReady(court, refresh()) && !hasErrors) {
+                  if (isCourtReady(refresh())) {
                     setStepIndex(1);
                   }
                 },
@@ -241,6 +245,8 @@ export default function HostMatchNewPage() {
       </section>
       {isCourtStep ? (
         <CourtStep
+          mode={inputMode}
+          onModeChange={setInputMode}
           now={now}
           value={court}
           errors={errors}
