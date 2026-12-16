@@ -7,13 +7,22 @@ type DialogBaseProps = {
   description?: string;
   confirmLabel: string;
   onConfirm: () => void;
-  onCancel: () => void;
 };
 
 type DialogProps = DialogBaseProps &
   (
-    | { variant?: "confirm"; cancelLabel?: string; confirmDisabled?: boolean }
-    | { variant: "alert"; cancelLabel?: never; confirmDisabled?: never }
+    | {
+        variant?: "confirm";
+        onCancel: () => void;
+        cancelLabel?: string;
+        confirmDisabled?: boolean;
+      }
+    | {
+        variant: "alert";
+        onCancel?: never;
+        cancelLabel?: never;
+        confirmDisabled?: never;
+      }
   );
 
 export function Dialog({
@@ -27,6 +36,7 @@ export function Dialog({
   variant = "confirm",
   confirmDisabled = false,
 }: DialogProps) {
+  const dismiss = variant === "alert" ? onConfirm : onCancel;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -45,13 +55,13 @@ export function Dialog({
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
-        onCancel();
+        dismiss?.();
       }}
       className="fixed inset-0 m-0 box-border h-dvh max-h-none w-full max-w-none place-items-center overflow-hidden border-0 bg-transparent p-0 open:grid backdrop:bg-transparent"
     >
       <div
         aria-hidden="true"
-        onClick={onCancel}
+        onClick={dismiss}
         className="absolute inset-0 bg-(--bg-layer-overlay)"
       />
       <div className="relative box-border w-[312px] max-w-[calc(100%-64px)] overflow-hidden rounded-(--radius-large) bg-(--bg-neutral-default) text-(color:--fg-neutral-default)">
