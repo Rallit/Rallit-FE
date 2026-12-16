@@ -1,19 +1,24 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { BottomCTA } from "@/components/BottomCTA";
+import { Dialog } from "@/components/Dialog";
 import { Header } from "@/components/Header";
 import { CourtStep } from "@/components/host-match/CourtStep";
 import { MatchInfoStep } from "@/components/host-match/MatchInfoStep";
 import { PageLayout } from "@/components/layout/PageLayout";
 import {
-  HOST_MATCH_PREVIEW_PATH,
   initialCourtDraft,
   isCourtDraftReady,
-  isMatchInfoDraftReady,
   type CourtDraft,
-  type MatchInfoDraft,
+} from "@/features/court-reservation/form";
+import {
+  HOST_MATCH_PREVIEW_PATH,
+  initialMatchInfoDraft,
+  isHostMatchDirty,
+  isMatchInfoDraftReady,
 } from "@/features/host-match/form";
 import { useAuthContext } from "@/hooks/useAuthContext";
+import { useReservationClock } from "@/hooks/useReservationClock";
 
 const steps = [
   {
@@ -34,17 +39,11 @@ export default function HostMatchNewPage() {
       ? authState.user.profile?.gender
       : undefined;
   const [stepIndex, setStepIndex] = useState(0);
-  const [matchInfo, setMatchInfo] = useState<MatchInfoDraft>({
-    matchFormat: null,
-    sameGenderOnly: false,
-    maleRecruitCount: 0,
-    femaleRecruitCount: 0,
-    ntrp: [1, 2],
-    preferredAgeGroups: [],
-    anyAgeGroup: false,
-    fee: "",
-  });
+  const [matchInfo, setMatchInfo] = useState(initialMatchInfoDraft);
+  const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [court, setCourt] = useState<CourtDraft>(initialCourtDraft);
+  const { now, refresh } = useReservationClock(setCourt);
+  const courtReady = isCourtDraftReady(court, now);
   const [evidence, setEvidence] = useState<{ file: File; url: string } | null>(
     null,
   );
@@ -56,14 +55,22 @@ export default function HostMatchNewPage() {
     if (evidenceUrl) return () => URL.revokeObjectURL(evidenceUrl);
   }, [evidenceUrl]);
 
+  function handleBack() {
+    if (!isCourtStep) {
+      setStepIndex(0);
+      return;
+    }
+    if (isHostMatchDirty(court, matchInfo, evidence !== null)) {
+      setExitDialogOpen(true);
+      return;
+    }
+    void navigate("/");
+  }
+
   return (
     <PageLayout
       header={
-        <Header
-          variant="subpage"
-          title="매치 열기"
-          onBack={() => (isCourtStep ? void navigate("/") : setStepIndex(0))}
-        />
+        <Header variant="subpage" title="매치 열기" onBack={handleBack} />
       }
       footer={
         <div className="[@media(width>480px)]:pb-[max(0px,var(--spacing-padding-large)-env(safe-area-inset-bottom,0px))]">
@@ -71,8 +78,10 @@ export default function HostMatchNewPage() {
             <BottomCTA
               primaryAction={{
                 children: "코트 등록하기",
-                disabled: !isCourtDraftReady(court),
-                onClick: () => setStepIndex(1),
+                disabled: !courtReady,
+                onClick: () => {
+                  if (isCourtDraftReady(court, refresh())) setStepIndex(1);
+                },
               }}
             />
           ) : (
@@ -81,9 +90,11 @@ export default function HostMatchNewPage() {
                 layout="horizontal"
                 primaryAction={{
                   children: "매칭 시작",
-                  disabled: !isMatchInfoDraftReady(matchInfo),
-                  onClick: () =>
-                    void navigate(HOST_MATCH_PREVIEW_PATH, { replace: true }),
+                  disabled: !courtReady || !isMatchInfoDraftReady(matchInfo),
+                  onClick: () => {
+                    if (!isCourtDraftReady(court, refresh())) return;
+                    void navigate(HOST_MATCH_PREVIEW_PATH, { replace: true });
+                  },
                 }}
                 secondaryAction={{
                   variant: "tertiary",
@@ -104,6 +115,7 @@ export default function HostMatchNewPage() {
       </section>
       {isCourtStep ? (
         <CourtStep
+          now={now}
           value={court}
           onChange={setCourt}
           evidenceUrl={evidenceUrl}
@@ -120,6 +132,15 @@ export default function HostMatchNewPage() {
           />
         </div>
       )}
+      <Dialog
+        open={exitDialogOpen}
+        title="작성하지 않고 나가시겠어요?"
+        description="매치가 열리지 않고 사라져요"
+        cancelLabel="취소"
+        confirmLabel="나가기"
+        onCancel={() => setExitDialogOpen(false)}
+        onConfirm={() => void navigate("/")}
+      />
     </PageLayout>
   );
 }
