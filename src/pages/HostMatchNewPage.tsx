@@ -5,7 +5,10 @@ import { BottomCTA } from "@/components/BottomCTA";
 import { Dialog } from "@/components/Dialog";
 import { Header } from "@/components/Header";
 import { ReservationError } from "@/components/court-reservation/CourtReservationForm";
-import { CourtStep } from "@/components/host-match/CourtStep";
+import {
+  CourtStep,
+  type ReservationScanStatus,
+} from "@/components/host-match/CourtStep";
 import { MatchInfoStep } from "@/components/host-match/MatchInfoStep";
 import { PageLayout } from "@/components/layout/PageLayout";
 import {
@@ -108,6 +111,7 @@ export default function HostMatchNewPage() {
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [inputMode, setInputMode] = useState<ReservationInputMode | null>(null);
   const [evidence, setEvidence] = useState<File | null>(null);
+  const [scanStatus, setScanStatus] = useState<ReservationScanStatus>("idle");
   const [reservation, setReservation] = useState(initialCourtReservation);
   const { draft: court, errors } = reservation;
   const { now, refresh } = useReservationClock(setReservation);
@@ -247,7 +251,11 @@ export default function HostMatchNewPage() {
       {isCourtStep ? (
         <CourtStep
           evidence={evidence}
-          onEvidenceChange={setEvidence}
+          scanStatus={scanStatus}
+          onEvidenceChange={(file) => {
+            setEvidence(file);
+            setScanStatus("idle");
+          }}
           mode={inputMode}
           onModeChange={setInputMode}
           now={now}
