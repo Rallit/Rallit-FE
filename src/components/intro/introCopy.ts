@@ -5,7 +5,7 @@ export const INTRO_COPY = {
     startLabel: "시작하기",
   },
   complete: {
-    title: "Rallit에서 회원 정보를 바탕으로\n매치를 추천해드려요",
+    title: "랠릿에서 인생 매치를\n경험해보세요!",
   },
 } as const;
 
