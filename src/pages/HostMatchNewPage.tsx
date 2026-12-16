@@ -143,8 +143,9 @@ export default function HostMatchNewPage() {
         open={exitDialogOpen}
         title="작성하지 않고 나가시겠어요?"
         description="매치가 열리지 않고 사라져요"
-        cancelLabel="취소"
+        cancelLabel="이어쓰기"
         confirmLabel="나가기"
+        confirmVariant="secondary"
         onCancel={() => setExitDialogOpen(false)}
         onConfirm={() => void navigate("/")}
       />
