@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import logoWhite from "../../assets/images/rallit-logo-white.svg";
 import { mockStartLogin } from "@/apis/auth.mock";
 import type { AuthUser } from "@/apis/auth.types";
 import { SocialLoginButton } from "@/components/auth/SocialLoginButton";
+import { Dialog } from "@/components/Dialog";
 import { authMode } from "@/platform/authConfig.web";
 import {
   startSocialLogin,
@@ -20,7 +22,13 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [loadingProvider, setLoadingProvider] = useState<SocialProvider | null>(
     null,
   );
-  const [errorMessage, setErrorMessage] = useState("");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [loginFailed, setLoginFailed] = useState(
+    () =>
+      (location.state as { loginFailed?: boolean } | null)?.loginFailed ===
+      true,
+  );
   const isLoading = loadingProvider !== null || isLoggingOut;
 
   useEffect(() => {
@@ -41,7 +49,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
     if (isLoading) return;
 
     setLoadingProvider(provider);
-    setErrorMessage("");
+    setLoginFailed(false);
 
     try {
       if (authMode === "api") {
@@ -52,14 +60,15 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       const user = await mockStartLogin("new-user");
       onLoginSuccess(user);
       setLoadingProvider(null);
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "로그인 중 오류가 발생했습니다.",
-      );
+    } catch {
+      setLoginFailed(true);
       setLoadingProvider(null);
     }
+  };
+
+  const closeLoginFailedDialog = () => {
+    setLoginFailed(false);
+    void navigate("/login", { replace: true, state: null });
   };
 
   return (
@@ -89,15 +98,6 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
             {logoutError}
           </p>
         )}
-        {errorMessage && (
-          <p
-            role="alert"
-            className="typography-label-r-medium m-0 text-center text-(color:--fg-neutral-inverse)"
-          >
-            {errorMessage}
-          </p>
-        )}
-
         <SocialLoginButton
           provider="kakao"
           loading={loadingProvider === "kakao"}
@@ -111,6 +111,14 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
           onClick={() => handleLogin("google")}
         />
       </div>
+      <Dialog
+        variant="alert"
+        open={loginFailed}
+        title="문제가 발생했어요."
+        description="다시 시도해주세요."
+        confirmLabel="확인"
+        onConfirm={closeLoginFailedDialog}
+      />
     </main>
   );
 }
