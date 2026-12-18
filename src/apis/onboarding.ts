@@ -1,19 +1,8 @@
 import type { AuthUser } from "@/apis/auth.types";
-import type {
-  MatchPreferences,
-  OnboardingRequest,
-} from "@/apis/onboarding.types";
+import type { OnboardingRequest } from "@/apis/onboarding.types";
 import { ApiError } from "@/apis/client";
 import { authMode } from "@/platform/authConfig.web";
 import { requestWithAuth } from "@/services/authSession";
-
-// 온보딩에서 선호값을 받지 않을 때 BE가 저장하는 기본값과 같습니다.
-const emptyMatchPreferences: MatchPreferences = {
-  sameGenderOnly: false,
-  preferredMatchTypes: [],
-  activityAreaCodes: [],
-  preferredTimeSlots: [],
-};
 
 export async function checkNicknameAvailability(
   nickname: string,
@@ -46,8 +35,7 @@ export async function submitOnboarding(
 ): Promise<AuthUser> {
   if (authMode === "mock") {
     signal.throwIfAborted();
-    const { nickname, ...rest } = payload;
-    const profile = { ...rest, ...emptyMatchPreferences };
+    const { nickname, ...profile } = payload;
     return { ...user, nickname, profile, onboardingCompleted: true };
   }
 

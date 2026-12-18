@@ -7,11 +7,14 @@ import { ProgressBar } from "@/components/ProgressBar";
 import { OnboardingComplete } from "@/components/intro/OnboardingComplete";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { BasicProfileStep } from "@/components/onboarding/BasicProfileStep";
+import { MatchPreferencesStep } from "@/components/onboarding/MatchPreferencesStep";
 import { SkillStep } from "@/components/onboarding/SkillStep";
 import {
   buildOnboardingRequest,
   getOnboardingFieldError,
+  isMatchPreferencesReady,
   type BasicProfileDraft,
+  type MatchPreferencesDraft,
   type OnboardingFieldError,
   type SkillDraft,
 } from "@/features/onboarding/form";
@@ -28,6 +31,7 @@ const steps = [
     description: "다른 플레이어들이 매칭시 확인할 정보예요",
   },
   { title: "실력" },
+  { title: "선호하는 매칭", description: "마이페이지에서 변경 가능" },
 ];
 
 export default function OnboardingPage() {
@@ -46,6 +50,13 @@ export default function OnboardingPage() {
     tennisStart: null,
     ntrp: "2.0",
   });
+  const [matchPreferences, setMatchPreferences] =
+    useState<MatchPreferencesDraft>({
+      activityAreas: [],
+      sameGenderOnly: false,
+      preferredMatchTypes: [],
+      preferredTimeSlots: [],
+    });
   const [completedUserId, setCompletedUserId] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<OnboardingFieldError | null>(
@@ -76,6 +87,7 @@ export default function OnboardingPage() {
 
   const basicProfileReady =
     nickname.ready && Boolean(basicProfile.gender && basicProfile.ageGroup);
+  const matchPreferencesReady = isMatchPreferencesReady(matchPreferences);
 
   function updateBasicProfile(value: BasicProfileDraft) {
     setSubmitError(null);
@@ -91,7 +103,11 @@ export default function OnboardingPage() {
     )
       return;
 
-    const payload = buildOnboardingRequest(basicProfile, skill);
+    const payload = buildOnboardingRequest(
+      basicProfile,
+      skill,
+      matchPreferences,
+    );
     if (!payload) return;
 
     const user = authState.user;
@@ -152,6 +168,7 @@ export default function OnboardingPage() {
     children: isLastStep ? (isSubmitting ? "저장 중" : "완료") : "다음",
     disabled:
       isSubmitting ||
+      (isLastStep && !matchPreferencesReady) ||
       (isFirstStep && (!basicProfileReady || profilePhoto.isUploading)) ||
       (isSkillStep && !skill.tennisStart),
     onClick: () => {
@@ -240,6 +257,21 @@ export default function OnboardingPage() {
               onChange={(value) => {
                 setSubmitError(null);
                 setSkill(value);
+              }}
+            />
+          </fieldset>
+        )}
+        {isLastStep && (
+          <fieldset
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+            className="m-0 min-w-0 border-0 p-0"
+          >
+            <MatchPreferencesStep
+              value={matchPreferences}
+              onChange={(value) => {
+                setSubmitError(null);
+                setMatchPreferences(value);
               }}
             />
           </fieldset>
