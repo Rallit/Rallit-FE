@@ -45,6 +45,7 @@ export function CourtMap({ court, className }: CourtMapProps) {
           disableDoubleClickZoom: true,
           keyboardShortcuts: false,
         });
+        map.setCopyrightPosition(maps.CopyrightPosition.BOTTOMRIGHT);
         new maps.Marker({
           map,
           position,

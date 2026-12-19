@@ -10,6 +10,7 @@ type KakaoMarkerImage = object;
 type KakaoMap = {
   relayout: () => void;
   setCenter: (position: KakaoLatLng) => void;
+  setCopyrightPosition: (position: number, reverse?: boolean) => void;
 };
 
 type KakaoMapOptions = {
@@ -36,6 +37,7 @@ export type KakaoMaps = {
     options?: { offset?: KakaoPoint },
   ) => KakaoMarkerImage;
   Size: new (width: number, height: number) => KakaoSize;
+  CopyrightPosition: { BOTTOMRIGHT: number };
   Point: new (x: number, y: number) => KakaoPoint;
 };
 
