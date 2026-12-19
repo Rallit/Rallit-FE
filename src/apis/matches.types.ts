@@ -39,6 +39,7 @@ export type MatchCourt = {
   facilityNotes: string | null;
   facilities: CourtFacility[];
   thumbnailUrl: string | null;
+  kakaoPlaceId: string | null;
 };
 
 export type MatchHost = {
