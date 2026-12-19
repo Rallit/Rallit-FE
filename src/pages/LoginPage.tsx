@@ -25,7 +25,7 @@ const loginFailureCopy: Record<
   },
   account_exists: {
     title: "이미 가입된 이메일이에요.",
-    description: "해당 이메일은 다른 소셜 계정으로\n가입되어 있어요.",
+    description: "해당 이메일은 다른 소셜 계정으로 가입되어 있어요.",
   },
   email_required: {
     title: "이메일 정보 제공이 필요해요.",
