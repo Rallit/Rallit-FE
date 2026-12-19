@@ -13,6 +13,33 @@ import {
 import { useAuthContext } from "@/hooks/useAuthContext";
 import { completePendingLogout } from "@/services/authSession";
 
+type LoginFailureReason = "account_exists" | "email_required" | "login_failed";
+
+const loginFailureCopy: Record<
+  LoginFailureReason,
+  { title: string; description: string }
+> = {
+  login_failed: {
+    title: "문제가 발생했어요.",
+    description: "일시적인 오류가 발생했어요. 다시 시도해주세요.",
+  },
+  account_exists: {
+    title: "이미 가입된 이메일이에요.",
+    description: "해당 이메일은 다른 소셜 계정으로 가입되어 있어요.",
+  },
+  email_required: {
+    title: "이메일 정보 제공이 필요해요.",
+    description: "원활한 로그인을 위해 이메일 정보 제공에 동의해 주세요.",
+  },
+};
+
+function readLoginFailure(state: unknown): LoginFailureReason | null {
+  const error = (state as { loginError?: unknown } | null)?.loginError;
+  if (typeof error !== "string") return null;
+  return error === "account_exists" || error === "email_required"
+    ? error
+    : "login_failed";
+}
 type LoginPageProps = {
   onLoginSuccess: (user: AuthUser) => void;
 };
@@ -24,10 +51,8 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   );
   const location = useLocation();
   const navigate = useNavigate();
-  const [loginFailed, setLoginFailed] = useState(
-    () =>
-      (location.state as { loginFailed?: boolean } | null)?.loginFailed ===
-      true,
+  const [loginFailure, setLoginFailure] = useState(() =>
+    readLoginFailure(location.state),
   );
   const isLoading = loadingProvider !== null || isLoggingOut;
 
@@ -49,7 +74,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
     if (isLoading) return;
 
     setLoadingProvider(provider);
-    setLoginFailed(false);
+    setLoginFailure(null);
 
     try {
       if (authMode === "api") {
@@ -61,15 +86,17 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       onLoginSuccess(user);
       setLoadingProvider(null);
     } catch {
-      setLoginFailed(true);
+      setLoginFailure("login_failed");
       setLoadingProvider(null);
     }
   };
 
   const closeLoginFailedDialog = () => {
-    setLoginFailed(false);
+    setLoginFailure(null);
     void navigate("/login", { replace: true, state: null });
   };
+
+  const failureCopy = loginFailureCopy[loginFailure ?? "login_failed"];
 
   return (
     <main className="box-border mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-(--common-black) pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pb-[calc(max(env(safe-area-inset-bottom,0px),34px)+18px)] pl-[env(safe-area-inset-left,0px)]">
@@ -115,9 +142,9 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       </div>
       <Dialog
         variant="alert"
-        open={loginFailed}
-        title="문제가 발생했어요."
-        description="다시 시도해주세요."
+        open={loginFailure !== null}
+        title={failureCopy.title}
+        description={failureCopy.description}
         confirmLabel="확인"
         onConfirm={closeLoginFailedDialog}
       />

@@ -5,7 +5,13 @@ export default function AuthCompletePage() {
   const [params] = useSearchParams();
   const { authState, retry } = useAuthContext();
   if (params.has("error")) {
-    return <Navigate to="/login" replace state={{ loginFailed: true }} />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ loginError: params.get("error") }}
+      />
+    );
   }
   if (authState.status === "checking") {
     return <p role="status">로그인을 완료하고 있습니다…</p>;
