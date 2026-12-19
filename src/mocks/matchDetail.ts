@@ -47,6 +47,7 @@ export function createMockMatchDetail(matchId: number): MatchDetail {
         { type: "SHOWER", note: "남녀 샤워실 각 1개" },
       ],
       thumbnailUrl: null,
+      kakaoPlaceId: null,
     },
     host: {
       userId: 7,
