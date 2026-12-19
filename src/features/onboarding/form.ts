@@ -32,6 +32,12 @@ export type OnboardingFieldError = { step: number; message: string };
 const fieldsByStep = [
   ["nickname", "gender", "ageGroup"],
   ["tennisStartedOn", "ntrp"],
+  [
+    "sameGenderOnly",
+    "preferredMatchTypes",
+    "activityAreaCodes",
+    "preferredTimeSlots",
+  ],
 ] as const satisfies readonly (readonly (keyof OnboardingRequest)[])[];
 
 export function isMatchPreferencesReady(preferences: MatchPreferencesDraft) {
@@ -54,8 +60,15 @@ function formatTennisStartedOn({ year, month }: TennisStartMonth) {
 export function buildOnboardingRequest(
   { nickname, gender, ageGroup }: BasicProfileDraft,
   { tennisStart, ntrp }: SkillDraft,
+  preferences: MatchPreferencesDraft,
 ): OnboardingRequest | null {
-  if (!gender || !ageGroup || !tennisStart) return null;
+  if (
+    !gender ||
+    !ageGroup ||
+    !tennisStart ||
+    !isMatchPreferencesReady(preferences)
+  )
+    return null;
 
   return {
     nickname,
@@ -63,6 +76,10 @@ export function buildOnboardingRequest(
     ageGroup,
     tennisStartedOn: formatTennisStartedOn(tennisStart),
     ntrp,
+    sameGenderOnly: preferences.sameGenderOnly,
+    preferredMatchTypes: preferences.preferredMatchTypes,
+    activityAreaCodes: preferences.activityAreas.map(({ id }) => id),
+    preferredTimeSlots: preferences.preferredTimeSlots,
   };
 }
 
