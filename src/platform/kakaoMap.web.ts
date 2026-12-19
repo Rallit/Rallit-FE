@@ -64,24 +64,27 @@ function requestKakaoMaps(): Promise<KakaoMaps> {
     return Promise.reject(new Error("카카오 지도 키가 설정되지 않았습니다."));
   }
 
-  return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(() => {
-      reject(new Error(LOAD_ERROR_MESSAGE));
-    }, LOAD_TIMEOUT_MS);
+    return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
 
-    const settle = (maps?: KakaoMaps) => {
+    const fail = () => {
       window.clearTimeout(timer);
-      if (maps) resolve(maps);
-      else reject(new Error(LOAD_ERROR_MESSAGE));
+      script.remove();
+      delete window.kakao;
+      reject(new Error(LOAD_ERROR_MESSAGE));
     };
+    const timer = window.setTimeout(fail, LOAD_TIMEOUT_MS);
 
     const startMaps = () => {
       const maps = window.kakao?.maps;
       if (!maps) {
-        settle();
+        fail();
         return;
       }
-      maps.load(() => settle(maps));
+      maps.load(() => {
+        window.clearTimeout(timer);
+        resolve(maps);
+      });
     };
 
     if (window.kakao?.maps) {
@@ -89,14 +92,10 @@ function requestKakaoMaps(): Promise<KakaoMaps> {
       return;
     }
 
-    const script = document.createElement("script");
     script.src = `${SDK_URL}?appkey=${encodeURIComponent(appKey)}&autoload=false`;
     script.async = true;
     script.onload = startMaps;
-    script.onerror = () => {
-      script.remove();
-      settle();
-    };
+    script.onerror = fail;
     document.head.append(script);
   });
 }
