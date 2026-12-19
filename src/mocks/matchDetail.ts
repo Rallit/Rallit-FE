@@ -14,7 +14,7 @@ export function createMockMatchDetail(matchId: number): MatchDetail {
   return {
     matchId,
     matchStatus: "RECRUITING",
-    matchTypes: ["MENS_DOUBLES"],
+    matchTypes: ["DOUBLES"],
     startsAt: "2026-12-23T14:00:00+09:00",
     endsAt: "2026-12-23T16:00:00+09:00",
     participationFee: 20000,

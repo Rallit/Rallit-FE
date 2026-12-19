@@ -1,4 +1,9 @@
-import type { CourtSearchPage, CourtSearchParams } from "@/apis/courts.types";
+import type {
+  CourtRegisterRequest,
+  CourtResponse,
+  CourtSearchPage,
+  CourtSearchParams,
+} from "@/apis/courts.types";
 import { ApiError } from "@/apis/client";
 import { authMode } from "@/platform/authConfig.web";
 import { requestWithAuth } from "@/services/authSession";
@@ -45,4 +50,26 @@ export async function getCourts(
   }
 
   return result;
+}
+
+export async function registerCourt(
+  request: CourtRegisterRequest,
+  signal?: AbortSignal,
+): Promise<CourtResponse> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    throw new ApiError(
+      "configuration",
+      "Mock 인증 모드에서는 코트 등록을 지원하지 않습니다.",
+    );
+  }
+
+  const court = await requestWithAuth<CourtResponse>("/api/v1/courts", {
+    method: "POST",
+    json: request,
+    signal,
+  });
+  if (!Number.isSafeInteger(court?.courtId) || court.courtId <= 0) {
+    throw new ApiError("protocol", "코트 등록 응답 형식이 올바르지 않습니다.");
+  }
+  return court;
 }

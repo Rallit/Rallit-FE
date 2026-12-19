@@ -1,10 +1,13 @@
+import { useState } from "react";
 import type { CourtPlace } from "@/apis/courts.types";
+import { ActionButton } from "@/components/ActionButton";
 import { BottomSheet } from "@/components/BottomSheet";
 import { SearchField } from "@/components/SearchField";
 import { TextButton } from "@/components/TextButton";
 import { useCourtSearch } from "@/hooks/useCourtSearch";
 import { authMode } from "@/platform/authConfig.web";
 import { CourtListItem } from "./CourtListItem";
+import { LocationPermissionDialog } from "./LocationPermissionDialog";
 
 type CourtSearchSheetProps = {
   id: string;
@@ -45,6 +48,7 @@ export function CourtSearchSheet({
 function CourtSearchContent({
   onSelect,
 }: Pick<CourtSearchSheetProps, "onSelect">) {
+  const [showGuide, setShowGuide] = useState(false);
   const { keyword, changeKeyword, items, status, isNearby, hasNext, loadPage } =
     useCourtSearch();
   const locationMessage =
@@ -66,7 +70,7 @@ function CourtSearchContent({
 
   return (
     <>
-      <div className="px-(--spacing-padding-large) pt-[15px]">
+      <div className="px-(--spacing-padding-large) pt-(--spacing-gap-medium)">
         <SearchField
           aria-label="코트 검색"
           placeholder="코트 이름으로 검색"
@@ -74,7 +78,7 @@ function CourtSearchContent({
           onValueChange={changeKeyword}
         />
       </div>
-      <div className="mt-[15px] min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+      <div className="mt-(--spacing-gap-medium) min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
         {(isNearby || status === "denied") && (
           <h3 className="typography-headline-bold m-0 px-(--spacing-padding-large) py-(--spacing-padding-medium)">
             근처에 있는 코트
@@ -98,6 +102,17 @@ function CourtSearchContent({
               <p className="typography-body-regular m-0 text-(color:--fg-neutral-tertiary)">
                 {message}
               </p>
+              <ActionButton
+                variant="tertiary"
+                size="S"
+                aria-haspopup="dialog"
+                onClick={(event) => {
+                  event.currentTarget.focus();
+                  setShowGuide(true);
+                }}
+              >
+                켜는 법 확인하기
+              </ActionButton>
             </div>
           ) : (
             message && <p className={messageStyle}>{message}</p>
@@ -112,6 +127,9 @@ function CourtSearchContent({
           </div>
         )}
       </div>
+      {showGuide && (
+        <LocationPermissionDialog onDismiss={() => setShowGuide(false)} />
+      )}
     </>
   );
 }
