@@ -21,11 +21,11 @@ const loginFailureCopy: Record<
 > = {
   login_failed: {
     title: "문제가 발생했어요.",
-    description: "일시적인 오류가 발생했어요. 다시 시도해주세요.",
+    description: "일시적인 오류가 발생했어요.\n다시 시도해주세요.",
   },
   account_exists: {
     title: "이미 가입된 이메일이에요.",
-    description: "해당 이메일은 다른 소셜 계정으로 가입되어 있어요.",
+    description: "해당 이메일은 다른 소셜 계정으로\n가입되어 있어요.",
   },
   email_required: {
     title: "이메일 정보 제공이 필요해요.",
