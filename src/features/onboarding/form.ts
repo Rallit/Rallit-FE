@@ -1,5 +1,8 @@
 import type { ActivityArea } from "@/apis/locations";
-import type { OnboardingRequest } from "@/apis/onboarding.types";
+import type {
+  MatchPreferences,
+  OnboardingRequest,
+} from "@/apis/onboarding.types";
 
 export type BasicProfileDraft = {
   nickname: string;
@@ -15,7 +18,7 @@ export type SkillDraft = {
 };
 
 export type MatchPreferencesDraft = Pick<
-  OnboardingRequest,
+  MatchPreferences,
   "sameGenderOnly" | "preferredMatchTypes" | "preferredTimeSlots"
 > & {
   activityAreas: ActivityArea[];
@@ -30,8 +33,8 @@ const fieldsByStep = [
   ["nickname", "gender", "ageGroup"],
   ["tennisStartedOn", "ntrp"],
   [
-    "preferredMatchTypes",
     "sameGenderOnly",
+    "preferredMatchTypes",
     "activityAreaCodes",
     "preferredTimeSlots",
   ],

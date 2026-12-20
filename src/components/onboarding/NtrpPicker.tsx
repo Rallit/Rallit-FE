@@ -67,6 +67,7 @@ const levels = [
 type NtrpLevel = OnboardingProfile["ntrp"];
 
 type NtrpPickerProps = {
+  disabled?: boolean;
   value: NtrpLevel;
   onChange: (value: NtrpLevel) => void;
 };
@@ -76,7 +77,11 @@ const directionThreshold = 8;
 const wheelThreshold = 40;
 const wheelStepInterval = 180;
 
-export function NtrpPicker({ value, onChange }: NtrpPickerProps) {
+export function NtrpPicker({
+  value,
+  onChange,
+  disabled = false,
+}: NtrpPickerProps) {
   const labelId = useId();
   const tooltipId = useId();
   const [tooltipOpen, setTooltipOpen] = useState(false);
@@ -101,7 +106,13 @@ export function NtrpPicker({ value, onChange }: NtrpPickerProps) {
   const next = levels[index + 1];
 
   const handleWheel = useEffectEvent((event: WheelEvent) => {
-    if (event.ctrlKey || event.defaultPrevented || swipeStart.current) return;
+    if (
+      disabled ||
+      event.ctrlKey ||
+      event.defaultPrevented ||
+      swipeStart.current
+    )
+      return;
 
     const { deltaMode, deltaX, deltaY, timeStamp } = event;
     const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
@@ -175,7 +186,7 @@ export function NtrpPicker({ value, onChange }: NtrpPickerProps) {
   }, [tooltipOpen]);
 
   function startSwipe(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (disabled || !event.isPrimary || event.button !== 0) return;
 
     swipeStart.current = {
       id: event.pointerId,
@@ -281,7 +292,7 @@ export function NtrpPicker({ value, onChange }: NtrpPickerProps) {
             aria-label="이전 NTRP"
             icon={backIcon}
             iconColor="var(--fg-neutral-tertiary)"
-            disabled={!previous}
+            disabled={!previous || disabled}
             className="disabled:opacity-30"
             onClick={() => previous && onChange(previous.value)}
           />
@@ -345,7 +356,7 @@ export function NtrpPicker({ value, onChange }: NtrpPickerProps) {
             icon={backIcon}
             iconClassName="-scale-x-100"
             iconColor="var(--fg-neutral-tertiary)"
-            disabled={!next}
+            disabled={!next || disabled}
             className="disabled:opacity-30"
             onClick={() => next && onChange(next.value)}
           />

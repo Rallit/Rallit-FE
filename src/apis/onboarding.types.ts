@@ -1,3 +1,14 @@
+export type MatchPreferences = {
+  sameGenderOnly: boolean;
+  preferredMatchTypes: ("SINGLES" | "RALLY" | "DOUBLES" | "MIXED_DOUBLES")[];
+  activityAreaCodes: string[];
+  preferredTimeSlots: (
+    | "WEEKDAY_MORNING"
+    | "WEEKDAY_AFTERNOON"
+    | "WEEKEND_MORNING"
+    | "WEEKEND_AFTERNOON"
+  )[];
+};
 export type OnboardingProfile = {
   gender: "MALE" | "FEMALE";
   ageGroup:
@@ -9,15 +20,6 @@ export type OnboardingProfile = {
     | "SIXTIES_OR_OLDER";
   tennisStartedOn: string;
   ntrp: "1.0" | "1.5" | "2.0" | "2.5" | "3.0" | "3.5" | "4.0+";
-  sameGenderOnly: boolean;
-  preferredMatchTypes: ("SINGLES" | "RALLY" | "DOUBLES" | "MIXED_DOUBLES")[];
-  activityAreaCodes: string[];
-  preferredTimeSlots: (
-    | "WEEKDAY_MORNING"
-    | "WEEKDAY_AFTERNOON"
-    | "WEEKEND_MORNING"
-    | "WEEKEND_AFTERNOON"
-  )[];
-};
+} & MatchPreferences;
 
 export type OnboardingRequest = OnboardingProfile & { nickname: string };
