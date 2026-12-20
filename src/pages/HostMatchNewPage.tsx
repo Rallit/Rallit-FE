@@ -117,6 +117,7 @@ export default function HostMatchNewPage() {
   const message = getSubmissionMessage(state, hasErrors);
   const step = steps[stepIndex];
   const isCourtStep = stepIndex === 0;
+  const isUncertain = state.status === "uncertain";
 
   useEffect(() => {
     if (state.status === "failed") refresh();
@@ -269,9 +270,17 @@ export default function HostMatchNewPage() {
       )}
       <Dialog
         open={exitDialogOpen}
-        title="매치 개설을 취소하시겠어요?"
-        description="매치가 열리지 않고 사라져요"
-        cancelLabel="이어쓰기"
+        title={
+          isUncertain
+            ? "매치 등록 여부를 확인할 수 없어요"
+            : "매치 개설을 취소하시겠어요?"
+        }
+        description={
+          isUncertain
+            ? "이미 등록된 매치는 나가더라도 취소되지 않아요"
+            : "매치가 열리지 않고 사라져요"
+        }
+        cancelLabel={isUncertain ? "돌아가기" : "이어쓰기"}
         confirmLabel="나가기"
         confirmVariant="secondary"
         onCancel={() => setExitDialogOpen(false)}
