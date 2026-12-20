@@ -5,12 +5,16 @@ import { BottomCTA } from "@/components/BottomCTA";
 import { Dialog } from "@/components/Dialog";
 import { Header } from "@/components/Header";
 import { ReservationError } from "@/components/court-reservation/CourtReservationForm";
-import { CourtStep } from "@/components/host-match/CourtStep";
+import {
+  CourtStep,
+  type ReservationScanStatus,
+} from "@/components/host-match/CourtStep";
 import { MatchInfoStep } from "@/components/host-match/MatchInfoStep";
 import { PageLayout } from "@/components/layout/PageLayout";
 import {
   initialCourtReservation,
   isCourtDraftReady,
+  type ReservationInputMode,
 } from "@/features/court-reservation/form";
 import {
   HOST_MATCH_COMPLETE_PATH,
@@ -105,11 +109,17 @@ export default function HostMatchNewPage() {
   const [stepIndex, setStepIndex] = useState(0);
   const [matchInfo, setMatchInfo] = useState(initialMatchInfoDraft);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
+  const [inputMode, setInputMode] = useState<ReservationInputMode | null>(null);
+  const [evidence, setEvidence] = useState<File | null>(null);
+  const [scanStatus, setScanStatus] = useState<ReservationScanStatus>("idle");
   const [reservation, setReservation] = useState(initialCourtReservation);
   const { draft: court, errors } = reservation;
   const { now, refresh } = useReservationClock(setReservation);
   const hasErrors = errors.date || errors.startHour || errors.endHour;
-  const courtReady = !hasErrors && isCourtDraftReady(court, now);
+  function isCourtReady(at: Date) {
+    return inputMode === "manual" && !hasErrors && isCourtDraftReady(court, at);
+  }
+  const courtReady = isCourtReady(now);
   const { state, submit, clearFailure } = useHostMatchCreation();
   const submitting = state.status === "submitting";
   const headerLocked = submitting || state.status === "success";
@@ -128,8 +138,7 @@ export default function HostMatchNewPage() {
     const { matchFormat } = matchInfo;
     if (
       locked ||
-      hasErrors ||
-      !isCourtDraftReady(court, refresh()) ||
+      !isCourtReady(refresh()) ||
       !isMatchInfoDraftReady(matchInfo, hostGender) ||
       !date ||
       startHour === null ||
@@ -176,7 +185,7 @@ export default function HostMatchNewPage() {
       setStepIndex(0);
       return;
     }
-    if (isHostMatchDirty(court, matchInfo)) {
+    if (evidence || isHostMatchDirty(court, matchInfo)) {
       setExitDialogOpen(true);
       return;
     }
@@ -198,7 +207,7 @@ export default function HostMatchNewPage() {
                 children: "코트 등록하기",
                 disabled: !courtReady,
                 onClick: () => {
-                  if (isCourtDraftReady(court, refresh()) && !hasErrors) {
+                  if (isCourtReady(refresh())) {
                     setStepIndex(1);
                   }
                 },
@@ -242,6 +251,14 @@ export default function HostMatchNewPage() {
       </section>
       {isCourtStep ? (
         <CourtStep
+          evidence={evidence}
+          scanStatus={scanStatus}
+          onEvidenceChange={(file) => {
+            setEvidence(file);
+            setScanStatus("idle");
+          }}
+          mode={inputMode}
+          onModeChange={setInputMode}
           now={now}
           value={court}
           errors={errors}

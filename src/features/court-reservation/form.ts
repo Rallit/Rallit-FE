@@ -1,6 +1,8 @@
 import type { CourtPlace } from "@/apis/courts.types";
 import { LAST_HOUR } from "@/features/match/conditions";
 
+export type ReservationInputMode = "scan" | "manual";
+
 // 코트 등록 입력값
 export type CourtDraft = {
   court: CourtPlace | null;
