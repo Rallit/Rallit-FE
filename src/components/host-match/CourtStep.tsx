@@ -7,13 +7,11 @@ import {
 } from "@/components/court-reservation/CourtReservationForm";
 import { ReservationEvidence } from "./ReservationEvidence";
 import type { ReservationInputMode } from "@/features/court-reservation/form";
+import type { ReservationScanStatus } from "@/hooks/useReservationScan";
 
 const LoadingDots = lazy(() =>
   import("./LoadingDots").catch(() => ({ default: () => <></> })),
 );
-
-export type ReservationScanStatus =
-  "idle" | "analyzing" | "completed" | "failed";
 
 function showAnalysis(dialog: HTMLDialogElement | null) {
   if (!dialog) return;
