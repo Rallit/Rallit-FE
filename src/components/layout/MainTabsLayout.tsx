@@ -15,7 +15,10 @@ export function MainTabsLayout() {
       background="weak"
       header={
         isHome ? (
-          <Header variant="logo" onNotifications={() => {}} />
+          <Header
+            variant="logo"
+            onNotifications={() => void navigate("/notifications")}
+          />
         ) : isSchedule ? (
           <Header variant="main" title="매치 현황" />
         ) : undefined
