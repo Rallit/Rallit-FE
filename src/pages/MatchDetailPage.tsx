@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import clockIcon from "../../assets/icons/clock.svg";
 import participantIcon from "../../assets/icons/match-participant.svg";
-import parkingIcon from "../../assets/icons/parking.svg";
-import showerIcon from "../../assets/icons/shower.svg";
 import alertIcon from "../../assets/icons/toast-alert-round.svg";
 import { getMatchDetail } from "@/apis/matches";
 import type { MatchDetail } from "@/apis/matches.types";
@@ -24,6 +22,7 @@ import {
 } from "@/features/match-detail/format";
 import { Toast } from "@/components/Toast";
 import { ApplySheet } from "@/components/match-detail/ApplySheet";
+import { CourtMap } from "@/components/match-detail/CourtMap";
 import {
   APPLIED_TOAST,
   REFUND_POLICY,
@@ -32,11 +31,6 @@ import {
 } from "@/features/match-detail/copy";
 
 const HEADER_SCROLL_THRESHOLD = 240;
-
-const courtFacilityInfo = {
-  PARKING: { label: "주차장", icon: parkingIcon },
-  SHOWER: { label: "샤워실", icon: showerIcon },
-};
 
 type DetailResult = { key: string; match?: MatchDetail; failed?: boolean };
 
@@ -245,47 +239,12 @@ export default function MatchDetailPage() {
             </div>
           </section>
 
-          {(match.court.facilities.length > 0 || match.court.facilityNotes) && (
-            <section className="mt-8">
-              <h2 className="typography-headline-bold m-0 text-(color:--fg-neutral-default)">
-                코트 이용 안내
-              </h2>
-              {match.court.facilities.length > 0 && (
-                <ul className="m-0 mt-3 flex list-none flex-col gap-(--spacing-gap-small) p-0">
-                  {match.court.facilities.map(({ type, note }) => (
-                    <li
-                      key={type}
-                      className="grid grid-cols-[24px_minmax(0,1fr)] items-start gap-(--spacing-gap-medium)"
-                    >
-                      <img
-                        className="block"
-                        src={courtFacilityInfo[type].icon}
-                        alt=""
-                        width={24}
-                        height={24}
-                      />
-                      <div className="min-w-0">
-                        <p className="typography-label-l-medium m-0 text-(color:--fg-neutral-default)">
-                          {courtFacilityInfo[type].label}
-                        </p>
-                        {note && (
-                          <p className="typography-label-r-regular m-0 mt-(--spacing-gap-micro) break-words whitespace-pre-line text-(color:--fg-neutral-secondary)">
-                            {note}
-                          </p>
-                        )}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {match.court.facilityNotes && (
-                <p className="typography-label-r-regular m-0 mt-2 break-words whitespace-pre-line text-(color:--fg-neutral-secondary)">
-                  {match.court.facilityNotes}
-                </p>
-              )}
-            </section>
-          )}
-
+          <section className="mt-8">
+            <h2 className="typography-headline-bold m-0 text-(color:--fg-neutral-default)">
+              코트 이용 안내
+            </h2>
+            <CourtMap court={match.court} className="mt-2" />
+          </section>
           <section className="mt-8">
             <h2 className="typography-headline-bold m-0 text-(color:--fg-neutral-default)">
               취소, 환불 규정
