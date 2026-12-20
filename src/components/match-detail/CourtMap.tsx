@@ -11,8 +11,8 @@ import {
 import { loadKakaoMaps } from "@/platform/kakaoMap.web";
 
 const MAP_LEVEL = 3;
-const MARKER_WIDTH = 56;
-const MARKER_HEIGHT = 68;
+const MARKER_WIDTH = 28;
+const MARKER_HEIGHT = 34;
 
 type MapStatus = "loading" | "ready" | "error";
 
