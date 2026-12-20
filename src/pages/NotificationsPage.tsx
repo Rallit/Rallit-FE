@@ -1,0 +1,116 @@
+import { useState } from "react";
+import { useNavigate } from "react-router";
+import { Checkbox } from "@/components/Checkbox";
+import { FilterChip } from "@/components/FilterChip";
+import { Header } from "@/components/Header";
+import { Notification } from "@/components/Notification";
+import { PageLayout } from "@/components/layout/PageLayout";
+import { groupNotifications } from "@/features/notifications/grouping";
+import type { NotificationCategory } from "@/features/notifications/types";
+import { useHorizontalMouseDrag } from "@/hooks/useHorizontalMouseDrag";
+import { useNotifications } from "@/hooks/useNotifications";
+
+type CategoryFilter = "all" | NotificationCategory;
+
+const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
+  { value: "all", label: "전체보기" },
+  { value: "participating", label: "참가 매치" },
+  { value: "hosting", label: "내가 연 매치" },
+  { value: "recommended", label: "추천 매치" },
+];
+
+export default function NotificationsPage() {
+  const navigate = useNavigate();
+  const mouseDrag = useHorizontalMouseDrag();
+  const { items, now, markAsRead } = useNotifications();
+  const [category, setCategory] = useState<CategoryFilter>("all");
+  const [unreadOnly, setUnreadOnly] = useState(false);
+
+  const groups = groupNotifications(
+    items.filter(
+      (item) =>
+        (category === "all" || item.category === category) &&
+        (!unreadOnly || !item.isRead),
+    ),
+    now,
+  );
+
+  const goBack = () => {
+    const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
+    if (historyIndex) void navigate(-1);
+    else void navigate("/");
+  };
+
+  return (
+    <PageLayout
+      header={<Header variant="subpage" title="알림" onBack={goBack} />}
+    >
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-1 -mx-(--unit-16) bg-(--bg-neutral-default)">
+        <div
+          role="group"
+          aria-label="알림 분류"
+          {...mouseDrag}
+          className="flex gap-(--spacing-gap-small) overflow-x-auto px-(--unit-16) py-(--spacing-padding-medium) scrollbar-none select-none"
+        >
+          {CATEGORY_FILTERS.map(({ value, label }) => (
+            <FilterChip
+              key={value}
+              label={label}
+              selected={category === value}
+              onClick={() => setCategory(value)}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="flex justify-end">
+        <label className="typography-label-r-medium flex cursor-pointer items-center gap-(--spacing-gap-micro) text-(color:--fg-neutral-secondary)">
+          <Checkbox
+            checked={unreadOnly}
+            onChange={(event) => setUnreadOnly(event.currentTarget.checked)}
+          />
+          읽지않음
+        </label>
+      </div>
+      {groups.length === 0 ? (
+        <p
+          role="status"
+          className="typography-body-regular m-0 pt-[184px] text-center text-(color:--fg-neutral-tertiary)"
+        >
+          도착한 알림이 없어요.
+        </p>
+      ) : (
+        <div className="mt-(--spacing-padding-medium) grid gap-8 pb-8">
+          {groups.map((group) => (
+            <section
+              key={group.section}
+              aria-labelledby={`notification-section-${group.section}`}
+              className="grid gap-(--spacing-gap-small)"
+            >
+              <h2
+                id={`notification-section-${group.section}`}
+                className="typography-label-r-regular m-0 text-(color:--fg-neutral-tertiary)"
+              >
+                {group.label}
+              </h2>
+              <ul className="-mx-(--unit-16) my-0 list-none p-0">
+                {group.items.map((item) => (
+                  <li key={item.id}>
+                    <Notification
+                      title={item.title}
+                      description={item.description}
+                      time={item.timeLabel}
+                      profile={item.profile}
+                      imageSrc={item.imageSrc}
+                      isNew={!item.isRead}
+                      onClick={() => markAsRead(item.id)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+    </PageLayout>
+  );
+}
