@@ -64,11 +64,16 @@ function requestKakaoMaps(): Promise<KakaoMaps> {
     return Promise.reject(new Error("카카오 지도 키가 설정되지 않았습니다."));
   }
 
-    return new Promise((resolve, reject) => {
+     return new Promise((resolve, reject) => {
     const script = document.createElement("script");
+    let finished = false;
 
     const fail = () => {
+      if (finished) return;
+      finished = true;
       window.clearTimeout(timer);
+      script.onload = null;
+      script.onerror = null;
       script.remove();
       delete window.kakao;
       reject(new Error(LOAD_ERROR_MESSAGE));
@@ -76,12 +81,15 @@ function requestKakaoMaps(): Promise<KakaoMaps> {
     const timer = window.setTimeout(fail, LOAD_TIMEOUT_MS);
 
     const startMaps = () => {
+      if (finished) return;
       const maps = window.kakao?.maps;
       if (!maps) {
         fail();
         return;
       }
       maps.load(() => {
+        if (finished) return;
+        finished = true;
         window.clearTimeout(timer);
         resolve(maps);
       });
