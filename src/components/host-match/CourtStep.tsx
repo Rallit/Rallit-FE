@@ -8,7 +8,9 @@ import {
 import { ReservationEvidence } from "./ReservationEvidence";
 import type { ReservationInputMode } from "@/features/court-reservation/form";
 
-const LoadingDots = lazy(() => import("./LoadingDots"));
+const LoadingDots = lazy(() =>
+  import("./LoadingDots").catch(() => ({ default: () => <></> })),
+);
 
 export type ReservationScanStatus =
   "idle" | "analyzing" | "completed" | "failed";
