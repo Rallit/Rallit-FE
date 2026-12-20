@@ -64,7 +64,7 @@ function requestKakaoMaps(): Promise<KakaoMaps> {
     return Promise.reject(new Error("카카오 지도 키가 설정되지 않았습니다."));
   }
 
-     return new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const script = document.createElement("script");
     let finished = false;
 
