@@ -25,3 +25,21 @@ export type CourtSearchParams = {
   page?: number;
   size?: number;
 };
+
+export type CourtRegisterRequest = {
+  kakaoPlaceId: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+};
+
+export type CourtResponse = {
+  courtId: number;
+  kakaoPlaceId: string | null;
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  areaCode: string | null;
+  areaName: string | null;
+};

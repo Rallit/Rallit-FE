@@ -15,12 +15,14 @@ type DialogProps = DialogBaseProps &
         variant?: "confirm";
         onCancel: () => void;
         cancelLabel?: string;
+        confirmVariant?: "primary" | "secondary";
         confirmDisabled?: boolean;
       }
     | {
         variant: "alert";
         onCancel?: never;
         cancelLabel?: never;
+        confirmVariant?: never;
         confirmDisabled?: never;
       }
   );
@@ -34,6 +36,7 @@ export function Dialog({
   onConfirm,
   onCancel,
   variant = "confirm",
+  confirmVariant = "primary",
   confirmDisabled = false,
 }: DialogProps) {
   const dismiss = variant === "alert" ? onConfirm : onCancel;
@@ -98,6 +101,7 @@ export function Dialog({
               {cancelLabel}
             </ActionButton>
             <ActionButton
+              variant={confirmVariant}
               size="M"
               disabled={confirmDisabled}
               onClick={onConfirm}

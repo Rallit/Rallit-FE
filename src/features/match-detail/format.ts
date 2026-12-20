@@ -6,9 +6,8 @@ const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const matchTypeLabels: Record<MatchType, string> = {
   SINGLES: "단식",
   RALLY: "랠리",
+  DOUBLES: "복식",
   MIXED_DOUBLES: "혼합복식",
-  WOMENS_DOUBLES: "여자복식",
-  MENS_DOUBLES: "남자복식",
 };
 
 function toKst(iso: string) {

@@ -34,7 +34,10 @@ const gapStyles = {
 
 type TimeRangePickerProps = {
   value: TimeRange;
-  onChange: (value: TimeRange) => void;
+  onChange: (value: TimeRange, field: keyof TimeRange) => void;
+  onBeforeConfirm?: (field: keyof TimeRange, hour: number) => void;
+  errors?: Partial<Record<keyof TimeRange, boolean>>;
+  errorMessageId?: string;
   gap?: keyof typeof gapStyles;
   minStartHour?: number;
 };
@@ -44,6 +47,9 @@ type Draft = { field: (typeof fields)[number]; hour: number };
 export function TimeRangePicker({
   value,
   onChange,
+  onBeforeConfirm,
+  errors,
+  errorMessageId,
   gap = "medium",
   minStartHour = 0,
 }: TimeRangePickerProps) {
@@ -79,6 +85,10 @@ export function TimeRangePicker({
                 hour === null
                   ? field.label
                   : `${field.label} ${hour}시${field.suffix}`
+              }
+              error={errors?.[field.key]}
+              aria-describedby={
+                errors?.[field.key] ? errorMessageId : undefined
               }
               aria-haspopup="dialog"
               aria-controls={dialogId}
@@ -124,8 +134,10 @@ export function TimeRangePicker({
                   disabled: selectedHour === null,
                   onClick: () => {
                     if (selectedHour === null) return;
+                    const { key } = draft.field;
+                    onBeforeConfirm?.(key, selectedHour);
                     dismiss(() =>
-                      onChange({ ...value, [draft.field.key]: selectedHour }),
+                      onChange({ ...value, [key]: selectedHour }, key),
                     );
                   },
                 }}

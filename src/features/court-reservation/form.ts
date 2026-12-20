@@ -18,6 +18,27 @@ export const initialCourtDraft: CourtDraft = {
   endHour: null,
 };
 
+export type ReservationErrors = {
+  date: boolean;
+  startHour: boolean;
+  endHour: boolean;
+};
+
+export type CourtReservationState = {
+  draft: CourtDraft;
+  errors: ReservationErrors;
+};
+
+export const initialCourtReservation: CourtReservationState = {
+  draft: initialCourtDraft,
+  errors: { date: false, startHour: false, endHour: false },
+};
+
+export type ReservationSelection =
+  | { field: "date"; date: string }
+  | { field: "startHour" | "endHour"; date: string | null; hour: number };
+
+const MAX_COURT_NUMBER_LENGTH = 20;
 export const RESERVABLE_DAYS = 14;
 export const HOUR_MS = 60 * 60 * 1000;
 const SEOUL_OFFSET_MS = 9 * HOUR_MS;
@@ -98,6 +119,70 @@ export function normalizeCourtDraft(
   return { ...draft, startHour: start, endHour: end };
 }
 
+// 날짜 만료에 따라 함께 지운 시간은 별도 시간 오류로 표시하지 않습니다.
+function normalizeReservation(
+  state: CourtReservationState,
+  now: Date,
+): CourtReservationState {
+  const { draft, errors } = state;
+  const next = normalizeCourtDraft(draft, now);
+  if (next === draft) return state;
+  if (draft.date !== next.date) {
+    return {
+      draft: next,
+      errors: { date: true, startHour: false, endHour: false },
+    };
+  }
+  return {
+    draft: next,
+    errors: {
+      ...errors,
+      startHour: errors.startHour || draft.startHour !== next.startHour,
+      endHour: errors.endHour || draft.endHour !== next.endHour,
+    },
+  };
+}
+
+// 확인 클릭 시에는 만료만 기록하고, 닫기 완료 시 다시 검사한 뒤 선택을 반영합니다.
+export function updateReservation(
+  state: CourtReservationState,
+  now: Date,
+  selection?: ReservationSelection,
+  phase: "check" | "commit" = "commit",
+): CourtReservationState {
+  const current = normalizeReservation(state, now);
+  if (!selection) return current;
+
+  const { draft, errors } = current;
+  const { field, date } = selection;
+  if (field === "date") {
+    if (!isSelectableDate(date, now)) {
+      return { draft, errors: { ...errors, date: true } };
+    }
+    if (phase === "check") return current;
+    return normalizeReservation(
+      {
+        draft: { ...draft, date },
+        errors: { ...errors, date: false },
+      },
+      now,
+    );
+  }
+
+  // 시트가 닫히기 전에 날짜가 바뀌거나 만료된 경우 이전 선택을 버립니다.
+  if (draft.date !== date) return current;
+  const candidate = { ...draft, [field]: selection.hour };
+  const next = normalizeCourtDraft(candidate, now);
+  if (next[field] === null) {
+    return { draft, errors: { ...errors, [field]: true } };
+  }
+  if (phase === "check") return current;
+  return {
+    draft: next,
+    errors: { ...errors, [field]: false },
+  };
+}
+
 export function isReservationTimeValid(
   { date, startHour, endHour }: ReservationTime,
   now = new Date(),
@@ -111,9 +196,11 @@ export function isReservationTimeValid(
 }
 
 export function isCourtDraftReady(draft: CourtDraft, now = new Date()) {
+  const courtNumber = draft.courtNumber.trim();
   return (
     draft.court !== null &&
-    draft.courtNumber.trim() !== "" &&
+    courtNumber.length > 0 &&
+    courtNumber.length <= MAX_COURT_NUMBER_LENGTH &&
     isReservationTimeValid(draft, now)
   );
 }

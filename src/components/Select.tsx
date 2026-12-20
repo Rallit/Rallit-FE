@@ -11,9 +11,16 @@ type SelectProps = Omit<
   placeholder?: string;
   trailingIcon?: string;
 } & (
-    | { value?: string; chips?: never; onRemove?: never; chipTrigger?: never }
+    | {
+        value?: string;
+        error?: boolean;
+        chips?: never;
+        onRemove?: never;
+        chipTrigger?: never;
+      }
     | {
         value?: never;
+        error?: never;
         chipTrigger?: "add" | "dropdown";
         chips: readonly { id: string; label: string }[];
         onRemove: (id: string) => void;
@@ -22,6 +29,7 @@ type SelectProps = Omit<
 
 export function Select({
   value,
+  error = false,
   chips,
   chipTrigger = "add",
   onRemove,
@@ -29,6 +37,7 @@ export function Select({
   trailingIcon,
   className,
   disabled,
+  "aria-invalid": ariaInvalid,
   ...props
 }: SelectProps) {
   const selectRef = useRef<HTMLDivElement>(null);
@@ -52,16 +61,28 @@ export function Select({
     )?.focus();
   }, [chips, disabled]);
 
+  const invalid =
+    chips === undefined &&
+    !disabled &&
+    (error ||
+      ariaInvalid === true ||
+      ariaInvalid === "true" ||
+      ariaInvalid === "grammar" ||
+      ariaInvalid === "spelling");
   const hasChips = Boolean(chips?.length);
   const chipsWithDropdown = hasChips && chipTrigger === "dropdown";
   const triggerStyle = hasChips
     ? "size-(--unit-24) shrink-0 items-center border-0 bg-transparent p-0"
     : [
         "typography-body-medium box-border h-[52px] w-full min-w-0 items-start justify-between gap-(--spacing-gap-small) rounded-(--radius-medium) border border-solid bg-(--bg-neutral-default) p-(--spacing-padding-medium) text-start",
-        "border-(--border-neutral-default) focus:border-(--border-brand-focus) aria-expanded:border-(--border-brand-focus)",
-        value
-          ? "text-(color:--fg-neutral-default)"
-          : "text-(color:--fg-neutral-subtle)",
+        invalid
+          ? "border-(--border-system-error)"
+          : "border-(--border-neutral-default) focus:border-(--border-brand-focus) aria-expanded:border-(--border-brand-focus)",
+        !value
+          ? "text-(color:--fg-neutral-subtle)"
+          : invalid
+            ? "text-(color:--fg-system-error)"
+            : "text-(color:--fg-neutral-default)",
       ].join(" ");
 
   const trigger = (
@@ -70,6 +91,7 @@ export function Select({
       data-select-trigger
       type="button"
       disabled={disabled}
+      aria-invalid={invalid && error ? true : ariaInvalid}
       className={`group flex cursor-pointer appearance-none disabled:cursor-default ${triggerStyle}`}
     >
       {!hasChips && (

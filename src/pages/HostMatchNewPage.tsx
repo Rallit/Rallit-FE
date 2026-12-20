@@ -1,23 +1,34 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { ApiError } from "@/apis/client";
 import { BottomCTA } from "@/components/BottomCTA";
 import { Dialog } from "@/components/Dialog";
 import { Header } from "@/components/Header";
+import { ReservationError } from "@/components/court-reservation/CourtReservationForm";
 import { CourtStep } from "@/components/host-match/CourtStep";
 import { MatchInfoStep } from "@/components/host-match/MatchInfoStep";
 import { PageLayout } from "@/components/layout/PageLayout";
 import {
-  initialCourtDraft,
+  initialCourtReservation,
   isCourtDraftReady,
-  type CourtDraft,
 } from "@/features/court-reservation/form";
 import {
-  HOST_MATCH_PREVIEW_PATH,
+  HOST_MATCH_COMPLETE_PATH,
+  type HostMatchCompleteSummary,
   initialMatchInfoDraft,
   isHostMatchDirty,
   isMatchInfoDraftReady,
 } from "@/features/host-match/form";
+import {
+  formatMatchDate,
+  formatMatchTypes,
+  formatTimeRange,
+} from "@/features/match-detail/format";
 import { useAuthContext } from "@/hooks/useAuthContext";
+import {
+  useHostMatchCreation,
+  type CreationState,
+} from "@/hooks/useHostMatchCreation";
 import { useReservationClock } from "@/hooks/useReservationClock";
 
 const steps = [
@@ -31,6 +42,59 @@ const steps = [
   },
 ];
 
+const expiredMessage = "예약 일시가 지났어요. 이전 단계에서 다시 선택해주세요.";
+
+function getSubmissionMessage(state: CreationState, hasErrors: boolean) {
+  if (state.status === "uncertain") {
+    return "매치 등록 여부를 확인할 수 없어요. 확인하기 전에는 다시 등록하지 마세요.";
+  }
+  if (hasErrors) return expiredMessage;
+  if (state.status !== "failed") return null;
+  if (state.reason === "expired") return expiredMessage;
+  if (state.reason === "rejected" && state.error instanceof ApiError) {
+    switch (state.error.code) {
+      case "MATCH_START_TOO_SOON":
+        return expiredMessage;
+      case "MATCH_RESERVATION_DATE_OUT_OF_RANGE":
+      case "MATCH_INVALID_SCHEDULE":
+        return "예약 일시를 확인해주세요. 이전 단계에서 다시 선택해주세요.";
+      case "COURT_SLOT_OVERLAPPED":
+        return "같은 코트 번호에 겹치는 시간대의 예약이 이미 등록되어 있습니다.";
+    }
+  }
+  return "매치를 등록하지 못했어요. 다시 시도해주세요.";
+}
+
+function formatCompletionSchedule(
+  startsAt: string,
+  endsAt: string,
+  date: string,
+  startHour: number,
+  endHour: number,
+) {
+  const offset = /(Z|[+-]\d{2}:\d{2})$/;
+  const start = Date.parse(startsAt);
+  const end = Date.parse(endsAt);
+  if (!offset.test(startsAt) || !offset.test(endsAt) || !(end > start)) {
+    const hour = (value: number) => `${String(value).padStart(2, "0")}:00`;
+    return {
+      date: formatMatchDate(`${date}T00:00:00+09:00`),
+      time: `${hour(startHour)} - ${hour(endHour)}`,
+    };
+  }
+
+  const range = formatTimeRange(startsAt, endsAt);
+  // 같은 예약의 다음 날 자정은 종료 24시로 표시한다.
+  const midnight =
+    end - start <= 24 * 60 * 60 * 1000 &&
+    end % 60_000 === 0 &&
+    range.endsWith(" - 00:00");
+  return {
+    date: formatMatchDate(startsAt),
+    time: midnight ? range.replace(/00:00$/, "24:00") : range,
+  };
+}
+
 export default function HostMatchNewPage() {
   const navigate = useNavigate();
   const { authState } = useAuthContext();
@@ -41,26 +105,78 @@ export default function HostMatchNewPage() {
   const [stepIndex, setStepIndex] = useState(0);
   const [matchInfo, setMatchInfo] = useState(initialMatchInfoDraft);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
-  const [court, setCourt] = useState<CourtDraft>(initialCourtDraft);
-  const { now, refresh } = useReservationClock(setCourt);
-  const courtReady = isCourtDraftReady(court, now);
-  const [evidence, setEvidence] = useState<{ file: File; url: string } | null>(
-    null,
-  );
-  const evidenceUrl = evidence?.url ?? null;
+  const [reservation, setReservation] = useState(initialCourtReservation);
+  const { draft: court, errors } = reservation;
+  const { now, refresh } = useReservationClock(setReservation);
+  const hasErrors = errors.date || errors.startHour || errors.endHour;
+  const courtReady = !hasErrors && isCourtDraftReady(court, now);
+  const { state, submit, clearFailure } = useHostMatchCreation();
+  const submitting = state.status === "submitting";
+  const headerLocked = submitting || state.status === "success";
+  const locked = headerLocked || state.status === "uncertain";
+  const message = getSubmissionMessage(state, hasErrors);
   const step = steps[stepIndex];
   const isCourtStep = stepIndex === 0;
+  const isUncertain = state.status === "uncertain";
 
   useEffect(() => {
-    if (evidenceUrl) return () => URL.revokeObjectURL(evidenceUrl);
-  }, [evidenceUrl]);
+    if (state.status === "failed") refresh();
+  }, [state, refresh]);
+
+  async function handleSubmit() {
+    const { date, startHour, endHour } = court;
+    const { matchFormat } = matchInfo;
+    if (
+      locked ||
+      hasErrors ||
+      !isCourtDraftReady(court, refresh()) ||
+      !isMatchInfoDraftReady(matchInfo, hostGender) ||
+      !date ||
+      startHour === null ||
+      endHour === null ||
+      !matchFormat
+    )
+      return;
+
+    const result = await submit({
+      court,
+      match: matchInfo,
+      hostGender,
+      errors,
+    });
+    if (!result) return;
+
+    const { match, court: registered } = result;
+    const region = [registered.areaName, registered.address].find(
+      (value) => typeof value === "string" && value.trim(),
+    );
+    const summary: HostMatchCompleteSummary = {
+      matchId: match.matchId,
+      ...formatCompletionSchedule(
+        match.startsAt,
+        match.endsAt,
+        date,
+        startHour,
+        endHour,
+      ),
+      region: region?.trim() || "지역 정보 없음",
+      matchType: formatMatchTypes([matchFormat]),
+    };
+    void navigate(HOST_MATCH_COMPLETE_PATH, { replace: true, state: summary });
+  }
 
   function handleBack() {
+    if (headerLocked) return;
+    if (state.status === "uncertain") {
+      setExitDialogOpen(true);
+      return;
+    }
     if (!isCourtStep) {
+      clearFailure();
       setStepIndex(0);
       return;
     }
-    if (isHostMatchDirty(court, matchInfo, evidence !== null)) {
+    if (isHostMatchDirty(court, matchInfo)) {
       setExitDialogOpen(true);
       return;
     }
@@ -70,7 +186,9 @@ export default function HostMatchNewPage() {
   return (
     <PageLayout
       header={
-        <Header variant="subpage" title="매치 열기" onBack={handleBack} />
+        <div inert={headerLocked}>
+          <Header variant="subpage" title="매치 열기" onBack={handleBack} />
+        </div>
       }
       footer={
         <div className="[@media(width>480px)]:pb-[max(0px,var(--spacing-padding-large)-env(safe-area-inset-bottom,0px))]">
@@ -80,26 +198,35 @@ export default function HostMatchNewPage() {
                 children: "코트 등록하기",
                 disabled: !courtReady,
                 onClick: () => {
-                  if (isCourtDraftReady(court, refresh())) setStepIndex(1);
+                  if (isCourtDraftReady(court, refresh()) && !hasErrors) {
+                    setStepIndex(1);
+                  }
                 },
               }}
             />
           ) : (
             <div className="pt-(--spacing-padding-medium)">
+              {message && (
+                <div className="px-(--spacing-padding-large) pb-(--spacing-gap-small)">
+                  <ReservationError message={message} />
+                </div>
+              )}
               <BottomCTA
                 layout="horizontal"
                 primaryAction={{
                   children: "매칭 시작",
-                  disabled: !courtReady || !isMatchInfoDraftReady(matchInfo),
-                  onClick: () => {
-                    if (!isCourtDraftReady(court, refresh())) return;
-                    void navigate(HOST_MATCH_PREVIEW_PATH, { replace: true });
-                  },
+                  "aria-busy": submitting,
+                  disabled:
+                    locked ||
+                    !courtReady ||
+                    !isMatchInfoDraftReady(matchInfo, hostGender),
+                  onClick: handleSubmit,
                 }}
                 secondaryAction={{
                   variant: "tertiary",
                   children: "이전",
-                  onClick: () => setStepIndex(0),
+                  disabled: locked,
+                  onClick: handleBack,
                 }}
               />
             </div>
@@ -117,27 +244,45 @@ export default function HostMatchNewPage() {
         <CourtStep
           now={now}
           value={court}
-          onChange={setCourt}
-          evidenceUrl={evidenceUrl}
-          onEvidenceChange={(file) =>
-            setEvidence(file ? { file, url: URL.createObjectURL(file) } : null)
+          errors={errors}
+          onConfirm={refresh}
+          onChange={(change) =>
+            setReservation((previous) => ({
+              ...previous,
+              draft: { ...previous.draft, ...change },
+            }))
           }
         />
       ) : (
-        <div className="pb-(--spacing-gap-extra-large)">
+        <div
+          inert={locked}
+          aria-busy={submitting}
+          className="pb-(--spacing-gap-extra-large)"
+        >
           <MatchInfoStep
             value={matchInfo}
-            onChange={setMatchInfo}
+            onChange={(next) => {
+              if (!locked) setMatchInfo(next);
+            }}
             hostGender={hostGender}
           />
         </div>
       )}
       <Dialog
         open={exitDialogOpen}
-        title="작성하지 않고 나가시겠어요?"
-        description="매치가 열리지 않고 사라져요"
-        cancelLabel="취소"
+        title={
+          isUncertain
+            ? "매치 등록 여부를 확인할 수 없어요"
+            : "매치 개설을 취소하시겠어요?"
+        }
+        description={
+          isUncertain
+            ? "이미 등록된 매치는 나가더라도 취소되지 않아요"
+            : "매치가 열리지 않고 사라져요"
+        }
+        cancelLabel={isUncertain ? "돌아가기" : "이어쓰기"}
         confirmLabel="나가기"
+        confirmVariant="secondary"
         onCancel={() => setExitDialogOpen(false)}
         onConfirm={() => void navigate("/")}
       />

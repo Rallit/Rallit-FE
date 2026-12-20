@@ -1,9 +1,26 @@
 import type { OnboardingProfile } from "@/apis/onboarding.types";
 import type { CourtDraft } from "@/features/court-reservation/form";
-import type { MatchFormat } from "@/features/match/conditions";
+import {
+  MAX_NTRP,
+  MIN_NTRP,
+  NTRP_STEP,
+  type MatchFormat,
+} from "@/features/match/conditions";
 
 export const HOST_MATCH_NEW_PATH = "/host/matches/new";
+export const HOST_MATCH_COMPLETE_PATH = "/host/matches/complete";
 export const HOST_MATCH_PREVIEW_PATH = "/host/matches/preview";
+
+export const MAX_RECRUIT_COUNT = 5;
+const MAX_PARTICIPATION_FEE = 2_147_483_647;
+
+export type HostMatchCompleteSummary = {
+  matchId: number;
+  date: string;
+  time: string;
+  region: string;
+  matchType: string;
+};
 
 export type HostMatchPreviewSummary = {
   courtName: string;
@@ -35,18 +52,13 @@ export const initialMatchInfoDraft: MatchInfoDraft = {
   fee: "",
 };
 
-export function isHostMatchDirty(
-  court: CourtDraft,
-  match: MatchInfoDraft,
-  hasEvidence: boolean,
-) {
+export function isHostMatchDirty(court: CourtDraft, match: MatchInfoDraft) {
   return (
     court.court !== null ||
     court.courtNumber !== "" ||
     court.date !== null ||
     court.startHour !== null ||
     court.endHour !== null ||
-    hasEvidence ||
     match.matchFormat !== null ||
     match.sameGenderOnly ||
     match.maleRecruitCount !== 0 ||
@@ -59,12 +71,52 @@ export function isHostMatchDirty(
   );
 }
 
-export function isMatchInfoDraftReady(draft: MatchInfoDraft) {
+function isValidNtrp(value: number) {
   return (
-    draft.matchFormat !== null &&
-    draft.maleRecruitCount + draft.femaleRecruitCount > 0 &&
+    Number.isFinite(value) &&
+    value >= MIN_NTRP &&
+    value <= MAX_NTRP &&
+    Number.isInteger((value - MIN_NTRP) / NTRP_STEP)
+  );
+}
+
+export function isMatchInfoDraftReady(
+  draft: MatchInfoDraft,
+  hostGender: OnboardingProfile["gender"] | undefined,
+) {
+  const { maleRecruitCount, femaleRecruitCount, matchFormat, sameGenderOnly } =
+    draft;
+  const total = maleRecruitCount + femaleRecruitCount;
+  if (
+    matchFormat === null ||
+    !Number.isInteger(maleRecruitCount) ||
+    !Number.isInteger(femaleRecruitCount) ||
+    maleRecruitCount < 0 ||
+    femaleRecruitCount < 0 ||
+    total < 1 ||
+    total > MAX_RECRUIT_COUNT
+  ) {
+    return false;
+  }
+
+  const mixedDoubles = matchFormat === "MIXED_DOUBLES";
+  if (sameGenderOnly || mixedDoubles) {
+    if (!hostGender || (sameGenderOnly && mixedDoubles)) return false;
+    const oppositeGenderCount =
+      hostGender === "MALE" ? femaleRecruitCount : maleRecruitCount;
+    if (sameGenderOnly && oppositeGenderCount > 0) return false;
+    if (mixedDoubles && oppositeGenderCount < 1) return false;
+  }
+
+  const [minNtrp, maxNtrp] = draft.ntrp;
+  return (
+    isValidNtrp(minNtrp) &&
+    isValidNtrp(maxNtrp) &&
+    minNtrp <= maxNtrp &&
     (draft.anyAgeGroup || draft.preferredAgeGroups.length > 0) &&
-    draft.fee.trim() !== ""
+    typeof draft.fee === "string" &&
+    /^\d+$/.test(draft.fee) &&
+    Number(draft.fee) <= MAX_PARTICIPATION_FEE
   );
 }
 

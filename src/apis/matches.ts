@@ -1,5 +1,7 @@
 import type {
   MatchApplication,
+  MatchCreateRequest,
+  MatchCreateResponse,
   MatchDetail,
   RecommendedMatchesPage,
 } from "@/apis/matches.types";
@@ -69,4 +71,32 @@ export async function applyToMatch(
     throw new ApiError("protocol", "참가 신청 응답을 확인하지 못했습니다.");
   }
   return application;
+}
+
+export async function createMatch(
+  request: MatchCreateRequest,
+  signal?: AbortSignal,
+): Promise<MatchCreateResponse> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    throw new ApiError(
+      "configuration",
+      "Mock 인증 모드에서는 매치 생성을 지원하지 않습니다.",
+    );
+  }
+
+  const match = await requestWithAuth<MatchCreateResponse>("/api/v1/matches", {
+    method: "POST",
+    json: request,
+    signal,
+  });
+  if (
+    !Number.isSafeInteger(match?.matchId) ||
+    match.matchId <= 0 ||
+    !Number.isSafeInteger(match.courtSlotId) ||
+    match.courtSlotId <= 0 ||
+    match.courtId !== request.reservation.courtId
+  ) {
+    throw new ApiError("protocol", "매치 생성 응답 형식이 올바르지 않습니다.");
+  }
+  return match;
 }
