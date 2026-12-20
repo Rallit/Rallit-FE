@@ -78,7 +78,7 @@ export function Dialog({
           {description && (
             <p
               id={descriptionId}
-              className="typography-body-regular m-0 line-clamp-2 break-keep text-(color:--fg-neutral-secondary)"
+              className="typography-body-regular m-0 line-clamp-2 break-keep whitespace-pre-line text-(color:--fg-neutral-secondary)"
             >
               {description}
             </p>
