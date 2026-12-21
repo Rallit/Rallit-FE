@@ -10,7 +10,7 @@ import type {
   ReservationScanResponse,
 } from "@/apis/reservationScans.types";
 
-type ScanState =
+export type ScanState =
   | { status: "idle"; file: null }
   | { status: "analyzing"; file: File }
   | { status: "completed"; file: File; result: ReservationScanResponse }

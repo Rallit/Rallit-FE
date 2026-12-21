@@ -32,7 +32,7 @@ import {
   type CreationState,
 } from "@/hooks/useHostMatchCreation";
 import { useReservationClock } from "@/hooks/useReservationClock";
-import { useReservationScan } from "@/hooks/useReservationScan";
+import { useReservationScan, type ScanState } from "@/hooks/useReservationScan";
 
 const steps = [
   {
@@ -46,6 +46,44 @@ const steps = [
 ];
 
 const expiredMessage = "예약 일시가 지났어요. 이전 단계에서 다시 선택해주세요.";
+
+function getScanMessage(scan: ScanState) {
+  if (scan.status !== "failed") return null;
+  if ("failureReason" in scan) {
+    switch (scan.failureReason) {
+      case "NOT_RESERVATION":
+        return "예약 내역을 찾지 못했어요. 예약 완료 화면을 캡처해 올려 주세요";
+      case "CANCELED":
+        return "취소된 예약이에요. 예약 상태를 확인해 주세요.";
+      case "MULTIPLE_RESERVATIONS":
+        return "예약이 여러 건 보여요. 매치를 열 예약 한 건만 나오게 캡처해 주세요.";
+      default:
+        return "사진을 인식하지 못했어요. 아래에서 입력해 주세요.";
+    }
+  }
+
+  const { error } = scan;
+  if (error instanceof ApiError) {
+    switch (error.status) {
+      case 403:
+        return "예약 내역을 분석할 권한이 없어요. 아래에서 직접 입력해 주세요.";
+      case 409:
+        if (error.code === "IMAGE_UPLOAD_NOT_READY")
+          return "사진 업로드가 완료되지 않았어요. 사진을 다시 첨부해 주세요.";
+        if (error.code === "IMAGE_UPLOAD_ALREADY_USED")
+          return "이미 분석이 끝났어요. 다시 분석하려면 사진을 새로 첨부해 주세요.";
+        break;
+      case 410:
+        return "사진 업로드가 만료됐어요. 사진을 다시 첨부해 주세요.";
+      case 429:
+        return "예약 내역 분석 요청이 제한됐어요. 아래에서 직접 입력해 주세요";
+      case 503:
+        if (error.code === "COMMON503")
+          return "지금은 서버가 혼잡해요. 아래에서 직접 입력해 주세요.";
+    }
+  }
+  return "예약 내역을 분석할 수 없어요. 아래에서 직접 입력해 주세요";
+}
 
 function getSubmissionMessage(state: CreationState, hasErrors: boolean) {
   if (state.status === "uncertain") {
@@ -117,7 +155,11 @@ export default function HostMatchNewPage() {
   });
   const hasErrors = errors.date || errors.startHour || errors.endHour;
   function isCourtReady(at: Date) {
-    return inputMode === "manual" && !hasErrors && isCourtDraftReady(court, at);
+    const canProceed =
+      inputMode === "manual" ||
+      (inputMode === "scan" &&
+        (scan.status === "completed" || scan.status === "failed"));
+    return canProceed && !hasErrors && isCourtDraftReady(court, at);
   }
   const courtReady = isCourtReady(now);
   const { state, submit, clearFailure } = useHostMatchCreation();
@@ -261,7 +303,11 @@ export default function HostMatchNewPage() {
           }
           evidence={scan.file}
           scanStatus={scan.status}
-          onEvidenceChange={changeEvidence}
+          scanMessage={getScanMessage(scan)}
+          onEvidenceChange={(file) => {
+            if (file) setReservation(initialCourtReservation);
+            void changeEvidence(file);
+          }}
           mode={inputMode}
           onModeChange={setInputMode}
           now={now}

@@ -21,6 +21,7 @@ function showAnalysis(dialog: HTMLDialogElement | null) {
 
 type CourtStepProps = CourtReservationFormProps & {
   scanStatus: ReservationScanStatus;
+  scanMessage: string | null;
   evidence: File | null;
   onEvidenceChange: (file: File | null) => void;
   mode: ReservationInputMode | null;
@@ -31,6 +32,7 @@ export function CourtStep({
   mode,
   onModeChange,
   scanStatus,
+  scanMessage,
   evidence,
   onEvidenceChange,
   ...reservation
@@ -65,9 +67,7 @@ export function CourtStep({
           aria-busy={status === "analyzing"}
         >
           <ReservationEvidence file={evidence} onChange={onEvidenceChange} />
-          {status === "failed" && (
-            <ReservationError message="사진을 인식하지 못했어요. 아래에서 입력해 주세요" />
-          )}
+          {scanMessage && <ReservationError message={scanMessage} />}
         </div>
       )}
       {showForm && <CourtReservationForm {...reservation} />}
