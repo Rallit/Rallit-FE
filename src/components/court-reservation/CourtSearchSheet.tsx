@@ -11,6 +11,7 @@ import { LocationPermissionDialog } from "./LocationPermissionDialog";
 
 type CourtSearchSheetProps = {
   id: string;
+  initialKeyword?: string;
   open: boolean;
   onSelect: (court: CourtPlace) => void;
   onDismiss: () => void;
@@ -21,6 +22,7 @@ const messageStyle =
 
 export function CourtSearchSheet({
   id,
+  initialKeyword,
   open,
   onSelect,
   onDismiss,
@@ -37,6 +39,7 @@ export function CourtSearchSheet({
       {(dismiss) =>
         open && (
           <CourtSearchContent
+            initialKeyword={initialKeyword}
             onSelect={(court) => dismiss(() => onSelect(court))}
           />
         )
@@ -46,11 +49,12 @@ export function CourtSearchSheet({
 }
 
 function CourtSearchContent({
+  initialKeyword,
   onSelect,
-}: Pick<CourtSearchSheetProps, "onSelect">) {
+}: Pick<CourtSearchSheetProps, "initialKeyword" | "onSelect">) {
   const [showGuide, setShowGuide] = useState(false);
   const { keyword, changeKeyword, items, status, isNearby, hasNext, loadPage } =
-    useCourtSearch();
+    useCourtSearch(initialKeyword);
   const locationMessage =
     "현재 위치를 확인할 수 없습니다. 코트 이름으로 검색해 주세요.";
   const messages = {

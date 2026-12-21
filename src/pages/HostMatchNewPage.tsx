@@ -20,6 +20,7 @@ import {
   isHostMatchDirty,
   isMatchInfoDraftReady,
 } from "@/features/host-match/form";
+import { mapReservationScan } from "@/features/host-match/reservationScan";
 import {
   formatMatchDate,
   formatMatchTypes,
@@ -108,10 +109,12 @@ export default function HostMatchNewPage() {
   const [matchInfo, setMatchInfo] = useState(initialMatchInfoDraft);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [inputMode, setInputMode] = useState<ReservationInputMode | null>(null);
-  const { state: scan, changeEvidence } = useReservationScan();
   const [reservation, setReservation] = useState(initialCourtReservation);
   const { draft: court, errors } = reservation;
   const { now, refresh } = useReservationClock(setReservation);
+  const { state: scan, changeEvidence } = useReservationScan((result) => {
+    setReservation(mapReservationScan(result, refresh()));
+  });
   const hasErrors = errors.date || errors.startHour || errors.endHour;
   function isCourtReady(at: Date) {
     return inputMode === "manual" && !hasErrors && isCourtDraftReady(court, at);
@@ -248,6 +251,14 @@ export default function HostMatchNewPage() {
       </section>
       {isCourtStep ? (
         <CourtStep
+          initialCourtKeyword={
+            inputMode === "scan" &&
+            scan.status === "completed" &&
+            !court.court &&
+            typeof scan.result.courtName === "string"
+              ? scan.result.courtName.trim()
+              : undefined
+          }
           evidence={scan.file}
           scanStatus={scan.status}
           onEvidenceChange={changeEvidence}

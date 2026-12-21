@@ -58,7 +58,9 @@ async function uploadEvidence(file: File, signal: AbortSignal) {
   }
 }
 
-export function useReservationScan() {
+export function useReservationScan(
+  onRecognized: (result: ReservationScanResponse) => void,
+) {
   const [state, setState] = useState<ScanState>({ status: "idle", file: null });
   const pending = useRef<AbortController | null>(null);
 
@@ -85,6 +87,7 @@ export function useReservationScan() {
       if (signal.aborted) return;
 
       if (result.status === "RECOGNIZED") {
+        onRecognized(result);
         setState({ status: "completed", file, result });
       } else {
         setState({
