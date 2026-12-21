@@ -45,7 +45,7 @@ export default function NotificationsPage() {
     <PageLayout
       header={<Header variant="subpage" title="알림" onBack={goBack} />}
     >
-      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-1 -mx-(--unit-16) bg-(--bg-neutral-default)">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-2 -mx-(--unit-16) bg-(--bg-neutral-default)">
         <div
           role="group"
           aria-label="알림 분류"
