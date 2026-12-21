@@ -10,7 +10,7 @@ type SkillStepProps = {
 
 export function SkillStep({ value, onChange, disabled }: SkillStepProps) {
   return (
-    <div className="mt-(--spacing-gap-extra-large) grid gap-10 pb-(--spacing-padding-large)">
+    <div className="mt-(--spacing-gap-extra-large) grid gap-[40px] pb-(--spacing-padding-large)">
       <TennisStartPicker
         value={value.tennisStart}
         onChange={(tennisStart) => onChange({ ...value, tennisStart })}
