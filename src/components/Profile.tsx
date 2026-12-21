@@ -4,7 +4,8 @@ const sizeStyles = {
   XS: "size-5 border-[0.5px]",
   S: "size-10 border",
   M: "size-15 border",
-  L: "size-24 border",
+  L: "size-19.5 border",
+  XL: "size-24 border",
 };
 
 type ProfileProps = {
@@ -16,7 +17,7 @@ type ProfileProps = {
 
 export function Profile({
   src,
-  size = "L",
+  size = "XL",
   alt = "",
   className,
 }: ProfileProps) {

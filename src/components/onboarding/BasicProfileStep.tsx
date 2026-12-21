@@ -100,7 +100,7 @@ export function BasicProfileStep({
           className="relative grid size-24 cursor-pointer place-items-center rounded-(--radius-full) border-0 bg-transparent p-0 disabled:cursor-default"
           onClick={() => photoInputRef.current?.click()}
         >
-          <Profile src={photoUrl} />
+          <Profile src={photoUrl} size="XL" />
           <span
             aria-hidden="true"
             className="pointer-events-none absolute right-0 bottom-0 box-border grid size-8 place-items-center rounded-(--radius-full) border border-solid border-(--border-neutral-default) bg-(--bg-neutral-default)"
