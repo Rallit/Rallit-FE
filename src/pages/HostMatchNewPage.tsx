@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import spinnerIcon from "../../assets/icons/spinner.svg";
 import { ApiError } from "@/apis/client";
 import { BottomCTA } from "@/components/BottomCTA";
 import { Dialog } from "@/components/Dialog";
 import { Header } from "@/components/Header";
-import { ReservationError } from "@/components/court-reservation/CourtReservationForm";
 import { CourtStep } from "@/components/host-match/CourtStep";
 import { MatchInfoStep } from "@/components/host-match/MatchInfoStep";
 import { PageLayout } from "@/components/layout/PageLayout";
@@ -46,6 +46,7 @@ const steps = [
 ];
 
 const expiredMessage = "예약 일시가 지났어요. 이전 단계에서 다시 선택해주세요.";
+const uncertainMessage = "매치 등록 여부를 확인하지 못했어요.";
 
 function getScanMessage(scan: ScanState) {
   if (scan.status !== "failed") return null;
@@ -86,9 +87,7 @@ function getScanMessage(scan: ScanState) {
 }
 
 function getSubmissionMessage(state: CreationState, hasErrors: boolean) {
-  if (state.status === "uncertain") {
-    return "매치 등록 여부를 확인할 수 없어요. 확인하기 전에는 다시 등록하지 마세요.";
-  }
+  if (state.status === "uncertain") return uncertainMessage;
   if (hasErrors) return expiredMessage;
   if (state.status !== "failed") return null;
   if (state.reason === "expired") return expiredMessage;
@@ -103,7 +102,7 @@ function getSubmissionMessage(state: CreationState, hasErrors: boolean) {
         return "같은 코트 번호에 겹치는 시간대의 예약이 이미 등록되어 있습니다.";
     }
   }
-  return "매치를 등록하지 못했어요. 다시 시도해주세요.";
+  return "매치 등록에 실패했어요. 다시 시도해주세요.";
 }
 
 function formatCompletionSchedule(
@@ -246,7 +245,7 @@ export default function HostMatchNewPage() {
           {isCourtStep ? (
             <BottomCTA
               primaryAction={{
-                children: "코트 등록하기",
+                children: "다음",
                 disabled: !courtReady,
                 onClick: () => {
                   if (isCourtReady(refresh())) {
@@ -258,14 +257,29 @@ export default function HostMatchNewPage() {
           ) : (
             <div className="pt-(--spacing-padding-medium)">
               {message && (
-                <div className="px-(--spacing-padding-large) pb-(--spacing-gap-small)">
-                  <ReservationError message={message} />
-                </div>
+                <p
+                  role="alert"
+                  className="typography-caption-r-regular m-0 px-(--spacing-padding-large) pb-(--spacing-gap-small) text-center break-keep text-(color:--fg-system-error)"
+                >
+                  {message}
+                </p>
               )}
               <BottomCTA
                 layout="horizontal"
                 primaryAction={{
-                  children: "매칭 시작",
+                  children: submitting ? (
+                    <img
+                      src={spinnerIcon}
+                      alt=""
+                      width={32}
+                      height={32}
+                      className="motion-safe:animate-spin"
+                    />
+                  ) : (
+                    "매칭 시작"
+                  ),
+                  className: "disabled:aria-busy:bg-(--bg-primary-default)",
+                  "aria-label": submitting ? "매칭 시작" : undefined,
                   "aria-busy": submitting,
                   disabled:
                     locked ||
@@ -338,14 +352,11 @@ export default function HostMatchNewPage() {
       )}
       <Dialog
         open={exitDialogOpen}
-        title={
-          isUncertain
-            ? "매치 등록 여부를 확인할 수 없어요"
-            : "매치 개설을 취소하시겠어요?"
-        }
+        title={isUncertain ? uncertainMessage : "매치 개설을 취소하시겠어요?"}
+        truncateDescription={!isUncertain}
         description={
           isUncertain
-            ? "이미 등록된 매치는 나가더라도 취소되지 않아요"
+            ? "매치가 이미 등록됐을 수 있어요. 나간 뒤 매치 현황에서 확인해 주세요."
             : "매치가 열리지 않고 사라져요"
         }
         cancelLabel={isUncertain ? "돌아가기" : "이어쓰기"}
