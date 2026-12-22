@@ -1,10 +1,17 @@
-import type { RecommendedMatchItem } from "@/apis/matches.types";
+import type { MatchStatus, RecommendedMatchItem } from "@/apis/matches.types";
 import {
   formatMatchStart,
-  formatMatchTimeSlot,
   formatMatchTypes,
   formatNtrpRange,
 } from "@/features/match-detail/format";
+
+const matchStatusLabels: Record<MatchStatus, string> = {
+  PENDING_APPROVAL: "승인 대기",
+  RECRUITING: "모집중",
+  CONFIRMED: "매치 확정",
+  COMPLETED: "매치 종료",
+  CANCELED: "매치 취소",
+};
 
 export type RecommendedMatch = {
   id: string;
@@ -16,12 +23,11 @@ export type RecommendedMatch = {
   price: number;
   participantCount: number;
   capacity: number;
-  tags: readonly string[];
+  recruitmentLabel: string;
 };
 
 export function toRecommendedMatch({
   match,
-  areaName,
 }: RecommendedMatchItem): RecommendedMatch {
   return {
     id: String(match.matchId),
@@ -33,6 +39,6 @@ export function toRecommendedMatch({
     price: match.participationFee,
     participantCount: match.currentParticipantCount,
     capacity: match.capacity,
-    tags: [formatMatchTimeSlot(match.startsAt), areaName],
+    recruitmentLabel: matchStatusLabels[match.matchStatus],
   };
 }

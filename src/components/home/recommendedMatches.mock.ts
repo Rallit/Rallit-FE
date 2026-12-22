@@ -12,6 +12,6 @@ export const RECOMMENDED_MATCHES_MOCK: readonly RecommendedMatch[] = Array.from(
     price: 20000,
     participantCount: 2,
     capacity: 4,
-    tags: ["주말 오전", "서초구"],
+    recruitmentLabel: index === 1 ? "매치 확정" : "모집중",
   }),
 );
