@@ -13,8 +13,8 @@ function initialSearch(): SearchState {
   return { request: { page: 0 }, items: [], status: "loading", hasNext: false };
 }
 
-export function useCourtSearch() {
-  const [keyword, setKeyword] = useState("");
+export function useCourtSearch(initialKeyword = "") {
+  const [keyword, setKeyword] = useState(initialKeyword);
   const [location, setLocation] = useState<
     | NonNullable<CourtSearchParams["location"]>
     | "locating"

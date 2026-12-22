@@ -1,14 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import spinnerIcon from "../../assets/icons/spinner.svg";
 import { ApiError } from "@/apis/client";
 import { BottomCTA } from "@/components/BottomCTA";
 import { Dialog } from "@/components/Dialog";
 import { Header } from "@/components/Header";
-import { ReservationError } from "@/components/court-reservation/CourtReservationForm";
-import {
-  CourtStep,
-  type ReservationScanStatus,
-} from "@/components/host-match/CourtStep";
+import { CourtStep } from "@/components/host-match/CourtStep";
 import { MatchInfoStep } from "@/components/host-match/MatchInfoStep";
 import { PageLayout } from "@/components/layout/PageLayout";
 import {
@@ -23,6 +20,7 @@ import {
   isHostMatchDirty,
   isMatchInfoDraftReady,
 } from "@/features/host-match/form";
+import { mapReservationScan } from "@/features/host-match/reservationScan";
 import {
   formatMatchDate,
   formatMatchTypes,
@@ -34,6 +32,7 @@ import {
   type CreationState,
 } from "@/hooks/useHostMatchCreation";
 import { useReservationClock } from "@/hooks/useReservationClock";
+import { useReservationScan, type ScanState } from "@/hooks/useReservationScan";
 
 const steps = [
   {
@@ -47,11 +46,48 @@ const steps = [
 ];
 
 const expiredMessage = "예약 일시가 지났어요. 이전 단계에서 다시 선택해주세요.";
+const uncertainMessage = "매치 등록 여부를 확인하지 못했어요.";
+
+function getScanMessage(scan: ScanState) {
+  if (scan.status !== "failed") return null;
+  if ("failureReason" in scan) {
+    switch (scan.failureReason) {
+      case "NOT_RESERVATION":
+        return "예약 내역을 찾지 못했어요. 예약 완료 화면을 캡처해 올려 주세요.";
+      case "CANCELED":
+        return "취소된 예약이에요. 예약 상태를 확인해 주세요.";
+      case "MULTIPLE_RESERVATIONS":
+        return "예약이 여러 건 보여요. 매치를 열 예약 한 건만 나오게 캡처해 주세요.";
+      default:
+        return "사진을 인식하지 못했어요. 아래에서 입력해 주세요.";
+    }
+  }
+
+  const { error } = scan;
+  if (error instanceof ApiError) {
+    switch (error.status) {
+      case 403:
+        return "예약 내역을 분석할 권한이 없어요. 아래에서 직접 입력해 주세요.";
+      case 409:
+        if (error.code === "IMAGE_UPLOAD_NOT_READY")
+          return "사진 업로드가 완료되지 않았어요. 사진을 다시 첨부해 주세요.";
+        if (error.code === "IMAGE_UPLOAD_ALREADY_USED")
+          return "이미 분석이 끝났어요. 다시 분석하려면 사진을 새로 첨부해 주세요.";
+        break;
+      case 410:
+        return "사진 업로드가 만료됐어요. 사진을 다시 첨부해 주세요.";
+      case 429:
+        return "예약 내역 분석 요청이 제한됐어요. 아래에서 직접 입력해 주세요";
+      case 503:
+        if (error.code === "COMMON503")
+          return "지금은 서버가 혼잡해요. 아래에서 직접 입력해 주세요.";
+    }
+  }
+  return "예약 내역을 분석할 수 없어요. 아래에서 직접 입력해 주세요";
+}
 
 function getSubmissionMessage(state: CreationState, hasErrors: boolean) {
-  if (state.status === "uncertain") {
-    return "매치 등록 여부를 확인할 수 없어요. 확인하기 전에는 다시 등록하지 마세요.";
-  }
+  if (state.status === "uncertain") return uncertainMessage;
   if (hasErrors) return expiredMessage;
   if (state.status !== "failed") return null;
   if (state.reason === "expired") return expiredMessage;
@@ -66,7 +102,7 @@ function getSubmissionMessage(state: CreationState, hasErrors: boolean) {
         return "같은 코트 번호에 겹치는 시간대의 예약이 이미 등록되어 있습니다.";
     }
   }
-  return "매치를 등록하지 못했어요. 다시 시도해주세요.";
+  return "매치 등록에 실패했어요. 다시 시도해주세요.";
 }
 
 function formatCompletionSchedule(
@@ -110,14 +146,19 @@ export default function HostMatchNewPage() {
   const [matchInfo, setMatchInfo] = useState(initialMatchInfoDraft);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [inputMode, setInputMode] = useState<ReservationInputMode | null>(null);
-  const [evidence, setEvidence] = useState<File | null>(null);
-  const [scanStatus, setScanStatus] = useState<ReservationScanStatus>("idle");
   const [reservation, setReservation] = useState(initialCourtReservation);
   const { draft: court, errors } = reservation;
   const { now, refresh } = useReservationClock(setReservation);
+  const { state: scan, changeEvidence } = useReservationScan((result) => {
+    setReservation(mapReservationScan(result, refresh()));
+  });
   const hasErrors = errors.date || errors.startHour || errors.endHour;
   function isCourtReady(at: Date) {
-    return inputMode === "manual" && !hasErrors && isCourtDraftReady(court, at);
+    const canProceed =
+      inputMode === "manual" ||
+      (inputMode === "scan" &&
+        (scan.status === "completed" || scan.status === "failed"));
+    return canProceed && !hasErrors && isCourtDraftReady(court, at);
   }
   const courtReady = isCourtReady(now);
   const { state, submit, clearFailure } = useHostMatchCreation();
@@ -185,7 +226,7 @@ export default function HostMatchNewPage() {
       setStepIndex(0);
       return;
     }
-    if (evidence || isHostMatchDirty(court, matchInfo)) {
+    if (scan.file || isHostMatchDirty(court, matchInfo)) {
       setExitDialogOpen(true);
       return;
     }
@@ -204,7 +245,7 @@ export default function HostMatchNewPage() {
           {isCourtStep ? (
             <BottomCTA
               primaryAction={{
-                children: "코트 등록하기",
+                children: "다음",
                 disabled: !courtReady,
                 onClick: () => {
                   if (isCourtReady(refresh())) {
@@ -216,14 +257,29 @@ export default function HostMatchNewPage() {
           ) : (
             <div className="pt-(--spacing-padding-medium)">
               {message && (
-                <div className="px-(--spacing-padding-large) pb-(--spacing-gap-small)">
-                  <ReservationError message={message} />
-                </div>
+                <p
+                  role="alert"
+                  className="typography-caption-r-regular m-0 px-(--spacing-padding-large) pb-(--spacing-gap-small) text-center break-keep text-(color:--fg-system-error)"
+                >
+                  {message}
+                </p>
               )}
               <BottomCTA
                 layout="horizontal"
                 primaryAction={{
-                  children: "매칭 시작",
+                  children: submitting ? (
+                    <img
+                      src={spinnerIcon}
+                      alt=""
+                      width={32}
+                      height={32}
+                      className="motion-safe:animate-spin"
+                    />
+                  ) : (
+                    "매칭 시작"
+                  ),
+                  className: "disabled:aria-busy:bg-(--bg-primary-default)",
+                  "aria-label": submitting ? "매칭 시작" : undefined,
                   "aria-busy": submitting,
                   disabled:
                     locked ||
@@ -251,11 +307,20 @@ export default function HostMatchNewPage() {
       </section>
       {isCourtStep ? (
         <CourtStep
-          evidence={evidence}
-          scanStatus={scanStatus}
+          initialCourtKeyword={
+            inputMode === "scan" &&
+            scan.status === "completed" &&
+            !court.court &&
+            typeof scan.result.courtName === "string"
+              ? scan.result.courtName.trim()
+              : undefined
+          }
+          evidence={scan.file}
+          scanStatus={scan.status}
+          scanMessage={getScanMessage(scan)}
           onEvidenceChange={(file) => {
-            setEvidence(file);
-            setScanStatus("idle");
+            if (file) setReservation(initialCourtReservation);
+            void changeEvidence(file);
           }}
           mode={inputMode}
           onModeChange={setInputMode}
@@ -287,14 +352,11 @@ export default function HostMatchNewPage() {
       )}
       <Dialog
         open={exitDialogOpen}
-        title={
-          isUncertain
-            ? "매치 등록 여부를 확인할 수 없어요"
-            : "매치 개설을 취소하시겠어요?"
-        }
+        title={isUncertain ? uncertainMessage : "매치 개설을 취소하시겠어요?"}
+        truncateDescription={!isUncertain}
         description={
           isUncertain
-            ? "이미 등록된 매치는 나가더라도 취소되지 않아요"
+            ? "매치가 이미 등록됐을 수 있어요. 나간 뒤 매치 현황에서 확인해 주세요."
             : "매치가 열리지 않고 사라져요"
         }
         cancelLabel={isUncertain ? "돌아가기" : "이어쓰기"}

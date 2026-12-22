@@ -5,6 +5,7 @@ type DialogBaseProps = {
   open: boolean;
   title: string;
   description?: string;
+  truncateDescription?: boolean;
   confirmLabel: string;
   onConfirm: () => void;
 };
@@ -31,6 +32,7 @@ export function Dialog({
   open,
   title,
   description,
+  truncateDescription = true,
   confirmLabel,
   cancelLabel = "취소",
   onConfirm,
@@ -78,7 +80,7 @@ export function Dialog({
           {description && (
             <p
               id={descriptionId}
-              className="typography-body-regular m-0 line-clamp-2 break-keep whitespace-pre-line text-(color:--fg-neutral-secondary)"
+              className={`typography-body-regular m-0 break-keep whitespace-pre-line text-(color:--fg-neutral-secondary) ${truncateDescription ? "line-clamp-2" : ""}`}
             >
               {description}
             </p>

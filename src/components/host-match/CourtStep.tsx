@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Component, lazy, Suspense } from "react";
 import { SelectionChip } from "@/components/SelectionChip";
 import {
   CourtReservationForm,
@@ -7,13 +7,28 @@ import {
 } from "@/components/court-reservation/CourtReservationForm";
 import { ReservationEvidence } from "./ReservationEvidence";
 import type { ReservationInputMode } from "@/features/court-reservation/form";
+import type { ReservationScanStatus } from "@/hooks/useReservationScan";
 
-const LoadingDots = lazy(() =>
-  import("./LoadingDots").catch(() => ({ default: () => <></> })),
-);
+class LoadingDotsBoundary extends Component {
+  state = { failed: false };
 
-export type ReservationScanStatus =
-  "idle" | "analyzing" | "completed" | "failed";
+  // 새 분석에서는 이전 lazy 로딩 실패를 재사용하지 않는다.
+  private readonly LoadingDots = lazy(() => import("./LoadingDots"));
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) return null;
+    const { LoadingDots } = this;
+    return (
+      <Suspense fallback={null}>
+        <LoadingDots />
+      </Suspense>
+    );
+  }
+}
 
 function showAnalysis(dialog: HTMLDialogElement | null) {
   if (!dialog) return;
@@ -23,6 +38,7 @@ function showAnalysis(dialog: HTMLDialogElement | null) {
 
 type CourtStepProps = CourtReservationFormProps & {
   scanStatus: ReservationScanStatus;
+  scanMessage: string | null;
   evidence: File | null;
   onEvidenceChange: (file: File | null) => void;
   mode: ReservationInputMode | null;
@@ -33,6 +49,7 @@ export function CourtStep({
   mode,
   onModeChange,
   scanStatus,
+  scanMessage,
   evidence,
   onEvidenceChange,
   ...reservation
@@ -67,9 +84,7 @@ export function CourtStep({
           aria-busy={status === "analyzing"}
         >
           <ReservationEvidence file={evidence} onChange={onEvidenceChange} />
-          {status === "failed" && (
-            <ReservationError message="사진을 인식하지 못했어요. 아래에서 입력해 주세요" />
-          )}
+          {scanMessage && <ReservationError message={scanMessage} />}
         </div>
       )}
       {showForm && <CourtReservationForm {...reservation} />}
@@ -87,9 +102,7 @@ export function CourtStep({
             분석중...
           </span>
           <div aria-hidden="true" className="h-12 w-18">
-            <Suspense fallback={null}>
-              <LoadingDots />
-            </Suspense>
+            <LoadingDotsBoundary />
           </div>
         </dialog>
       )}

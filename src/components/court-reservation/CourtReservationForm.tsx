@@ -19,6 +19,7 @@ import { formatMatchDate } from "@/features/match/format";
 import { CourtSearchSheet } from "./CourtSearchSheet";
 
 export type CourtReservationFormProps = {
+  initialCourtKeyword?: string;
   value: CourtDraft;
   now: Date;
   errors: ReservationErrors;
@@ -54,6 +55,7 @@ export function ReservationError({
 }
 
 export function CourtReservationForm({
+  initialCourtKeyword,
   value,
   now,
   onChange,
@@ -90,6 +92,7 @@ export function CourtReservationForm({
         />
         <CourtSearchSheet
           id={courtSheetId}
+          initialKeyword={initialCourtKeyword}
           open={courtSheetOpen}
           onSelect={(court) => onChange({ court })}
           onDismiss={() => setCourtSheetOpen(false)}
