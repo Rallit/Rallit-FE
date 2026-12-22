@@ -1,4 +1,4 @@
-import type { MatchStatus, RecommendedMatchItem } from "@/apis/matches.types";
+import type { MatchListItem, MatchStatus } from "@/apis/matches.types";
 import {
   formatMatchStart,
   formatMatchTypes,
@@ -13,7 +13,7 @@ const matchStatusLabels: Record<MatchStatus, string> = {
   CANCELED: "매치 취소",
 };
 
-export type RecommendedMatch = {
+export type HomeMatch = {
   id: string;
   dateLabel: string;
   courtName: string;
@@ -26,9 +26,7 @@ export type RecommendedMatch = {
   recruitmentLabel: string;
 };
 
-export function toRecommendedMatch({
-  match,
-}: RecommendedMatchItem): RecommendedMatch {
+export function toHomeMatch(match: MatchListItem): HomeMatch {
   return {
     id: String(match.matchId),
     dateLabel: formatMatchStart(match.startsAt),

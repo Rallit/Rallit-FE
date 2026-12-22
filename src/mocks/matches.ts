@@ -1,0 +1,28 @@
+import type { MatchListItem, MatchListPage } from "@/apis/matches.types";
+
+const items = Array.from({ length: 5 }, (_, index): MatchListItem => ({
+  matchId: index + 1,
+  matchStatus: "RECRUITING",
+  matchTypes: ["DOUBLES"],
+  startsAt: "2026-12-23T05:00:00Z",
+  endsAt: "2026-12-23T07:00:00Z",
+  courtName: `반포종합운동장 테니스장 ${index + 1}코트`,
+  areaCode: null,
+  areaName: null,
+  courtThumbnailUrl: null,
+  participationFee: 20000,
+  minNtrp: 3,
+  maxNtrp: null,
+  currentParticipantCount: 2,
+  capacity: 4,
+  sameGenderOnly: false,
+  hostGender: "MALE",
+}));
+
+export const mockMatchListPage: MatchListPage = {
+  items,
+  page: 0,
+  size: 20,
+  hasNext: false,
+  totalElements: items.length,
+};

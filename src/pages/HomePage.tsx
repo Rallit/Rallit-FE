@@ -1,51 +1,17 @@
-import { useEffect, useState } from "react";
 import filterIcon from "../../assets/icons/filter.svg";
-import { getRecommendedMatches } from "@/apis/matches";
 import { ActionButton } from "@/components/ActionButton";
 import { FilterChip } from "@/components/FilterChip";
 import { IconButton } from "@/components/IconButton";
 import { MatchCard } from "@/components/MatchCard";
-import { RECOMMENDED_MATCHES_MOCK } from "@/components/home/recommendedMatches.mock";
-import {
-  toRecommendedMatch,
-  type RecommendedMatch,
-} from "@/features/home/recommendations";
-import { authMode } from "@/platform/authConfig.web";
+import type { HomeMatch } from "@/features/home/matches";
+import { useMatchList } from "@/hooks/useMatchList";
 
 type HomePageProps = {
-  matches?: readonly RecommendedMatch[];
+  matches?: readonly HomeMatch[];
 };
 
 export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{
-    attempt: number;
-    matches: RecommendedMatch[] | null;
-  }>();
-  const localMatches =
-    suppliedMatches ??
-    (authMode === "mock" ? RECOMMENDED_MATCHES_MOCK : undefined);
-
-  useEffect(() => {
-    if (localMatches) return;
-
-    const controller = new AbortController();
-    getRecommendedMatches({ page: 0, size: 5 }, controller.signal)
-      .then(({ items }) => items.map(toRecommendedMatch))
-      .then(
-        (matches) => {
-          if (!controller.signal.aborted) setResult({ attempt, matches });
-        },
-        () => {
-          if (!controller.signal.aborted) setResult({ attempt, matches: null });
-        },
-      );
-
-    return () => controller.abort();
-  }, [attempt, localMatches]);
-
-  const matches =
-    localMatches ?? (result?.attempt === attempt ? result.matches : undefined);
+  const { matches, retry } = useMatchList(suppliedMatches);
 
   return (
     <section
@@ -96,11 +62,7 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
           >
             매치를 불러오지 못했어요.
           </p>
-          <ActionButton
-            variant="tertiary"
-            size="S"
-            onClick={() => setAttempt((count) => count + 1)}
-          >
+          <ActionButton variant="tertiary" size="S" onClick={retry}>
             다시 시도
           </ActionButton>
         </div>

@@ -5,7 +5,6 @@ import type {
   MatchDetail,
   MatchListPage,
   MatchListParams,
-  RecommendedMatchesPage,
 } from "@/apis/matches.types";
 import { ApiError } from "@/apis/client";
 import { authMode } from "@/platform/authConfig.web";
@@ -59,26 +58,6 @@ export async function getMatches(
     typeof result.hasNext !== "boolean"
   ) {
     throw new ApiError("protocol", "매치 목록 응답 형식이 올바르지 않습니다.");
-  }
-
-  return result;
-}
-
-export async function getRecommendedMatches(
-  { page, size }: { page: number; size: number },
-  signal: AbortSignal,
-): Promise<RecommendedMatchesPage> {
-  const query = new URLSearchParams({
-    page: String(page),
-    size: String(size),
-  });
-  const result = await requestWithAuth<RecommendedMatchesPage>(
-    `/api/v1/matches/recommendations?${query}`,
-    { signal },
-  );
-
-  if (!Array.isArray(result?.items)) {
-    throw new ApiError("protocol", "추천 매치 응답 형식이 올바르지 않습니다.");
   }
 
   return result;
