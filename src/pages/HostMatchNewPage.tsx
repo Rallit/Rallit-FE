@@ -53,7 +53,7 @@ function getScanMessage(scan: ScanState) {
   if ("failureReason" in scan) {
     switch (scan.failureReason) {
       case "NOT_RESERVATION":
-        return "예약 내역을 찾지 못했어요. 예약 완료 화면을 캡처해 올려 주세요";
+        return "예약 내역을 찾지 못했어요. 예약 완료 화면을 캡처해 올려 주세요.";
       case "CANCELED":
         return "취소된 예약이에요. 예약 상태를 확인해 주세요.";
       case "MULTIPLE_RESERVATIONS":
