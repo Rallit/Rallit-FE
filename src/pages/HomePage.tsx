@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import filterIcon from "../../assets/icons/filter.svg";
 import { getRecommendedMatches } from "@/apis/matches";
 import { ActionButton } from "@/components/ActionButton";
+import { FilterChip } from "@/components/FilterChip";
+import { IconButton } from "@/components/IconButton";
 import { MatchCard } from "@/components/MatchCard";
 import { RECOMMENDED_MATCHES_MOCK } from "@/components/home/recommendedMatches.mock";
 import {
@@ -49,12 +52,35 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
       aria-labelledby="match-list-title"
       className="flex flex-col gap-(--spacing-gap-medium) pt-4 pb-20"
     >
-      <h2
-        id="match-list-title"
-        className="typography-heading-bold m-0 text-(color:--fg-neutral-default)"
-      >
-        매치 찾기
-      </h2>
+      <div className="flex flex-col gap-(--spacing-gap-small)">
+        <h2
+          id="match-list-title"
+          className="typography-heading-bold m-0 text-(color:--fg-neutral-default)"
+        >
+          매치 찾기
+        </h2>
+        <div
+          role="group"
+          aria-label="매치 정렬 및 필터"
+          className="flex flex-wrap items-center gap-(--spacing-gap-micro)"
+        >
+          <IconButton
+            aria-label="매치 정렬"
+            icon={filterIcon}
+            size="small"
+            disabled
+            className="size-9! rounded-(--radius-full) inset-ring inset-ring-(--border-neutral-default) enabled:bg-(--bg-neutral-default) disabled:bg-(--bg-state-disabled)"
+          />
+          {["일시", "지역", "조건", "랭킹매치"].map((label) => (
+            <FilterChip
+              key={label}
+              label={label}
+              disabled
+              className="disabled:bg-(--bg-state-disabled)"
+            />
+          ))}
+        </div>
+      </div>
       {matches === undefined ? (
         <p
           role="status"
