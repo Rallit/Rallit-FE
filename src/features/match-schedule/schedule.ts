@@ -63,11 +63,10 @@ export const SCHEDULE_STATUS_FILTERS: {
   { value: "RECRUITING", label: "모집중" },
 ];
 
-export const PENDING_STATUS_LABELS: Record<PendingApplicationStatus, string> =
-  {
-    PAYMENT_PENDING: "결제 대기",
-    PENDING: "수락 대기",
-  };
+export const PENDING_STATUS_LABELS: Record<PendingApplicationStatus, string> = {
+  PAYMENT_PENDING: "결제 대기",
+  PENDING: "수락 대기",
+};
 
 export const ENDED_STATUS_LABELS: Record<EndedApplicationStatus, string> = {
   REJECTED: "거절",
