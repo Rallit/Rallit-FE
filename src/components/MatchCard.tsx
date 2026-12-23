@@ -29,13 +29,33 @@ type MatchCardProps = {
       region: string;
       regionMatches?: boolean;
     }
+  | {
+      variant: "home-list";
+      href?: string;
+      recruitmentLabel: string;
+    }
 );
 
 const priceFormat = new Intl.NumberFormat("ko-KR");
 
+const cardStyles = {
+  vertical: "max-w-72 shadow-[0_2px_30px_var(--gray-alpha-200)]",
+  list: "grid-cols-[min(148px,48%)_minmax(0,1fr)] gap-(--spacing-gap-medium) p-(--spacing-padding-large)",
+  "home-list":
+    "grid-cols-[112px_minmax(0,1fr)] gap-(--spacing-gap-medium) p-(--spacing-padding-small)",
+};
+
+const priceStyles = {
+  vertical: "typography-label-l-bold px-(--spacing-padding-medium)",
+  list: "typography-caption-r-bold px-(--spacing-padding-small)",
+  "home-list":
+    "typography-label-r-medium box-border px-(--spacing-padding-small)",
+};
+
 export function MatchCard(props: MatchCardProps) {
   const { variant, href, dateLabel, courtName, matchType, skillLevel } = props;
   const vertical = variant === "vertical";
+  const homeList = variant === "home-list";
   const signedImage = useSignedImage(props.courtImagePath);
   const courtImage = signedImage.url ?? props.courtImage;
   const handleImageError = signedImage.url
@@ -44,22 +64,24 @@ export function MatchCard(props: MatchCardProps) {
   const participantCount = `${props.participantCount}/${props.capacity}`;
   const price = (
     <span
-      className={`relative max-w-full rounded-(--radius-small) bg-(--bg-layer-overlay) py-(--spacing-padding-micro) text-center text-(color:--fg-neutral-inverse) wrap-anywhere ${vertical ? "typography-label-l-bold px-(--spacing-padding-medium)" : "typography-caption-r-bold px-(--spacing-padding-small)"}`}
+      className={`relative max-w-full rounded-(--radius-small) bg-(--bg-layer-overlay) py-(--spacing-padding-micro) text-center text-(color:--fg-neutral-inverse) wrap-anywhere ${priceStyles[variant]}`}
     >
       {priceFormat.format(props.price)}원
     </span>
   );
   const requirements = (
     <div
-      className={`typography-label-r-medium flex flex-wrap items-center gap-y-(--spacing-gap-micro) ${vertical ? "gap-x-(--spacing-gap-medium) text-(color:--fg-neutral-secondary)" : "gap-x-(--spacing-gap-micro) text-(color:--fg-neutral-tertiary)"}`}
+      className={`typography-label-r-medium flex items-center gap-y-(--spacing-gap-micro) ${homeList ? "wrap-anywhere break-keep" : "flex-wrap"} ${vertical ? "gap-x-(--spacing-gap-medium) text-(color:--fg-neutral-secondary)" : "gap-x-(--spacing-gap-micro) text-(color:--fg-neutral-tertiary)"}`}
     >
-      <span>{matchType}</span>
+      <span className={homeList ? "max-w-1/2 shrink-0" : undefined}>
+        {matchType}
+      </span>
       <Divider orientation="vertical" length={16} />
       <span>{skillLevel}</span>
     </div>
   );
 
-  const className = `box-border grid w-full min-w-0 overflow-hidden rounded-(--radius-large) bg-(--bg-neutral-default) text-(color:--fg-neutral-default) no-underline ${vertical ? "max-w-72 shadow-[0_2px_30px_var(--gray-alpha-200)]" : "grid-cols-[min(148px,48%)_minmax(0,1fr)] gap-(--spacing-gap-medium) p-(--spacing-padding-large)"}`;
+  const className = `box-border grid w-full min-w-0 overflow-hidden rounded-(--radius-large) bg-(--bg-neutral-default) text-(color:--fg-neutral-default) no-underline ${cardStyles[variant]}`;
   const content = (
     <>
       {vertical ? (
@@ -104,12 +126,22 @@ export function MatchCard(props: MatchCardProps) {
         </>
       ) : (
         <>
-          <div className="relative box-border flex h-32 items-end justify-end overflow-hidden rounded-(--radius-medium) bg-(--bg-neutral-weak) p-(--spacing-padding-small)">
+          <div
+            className={`relative box-border flex items-end justify-end overflow-hidden bg-(--bg-neutral-weak) ${homeList ? "h-28 self-center rounded-(--radius-small) p-(--spacing-padding-micro)" : "h-32 rounded-(--radius-medium) p-(--spacing-padding-small)"}`}
+          >
             {courtImage && (
               <img
+                key={homeList ? courtImage : undefined}
                 src={courtImage}
                 alt=""
-                onError={handleImageError}
+                onError={
+                  handleImageError ??
+                  (homeList
+                    ? (event) => {
+                        event.currentTarget.hidden = true;
+                      }
+                    : undefined)
+                }
                 className="absolute inset-0 size-full object-cover"
               />
             )}
@@ -118,14 +150,18 @@ export function MatchCard(props: MatchCardProps) {
           <div className="flex min-w-0 flex-col justify-between gap-(--spacing-gap-small)">
             <div className="grid gap-(--spacing-gap-small)">
               <div className="flex flex-wrap gap-(--spacing-gap-micro)">
-                <Badge>
+                <Badge fitContent={homeList}>
                   {props.recruitmentLabel} {participantCount}
                 </Badge>
-                <Badge variant={props.regionMatches ? "brand" : "blue"}>
-                  {props.region}
-                </Badge>
+                {variant === "list" && (
+                  <Badge variant={props.regionMatches ? "brand" : "blue"}>
+                    {props.region}
+                  </Badge>
+                )}
               </div>
-              <div className="grid gap-(--spacing-gap-micro) wrap-anywhere">
+              <div
+                className={`grid wrap-anywhere ${homeList ? "break-keep" : "gap-(--spacing-gap-micro)"}`}
+              >
                 <p className="typography-label-l-bold m-0">{dateLabel}</p>
                 <h3 className="typography-label-r-medium m-0">{courtName}</h3>
               </div>
