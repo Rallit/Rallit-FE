@@ -3,27 +3,61 @@ import type {
   MatchCreateRequest,
   MatchCreateResponse,
   MatchDetail,
-  RecommendedMatchesPage,
+  MatchListPage,
+  MatchListParams,
 } from "@/apis/matches.types";
 import { ApiError } from "@/apis/client";
 import { authMode } from "@/platform/authConfig.web";
 import { requestWithAuth } from "@/services/authSession";
 
-export async function getRecommendedMatches(
-  { page, size }: { page: number; size: number },
-  signal: AbortSignal,
-): Promise<RecommendedMatchesPage> {
-  const query = new URLSearchParams({
-    page: String(page),
-    size: String(size),
-  });
-  const result = await requestWithAuth<RecommendedMatchesPage>(
-    `/api/v1/matches/recommendations?${query}`,
+export async function getMatches(
+  params: MatchListParams = {},
+  signal?: AbortSignal,
+): Promise<MatchListPage> {
+  const query = new URLSearchParams();
+  const requestedPage = params.page ?? 0;
+
+  for (const key of [
+    "sort",
+    "dates",
+    "startTimeFrom",
+    "startTimeTo",
+    "matchTypes",
+    "areaCodes",
+    "minNtrp",
+    "maxNtrp",
+    "sameGenderOnly",
+    "applicableOnly",
+    "page",
+    "size",
+  ] as const) {
+    const value = params[key];
+    if (value === undefined) continue;
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (item !== "") query.append(key, String(item));
+    }
+  }
+
+  const result = await requestWithAuth<MatchListPage>(
+    query.size ? `/api/v1/matches?${query}` : "/api/v1/matches",
     { signal },
   );
 
-  if (!Array.isArray(result?.items)) {
-    throw new ApiError("protocol", "추천 매치 응답 형식이 올바르지 않습니다.");
+  if (
+    !Array.isArray(result?.items) ||
+    !Number.isSafeInteger(result.page) ||
+    result.page < 0 ||
+    result.page > 10000 ||
+    result.page !== requestedPage ||
+    !Number.isSafeInteger(result.size) ||
+    result.size < 1 ||
+    result.size > 50 ||
+    result.items.length > result.size ||
+    !Number.isSafeInteger(result.totalElements) ||
+    result.totalElements < result.items.length ||
+    typeof result.hasNext !== "boolean"
+  ) {
+    throw new ApiError("protocol", "매치 목록 응답 형식이 올바르지 않습니다.");
   }
 
   return result;

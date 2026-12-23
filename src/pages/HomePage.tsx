@@ -1,51 +1,51 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import filterIcon from "../../assets/icons/filter.svg";
-import { getRecommendedMatches } from "@/apis/matches";
 import { ActionButton } from "@/components/ActionButton";
 import { FilterChip } from "@/components/FilterChip";
 import { IconButton } from "@/components/IconButton";
 import { MatchCard } from "@/components/MatchCard";
-import { RECOMMENDED_MATCHES_MOCK } from "@/components/home/recommendedMatches.mock";
-import {
-  toRecommendedMatch,
-  type RecommendedMatch,
-} from "@/features/home/recommendations";
-import { authMode } from "@/platform/authConfig.web";
+import type { HomeMatch } from "@/features/home/matches";
+import { useMatchList } from "@/hooks/useMatchList";
 
 type HomePageProps = {
-  matches?: readonly RecommendedMatch[];
+  matches?: readonly HomeMatch[];
 };
 
 export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{
-    attempt: number;
-    matches: RecommendedMatch[] | null;
-  }>();
-  const localMatches =
-    suppliedMatches ??
-    (authMode === "mock" ? RECOMMENDED_MATCHES_MOCK : undefined);
+  const { matches, status, hasNext, loadPage, refresh } =
+    useMatchList(suppliedMatches);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const autoLoad = status === "success" && hasNext;
+  const outOfRange = status === "outOfRange";
 
   useEffect(() => {
-    if (localMatches) return;
+    const target = sentinel.current;
+    if (!autoLoad || !target) return;
 
-    const controller = new AbortController();
-    getRecommendedMatches({ page: 0, size: 5 }, controller.signal)
-      .then(({ items }) => items.map(toRecommendedMatch))
-      .then(
-        (matches) => {
-          if (!controller.signal.aborted) setResult({ attempt, matches });
+    const desktop = window.matchMedia("(width > 480px)");
+    let observer: IntersectionObserver;
+
+    const observe = () => {
+      observer?.disconnect();
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) loadPage();
         },
-        () => {
-          if (!controller.signal.aborted) setResult({ attempt, matches: null });
+        {
+          root: desktop.matches ? target.closest(".page-layout") : null,
+          rootMargin: "0px 0px 200px 0px",
         },
       );
+      observer.observe(target);
+    };
 
-    return () => controller.abort();
-  }, [attempt, localMatches]);
-
-  const matches =
-    localMatches ?? (result?.attempt === attempt ? result.matches : undefined);
+    observe();
+    desktop.addEventListener("change", observe);
+    return () => {
+      desktop.removeEventListener("change", observe);
+      observer.disconnect();
+    };
+  }, [autoLoad, loadPage]);
 
   return (
     <section
@@ -96,15 +96,11 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
           >
             매치를 불러오지 못했어요.
           </p>
-          <ActionButton
-            variant="tertiary"
-            size="S"
-            onClick={() => setAttempt((count) => count + 1)}
-          >
+          <ActionButton variant="tertiary" size="S" onClick={loadPage}>
             다시 시도
           </ActionButton>
         </div>
-      ) : matches.length === 0 ? (
+      ) : matches.length === 0 && !hasNext ? (
         <p className="typography-body-regular m-0 py-6 text-center text-(color:--fg-neutral-tertiary)">
           조건에 맞는 매치가 없어요
         </p>
@@ -120,6 +116,34 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
             </li>
           ))}
         </ul>
+      )}
+      {autoLoad && <div ref={sentinel} aria-hidden="true" className="h-px" />}
+      {hasNext && status === "loading" && (
+        <p
+          role="status"
+          className="typography-label-r-medium m-0 py-(--spacing-padding-small) text-center text-(color:--fg-neutral-tertiary)"
+        >
+          불러오는 중…
+        </p>
+      )}
+      {hasNext && (status === "error" || outOfRange) && (
+        <div className="flex flex-col items-center gap-(--spacing-gap-small)">
+          <p
+            role="alert"
+            className="typography-body-regular m-0 text-center text-(color:--fg-neutral-tertiary)"
+          >
+            {outOfRange
+              ? "목록을 더 불러올 수 없어요. 새로고침해 주세요."
+              : "매치를 더 불러오지 못했어요."}
+          </p>
+          <ActionButton
+            variant="tertiary"
+            size="S"
+            onClick={outOfRange ? refresh : loadPage}
+          >
+            {outOfRange ? "목록 새로고침" : "다시 시도"}
+          </ActionButton>
+        </div>
       )}
     </section>
   );
