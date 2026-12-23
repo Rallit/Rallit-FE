@@ -4,6 +4,8 @@ export type DropdownMenuItem = {
   label: string;
   onSelect: () => void;
   tone?: "default" | "danger";
+  /** 생략하면 일반 메뉴, true 또는 false를 전달하면 단일 선택 항목입니다. */
+  selected?: boolean;
 };
 
 type DropdownMenuProps = {
@@ -19,7 +21,7 @@ const toneStyles = {
   danger: "text-(color:--fg-accent-assistive)",
 };
 
-const MENU_ITEM_SELECTOR = '[role="menuitem"]';
+const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
 
 export function DropdownMenu({
   open,
@@ -110,11 +112,12 @@ export function DropdownMenu({
           .filter(Boolean)
           .join(" ")}
       >
-        {items.map(({ label: itemLabel, onSelect, tone = "default" }) => (
-          <li key={itemLabel} role="none">
+        {items.map(({ label, onSelect, tone = "default", selected }) => (
+          <li key={label} role="none">
             <button
               type="button"
-              role="menuitem"
+              role={selected === undefined ? "menuitem" : "menuitemradio"}
+              aria-checked={selected}
               tabIndex={-1}
               onClick={() => {
                 close(true);
@@ -122,7 +125,7 @@ export function DropdownMenu({
               }}
               className={`typography-label-r-medium box-border flex w-full cursor-pointer appearance-none items-center border-0 bg-(--bg-neutral-default) bg-[linear-gradient(var(--menu-overlay),var(--menu-overlay))] p-(--spacing-padding-medium) text-start [--menu-overlay:transparent] hover:[--menu-overlay:var(--bg-state-hover)] active:[--menu-overlay:var(--bg-state-pressed)] ${toneStyles[tone]}`}
             >
-              {itemLabel}
+              {label}
             </button>
           </li>
         ))}
