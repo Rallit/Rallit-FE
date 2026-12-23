@@ -1,6 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import filterIcon from "../../assets/icons/filter.svg";
+import type { MatchListParams } from "@/apis/matches.types";
 import { ActionButton } from "@/components/ActionButton";
+import { DropdownMenu } from "@/components/DropdownMenu";
 import { FilterChip } from "@/components/FilterChip";
 import { IconButton } from "@/components/IconButton";
 import { MatchCard } from "@/components/MatchCard";
@@ -11,7 +13,16 @@ type HomePageProps = {
   matches?: readonly HomeMatch[];
 };
 
+type MatchSort = NonNullable<MatchListParams["sort"]>;
+
+const sortLabels: Record<MatchSort, string> = {
+  RECOMMENDED: "추천순",
+  EARLIEST: "가장 빠른 매치순",
+};
+
 export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
+  const [sort, setSort] = useState<MatchSort>("RECOMMENDED");
+  const [sortOpen, setSortOpen] = useState(false);
   const { matches, status, hasNext, loadPage, refresh } =
     useMatchList(suppliedMatches);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -64,13 +75,40 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
           aria-label="매치 정렬 및 필터"
           className="flex flex-wrap items-center gap-(--spacing-gap-micro)"
         >
-          <IconButton
-            aria-label="매치 정렬"
-            icon={filterIcon}
-            size="small"
-            disabled
-            className="size-9! rounded-(--radius-full) inset-ring inset-ring-(--border-neutral-default) enabled:bg-(--bg-neutral-default) disabled:bg-(--bg-state-disabled)"
-          />
+          <div className="relative">
+            <IconButton
+              aria-label={
+                import.meta.env.DEV
+                  ? `매치 정렬, ${sortLabels[sort]}`
+                  : "매치 정렬"
+              }
+              aria-haspopup="menu"
+              aria-expanded={sortOpen}
+              icon={filterIcon}
+              size="small"
+              disabled={!import.meta.env.DEV}
+              onClick={(event) => {
+                event.currentTarget.focus();
+                setSortOpen((open) => !open);
+              }}
+              className="size-9! rounded-(--radius-full) inset-ring inset-ring-(--border-neutral-default) enabled:bg-(--bg-neutral-default) disabled:bg-(--bg-state-disabled)"
+            />
+            {import.meta.env.DEV && (
+              <DropdownMenu
+                label="매치 정렬"
+                open={sortOpen}
+                onClose={() => setSortOpen(false)}
+                className="top-full left-0 mt-1.5"
+                items={(Object.keys(sortLabels) as MatchSort[]).map(
+                  (value) => ({
+                    label: sortLabels[value],
+                    selected: sort === value,
+                    onSelect: () => setSort(value),
+                  }),
+                )}
+              />
+            )}
+          </div>
           {["일시", "지역", "조건", "랭킹매치"].map((label) => (
             <FilterChip
               key={label}
