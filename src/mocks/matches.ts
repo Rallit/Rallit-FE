@@ -1,9 +1,28 @@
 import type { MatchListItem, MatchListPage } from "@/apis/matches.types";
 
-const items = Array.from({ length: 5 }, (_, index): MatchListItem => ({
+const formats: Pick<
+  MatchListItem,
+  "matchTypes" | "sameGenderOnly" | "hostGender"
+>[] = [
+  { matchTypes: ["DOUBLES"], sameGenderOnly: false, hostGender: "MALE" },
+  { matchTypes: ["DOUBLES"], sameGenderOnly: true, hostGender: "MALE" },
+  { matchTypes: ["DOUBLES"], sameGenderOnly: true, hostGender: "FEMALE" },
+  {
+    matchTypes: ["MIXED_DOUBLES"],
+    sameGenderOnly: false,
+    hostGender: "FEMALE",
+  },
+  {
+    matchTypes: ["SINGLES", "RALLY", "DOUBLES"],
+    sameGenderOnly: true,
+    hostGender: "FEMALE",
+  },
+];
+
+const items = formats.map((format, index): MatchListItem => ({
+  ...format,
   matchId: index + 1,
   matchStatus: "RECRUITING",
-  matchTypes: ["DOUBLES"],
   startsAt: "2026-12-23T05:00:00Z",
   endsAt: "2026-12-23T07:00:00Z",
   courtName: `반포종합운동장 테니스장 ${index + 1}코트`,
@@ -15,8 +34,6 @@ const items = Array.from({ length: 5 }, (_, index): MatchListItem => ({
   maxNtrp: null,
   currentParticipantCount: 2,
   capacity: 4,
-  sameGenderOnly: false,
-  hostGender: "MALE",
 }));
 
 export const mockMatchListPage: MatchListPage = {

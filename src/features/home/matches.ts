@@ -26,13 +26,31 @@ export type HomeMatch = {
   recruitmentLabel: string;
 };
 
+function formatHomeMatchTypes({
+  matchTypes,
+  sameGenderOnly,
+  hostGender,
+}: MatchListItem) {
+  if (sameGenderOnly !== true) return formatMatchTypes(matchTypes);
+
+  return matchTypes
+    .map((type) => {
+      if (type === "DOUBLES") {
+        if (hostGender === "MALE") return "남자복식";
+        if (hostGender === "FEMALE") return "여자복식";
+      }
+      return formatMatchTypes([type]);
+    })
+    .join(", ");
+}
+
 export function toHomeMatch(match: MatchListItem): HomeMatch {
   return {
     id: String(match.matchId),
     dateLabel: formatMatchStart(match.startsAt),
     courtName: match.courtName,
     courtImagePath: match.courtThumbnailUrl,
-    matchType: formatMatchTypes(match.matchTypes),
+    matchType: formatHomeMatchTypes(match),
     skillLevel: formatNtrpRange(match.minNtrp, match.maxNtrp),
     price: match.participationFee,
     participantCount: match.currentParticipantCount,
