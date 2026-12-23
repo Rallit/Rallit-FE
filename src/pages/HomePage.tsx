@@ -23,8 +23,10 @@ const sortLabels: Record<MatchSort, string> = {
 export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const [sort, setSort] = useState<MatchSort>("RECOMMENDED");
   const [sortOpen, setSortOpen] = useState(false);
-  const { matches, status, hasNext, loadPage, refresh } =
-    useMatchList(suppliedMatches);
+  const { matches, status, hasNext, loadPage, refresh } = useMatchList(
+    suppliedMatches,
+    import.meta.env.DEV ? sort : undefined,
+  );
   const sentinel = useRef<HTMLDivElement>(null);
   const autoLoad = status === "success" && hasNext;
   const outOfRange = status === "outOfRange";
