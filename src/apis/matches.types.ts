@@ -21,11 +21,6 @@ export type ApplicationStatus =
   | "CANCELED"
   | "EXPIRED";
 
-export type CourtFacility = {
-  type: "PARKING" | "SHOWER";
-  note: string | null;
-};
-
 export type MatchCourt = {
   courtId: number;
   name: string;
@@ -33,10 +28,6 @@ export type MatchCourt = {
   courtNumber: string;
   latitude: number;
   longitude: number;
-  hasParking: boolean;
-  hasShower: boolean;
-  facilityNotes: string | null;
-  facilities: CourtFacility[];
   thumbnailUrl: string | null;
   kakaoPlaceId: string | null;
 };
