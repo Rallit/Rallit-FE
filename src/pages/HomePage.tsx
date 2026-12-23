@@ -6,12 +6,22 @@ import { MatchCard } from "@/components/MatchCard";
 import type { HomeMatch } from "@/features/home/matches";
 import { useMatchList } from "@/hooks/useMatchList";
 
+const pageButtonLabels = {
+  success: "더 보기",
+  loading: "불러오는 중…",
+  error: "다시 시도",
+  outOfRange: "목록 새로고침",
+};
+
 type HomePageProps = {
   matches?: readonly HomeMatch[];
 };
 
 export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
-  const { matches, retry } = useMatchList(suppliedMatches);
+  const { matches, status, hasNext, loadPage, refresh } =
+    useMatchList(suppliedMatches);
+  const loading = status === "loading";
+  const outOfRange = status === "outOfRange";
 
   return (
     <section
@@ -62,7 +72,7 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
           >
             매치를 불러오지 못했어요.
           </p>
-          <ActionButton variant="tertiary" size="S" onClick={retry}>
+          <ActionButton variant="tertiary" size="S" onClick={loadPage}>
             다시 시도
           </ActionButton>
         </div>
@@ -82,6 +92,29 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
             </li>
           ))}
         </ul>
+      )}
+      {status && hasNext && matches && matches.length > 0 && (
+        <div className="flex flex-col items-center gap-(--spacing-gap-small)">
+          {(status === "error" || outOfRange) && (
+            <p
+              role="alert"
+              className="typography-body-regular m-0 text-center text-(color:--fg-neutral-tertiary)"
+            >
+              {outOfRange
+                ? "목록을 더 불러올 수 없어요. 새로고침해 주세요."
+                : "매치를 더 불러오지 못했어요."}
+            </p>
+          )}
+          <ActionButton
+            variant="tertiary"
+            size="S"
+            disabled={loading}
+            aria-busy={loading}
+            onClick={outOfRange ? refresh : loadPage}
+          >
+            {pageButtonLabels[status]}
+          </ActionButton>
+        </div>
       )}
     </section>
   );
