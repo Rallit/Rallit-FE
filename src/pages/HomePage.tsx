@@ -87,7 +87,10 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
               icon={filterIcon}
               size="small"
               disabled={!import.meta.env.DEV}
-              onClick={() => setSortOpen((open) => !open)}
+              onClick={(event) => {
+                event.currentTarget.focus();
+                setSortOpen((open) => !open);
+              }}
               className="size-9! rounded-(--radius-full) inset-ring inset-ring-(--border-neutral-default) enabled:bg-(--bg-neutral-default) disabled:bg-(--bg-state-disabled)"
             />
             {import.meta.env.DEV && (
