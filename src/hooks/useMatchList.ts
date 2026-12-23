@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/apis/client";
 import { getMatches } from "@/apis/matches";
-import type { MatchListPage } from "@/apis/matches.types";
+import type { MatchListPage, MatchListParams } from "@/apis/matches.types";
 import { toHomeMatch, type HomeMatch } from "@/features/home/matches";
 import { authMode } from "@/platform/authConfig.web";
 
 const MAX_PAGE = 10000;
 
 type ListState = {
+  sort: MatchListParams["sort"];
   items: HomeMatch[];
   page: number | null;
   hasNext: boolean;
   status: "loading" | "success" | "error" | "outOfRange";
 };
 
-function initialState(): ListState {
-  return { items: [], page: null, hasNext: false, status: "loading" };
+function initialState(sort: MatchListParams["sort"]): ListState {
+  return { sort, items: [], page: null, hasNext: false, status: "loading" };
 }
 
 function appendMatches(current: HomeMatch[], page: MatchListPage) {
@@ -30,15 +31,18 @@ function appendMatches(current: HomeMatch[], page: MatchListPage) {
   return items;
 }
 
-export function useMatchList(suppliedMatches?: readonly HomeMatch[]) {
+export function useMatchList(
+  suppliedMatches?: readonly HomeMatch[],
+  sort?: MatchListParams["sort"],
+) {
   const enabled = suppliedMatches === undefined;
   const [state, setState] = useState<ListState | null>(() =>
-    enabled ? initialState() : null,
+    enabled ? initialState(sort) : null,
   );
 
-  // 주입 데이터와 서버 목록을 전환할 때 이전 페이지를 이어받지 않는다.
+  // 데이터 출처나 정렬이 바뀌면 이전 목록과 페이지를 이어받지 않는다.
   if (!enabled && state) setState(null);
-  if (enabled && !state) setState(initialState());
+  if (enabled && (!state || state.sort !== sort)) setState(initialState(sort));
 
   useEffect(() => {
     if (!state || state.status !== "loading") return;
@@ -53,13 +57,14 @@ export function useMatchList(suppliedMatches?: readonly HomeMatch[]) {
         const result =
           import.meta.env.DEV && authMode === "mock"
             ? (await import("@/mocks/matches")).mockMatchListPage
-            : await getMatches({ page, size: 20 }, signal);
+            : await getMatches({ sort: request.sort, page, size: 20 }, signal);
         if (signal.aborted) return;
 
         const items = appendMatches(request.items, result);
         setState((current) =>
           current === request
             ? {
+                sort: request.sort,
                 items,
                 page: result.page,
                 hasNext: result.hasNext,
@@ -100,7 +105,7 @@ export function useMatchList(suppliedMatches?: readonly HomeMatch[]) {
   function refresh() {
     setState((current) =>
       current === state && current?.status === "outOfRange"
-        ? initialState()
+        ? initialState(current.sort)
         : current,
     );
   }
