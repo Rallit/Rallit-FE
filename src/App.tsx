@@ -14,11 +14,13 @@ import LoginPage from "@/pages/LoginPage";
 import OnboardingPage from "@/pages/OnboardingPage";
 import MatchDetailPage from "@/pages/MatchDetailPage";
 import NotificationsPage from "@/pages/NotificationsPage";
+import PendingApplicationsPage from "@/pages/PendingApplicationsPage";
 import {
   HOST_MATCH_COMPLETE_PATH,
   HOST_MATCH_NEW_PATH,
   HOST_MATCH_PREVIEW_PATH,
 } from "@/features/host-match/form";
+import { SCHEDULE_PENDING_PATH } from "@/features/match-schedule/schedule";
 import HostMatchCompletePage from "@/pages/HostMatchCompletePage";
 import HostMatchNewPage from "@/pages/HostMatchNewPage";
 import HostMatchPreviewPage from "@/pages/HostMatchPreviewPage";
@@ -123,6 +125,10 @@ export default function App() {
           </Route>
           <Route path="/matches/:matchId" element={<MatchDetailPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route
+            path={SCHEDULE_PENDING_PATH}
+            element={<PendingApplicationsPage />}
+          />
           <Route path={HOST_MATCH_NEW_PATH} element={<HostMatchNewPage />} />
           <Route
             path={HOST_MATCH_COMPLETE_PATH}
