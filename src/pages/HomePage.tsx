@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import filterIcon from "../../assets/icons/filter.svg";
 import { ActionButton } from "@/components/ActionButton";
 import { FilterChip } from "@/components/FilterChip";
@@ -6,13 +7,6 @@ import { MatchCard } from "@/components/MatchCard";
 import type { HomeMatch } from "@/features/home/matches";
 import { useMatchList } from "@/hooks/useMatchList";
 
-const pageButtonLabels = {
-  success: "더 보기",
-  loading: "불러오는 중…",
-  error: "다시 시도",
-  outOfRange: "목록 새로고침",
-};
-
 type HomePageProps = {
   matches?: readonly HomeMatch[];
 };
@@ -20,8 +14,38 @@ type HomePageProps = {
 export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const { matches, status, hasNext, loadPage, refresh } =
     useMatchList(suppliedMatches);
-  const loading = status === "loading";
+  const sentinel = useRef<HTMLDivElement>(null);
+  const autoLoad = status === "success" && hasNext;
   const outOfRange = status === "outOfRange";
+
+  useEffect(() => {
+    const target = sentinel.current;
+    if (!autoLoad || !target) return;
+
+    const desktop = window.matchMedia("(width > 480px)");
+    let observer: IntersectionObserver;
+
+    const observe = () => {
+      observer?.disconnect();
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) loadPage();
+        },
+        {
+          root: desktop.matches ? target.closest(".page-layout") : null,
+          rootMargin: "0px 0px 200px 0px",
+        },
+      );
+      observer.observe(target);
+    };
+
+    observe();
+    desktop.addEventListener("change", observe);
+    return () => {
+      desktop.removeEventListener("change", observe);
+      observer.disconnect();
+    };
+  }, [autoLoad, loadPage]);
 
   return (
     <section
@@ -76,7 +100,7 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
             다시 시도
           </ActionButton>
         </div>
-      ) : matches.length === 0 ? (
+      ) : matches.length === 0 && !hasNext ? (
         <p className="typography-body-regular m-0 py-6 text-center text-(color:--fg-neutral-tertiary)">
           조건에 맞는 매치가 없어요
         </p>
@@ -93,26 +117,31 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
           ))}
         </ul>
       )}
-      {status && hasNext && matches && matches.length > 0 && (
+      {autoLoad && <div ref={sentinel} aria-hidden="true" className="h-px" />}
+      {hasNext && status === "loading" && (
+        <p
+          role="status"
+          className="typography-label-r-medium m-0 py-(--spacing-padding-small) text-center text-(color:--fg-neutral-tertiary)"
+        >
+          불러오는 중…
+        </p>
+      )}
+      {hasNext && (status === "error" || outOfRange) && (
         <div className="flex flex-col items-center gap-(--spacing-gap-small)">
-          {(status === "error" || outOfRange) && (
-            <p
-              role="alert"
-              className="typography-body-regular m-0 text-center text-(color:--fg-neutral-tertiary)"
-            >
-              {outOfRange
-                ? "목록을 더 불러올 수 없어요. 새로고침해 주세요."
-                : "매치를 더 불러오지 못했어요."}
-            </p>
-          )}
+          <p
+            role="alert"
+            className="typography-body-regular m-0 text-center text-(color:--fg-neutral-tertiary)"
+          >
+            {outOfRange
+              ? "목록을 더 불러올 수 없어요. 새로고침해 주세요."
+              : "매치를 더 불러오지 못했어요."}
+          </p>
           <ActionButton
             variant="tertiary"
             size="S"
-            disabled={loading}
-            aria-busy={loading}
             onClick={outOfRange ? refresh : loadPage}
           >
-            {pageButtonLabels[status]}
+            {outOfRange ? "목록 새로고침" : "다시 시도"}
           </ActionButton>
         </div>
       )}

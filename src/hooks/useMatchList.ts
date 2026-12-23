@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/apis/client";
 import { getMatches } from "@/apis/matches";
 import type { MatchListPage } from "@/apis/matches.types";
@@ -88,17 +88,14 @@ export function useMatchList(suppliedMatches?: readonly HomeMatch[]) {
     return () => controller.abort();
   }, [state]);
 
-  function loadPage() {
+  const loadPage = useCallback(() => {
     setState((current) => {
       if (!current || current !== state) return current;
-      const canLoadMore =
-        current.status === "success" &&
-        current.hasNext &&
-        current.items.length > 0;
+      const canLoadMore = current.status === "success" && current.hasNext;
       if (!canLoadMore && current.status !== "error") return current;
       return { ...current, status: "loading" };
     });
-  }
+  }, [state]);
 
   function refresh() {
     setState((current) =>
