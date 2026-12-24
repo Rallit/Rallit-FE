@@ -23,8 +23,10 @@ const sortLabels: Record<MatchSort, string> = {
 export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const [sort, setSort] = useState<MatchSort>("RECOMMENDED");
   const [sortOpen, setSortOpen] = useState(false);
-  const { matches, status, hasNext, loadPage, refresh } =
-    useMatchList(suppliedMatches);
+  const { matches, status, hasNext, loadPage, refresh } = useMatchList(
+    suppliedMatches,
+    sort,
+  );
   const sentinel = useRef<HTMLDivElement>(null);
   const autoLoad = status === "success" && hasNext;
   const outOfRange = status === "outOfRange";
@@ -77,37 +79,28 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
         >
           <div className="relative">
             <IconButton
-              aria-label={
-                import.meta.env.DEV
-                  ? `매치 정렬, ${sortLabels[sort]}`
-                  : "매치 정렬"
-              }
+              aria-label={`매치 정렬, ${sortLabels[sort]}`}
               aria-haspopup="menu"
               aria-expanded={sortOpen}
               icon={filterIcon}
               size="small"
-              disabled={!import.meta.env.DEV}
               onClick={(event) => {
                 event.currentTarget.focus();
                 setSortOpen((open) => !open);
               }}
-              className="size-9! rounded-(--radius-full) inset-ring inset-ring-(--border-neutral-default) enabled:bg-(--bg-neutral-default) disabled:bg-(--bg-state-disabled)"
+              className="size-9! rounded-(--radius-full) inset-ring inset-ring-(--border-neutral-default) enabled:bg-(--bg-neutral-default)"
             />
-            {import.meta.env.DEV && (
-              <DropdownMenu
-                label="매치 정렬"
-                open={sortOpen}
-                onClose={() => setSortOpen(false)}
-                className="top-full left-0 mt-1.5"
-                items={(Object.keys(sortLabels) as MatchSort[]).map(
-                  (value) => ({
-                    label: sortLabels[value],
-                    selected: sort === value,
-                    onSelect: () => setSort(value),
-                  }),
-                )}
-              />
-            )}
+            <DropdownMenu
+              label="매치 정렬"
+              open={sortOpen}
+              onClose={() => setSortOpen(false)}
+              className="top-full left-0 mt-1.5"
+              items={(Object.keys(sortLabels) as MatchSort[]).map((value) => ({
+                label: sortLabels[value],
+                selected: sort === value,
+                onSelect: () => setSort(value),
+              }))}
+            />
           </div>
           {["일시", "지역", "조건", "랭킹매치"].map((label) => (
             <FilterChip
