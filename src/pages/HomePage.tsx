@@ -16,6 +16,7 @@ import {
   emptyFilters,
   filterLabel,
   type ConditionFilter,
+  type SavedTime,
 } from "@/features/home/filters";
 import type { HomeMatch } from "@/features/home/matches";
 import { useMatchList } from "@/hooks/useMatchList";
@@ -43,6 +44,7 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   // 저장 API를 연결하기 전까지는 화면에만 두어서, 새로고침하면 사라진다.
   const [recentConditions, setRecentConditions] =
     useState<ConditionFilter | null>(null);
+  const [savedTimes, setSavedTimes] = useState<SavedTime[]>([]);
   const [openSheet, setOpenSheet] = useState<"schedule" | "conditions" | null>(
     null,
   );
@@ -177,6 +179,8 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
           id={scheduleSheetId}
           open={openSheet === "schedule"}
           value={filters.schedule}
+          savedTimes={savedTimes}
+          onSaveTime={(time) => setSavedTimes((times) => [...times, time])}
           onApply={(schedule) => setFilters({ ...filters, schedule })}
           onDismiss={() => setOpenSheet(null)}
         />

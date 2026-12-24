@@ -5,12 +5,15 @@ import { LAST_HOUR, MAX_NTRP, MIN_NTRP } from "@/features/match/conditions";
 
 export const MAX_FILTER_DATES = 14;
 export const MAX_FILTER_AREAS = 3;
+export const MAX_SAVED_TIMES = 4;
 
 export type ScheduleFilter = {
   dates: string[]; // 서울 기준 YYYY-MM-DD, 오름차순
   startHour: number;
   endHour: number;
 };
+
+export type SavedTime = Pick<ScheduleFilter, "startHour" | "endHour">;
 
 export type ConditionFilter = {
   matchTypes: MatchType[];

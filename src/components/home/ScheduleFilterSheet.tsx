@@ -4,14 +4,16 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { Calendar } from "@/components/Calendar";
 import { LNB } from "@/components/LNB";
 import { NumberWheel } from "@/components/NumberWheel";
+import { SelectionChip } from "@/components/SelectionChip";
 import {
   HOUR_MS,
   getReservableDateRange,
 } from "@/features/court-reservation/form";
 import {
   MAX_FILTER_DATES,
-  emptySchedule,
+  MAX_SAVED_TIMES,
   toggleDate,
+  type SavedTime,
   type ScheduleFilter,
 } from "@/features/home/filters";
 import { LAST_HOUR } from "@/features/match/conditions";
@@ -25,6 +27,8 @@ type ScheduleFilterSheetProps = {
   id: string;
   open: boolean;
   value: ScheduleFilter;
+  savedTimes: readonly SavedTime[];
+  onSaveTime: (time: SavedTime) => void;
   onApply: (value: ScheduleFilter) => void;
   onDismiss: () => void;
 };
@@ -33,6 +37,8 @@ export function ScheduleFilterSheet({
   id,
   open,
   value,
+  savedTimes,
+  onSaveTime,
   onApply,
   onDismiss,
 }: ScheduleFilterSheetProps) {
@@ -48,6 +54,8 @@ export function ScheduleFilterSheet({
         open && (
           <ScheduleFilterContent
             value={value}
+            savedTimes={savedTimes}
+            onSaveTime={onSaveTime}
             onApply={(next) => dismiss(() => onApply(next))}
           />
         )
@@ -70,15 +78,20 @@ function withinRange(
 // 시트를 열 때마다 새로 만들어지므로, 임시 선택값은 항상 적용값에서 시작한다.
 function ScheduleFilterContent({
   value,
+  savedTimes,
+  onSaveTime,
   onApply,
-}: Pick<ScheduleFilterSheetProps, "value" | "onApply">) {
+}: Pick<
+  ScheduleFilterSheetProps,
+  "value" | "savedTimes" | "onSaveTime" | "onApply"
+>) {
   const tabId = useId();
   const [range, setRange] = useState(() => getReservableDateRange());
   const [tab, setTab] = useState<(typeof tabs)[number]["value"]>("date");
   // 적용한 뒤 자정이 지났다면 지난 날짜는 빼고 시작한다.
   const [draft, setDraft] = useState(() => withinRange(value, range));
-  // 휠은 처음 만들 때만 스크롤 위치를 잡아서, 초기화하면 key를 바꿔 새로 만든다.
-  const [resetCount, setResetCount] = useState(0);
+  // 휠은 처음 만들 때만 스크롤 위치를 잡아서, 저장한 시간을 고르면 key를 바꿔 새로 만든다.
+  const [wheelVersion, setWheelVersion] = useState(0);
 
   // 시트를 열어 둔 채 자정이 지날 수 있어서, 정시마다 그리고 화면에 돌아올 때 범위를 갱신한다.
   useEffect(() => {
@@ -99,6 +112,12 @@ function ScheduleFilterContent({
       document.removeEventListener("visibilitychange", sync);
     };
   }, []);
+
+  const isDraftTime = ({ startHour, endHour }: SavedTime) =>
+    startHour === draft.startHour && endHour === draft.endHour;
+  // 이미 저장한 시간이거나 저장 개수를 다 채웠으면 더 저장할 수 없다.
+  const canSaveTime =
+    savedTimes.length < MAX_SAVED_TIMES && !savedTimes.some(isDraftTime);
   const message =
     tab === "date" && draft.dates.length >= MAX_FILTER_DATES
       ? `날짜는 최대 ${MAX_FILTER_DATES}개까지 선택할 수 있어요.`
@@ -134,32 +153,54 @@ function ScheduleFilterContent({
           />
         ) : (
           // 매치 개설의 이용 시간처럼, 순서가 어긋나는 시간은 휠에서 고를 수 없게 한다.
-          <div
-            key={resetCount}
-            className="flex gap-(--spacing-gap-small) p-(--spacing-padding-large)"
-          >
-            <NumberWheel
-              label="시작 시간"
-              unit=":00"
-              first={0}
-              last={draft.endHour - 1}
-              value={draft.startHour}
-              onChange={(startHour) =>
-                setDraft((previous) => ({ ...previous, startHour }))
-              }
-            />
-            {/* 첫 값이 바뀌면 스크롤 위치가 어긋나므로, 시작 시간이 바뀔 때 새로 만든다. */}
-            <NumberWheel
-              key={draft.startHour}
-              label="종료 시간"
-              unit=":00"
-              first={draft.startHour + 1}
-              last={LAST_HOUR}
-              value={draft.endHour}
-              onChange={(endHour) =>
-                setDraft((previous) => ({ ...previous, endHour }))
-              }
-            />
+          <div>
+            {savedTimes.length > 0 && (
+              <div
+                role="group"
+                aria-label="저장한 시간"
+                className="flex gap-(--spacing-gap-micro) overflow-x-auto px-(--spacing-padding-large) py-[14px] [scrollbar-width:none]"
+              >
+                {savedTimes.map((time) => (
+                  <SelectionChip
+                    key={`${time.startHour}-${time.endHour}`}
+                    label={`${time.startHour}:00-${time.endHour}:00`}
+                    selected={isDraftTime(time)}
+                    className="shrink-0"
+                    onClick={() => {
+                      setDraft((previous) => ({ ...previous, ...time }));
+                      setWheelVersion((version) => version + 1);
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+            <div
+              key={wheelVersion}
+              className="flex gap-(--spacing-gap-small) p-(--spacing-padding-large)"
+            >
+              <NumberWheel
+                label="시작 시간"
+                unit=":00"
+                first={0}
+                last={draft.endHour - 1}
+                value={draft.startHour}
+                onChange={(startHour) =>
+                  setDraft((previous) => ({ ...previous, startHour }))
+                }
+              />
+              {/* 첫 값이 바뀌면 스크롤 위치가 어긋나므로, 시작 시간이 바뀔 때 새로 만든다. */}
+              <NumberWheel
+                key={draft.startHour}
+                label="종료 시간"
+                unit=":00"
+                first={draft.startHour + 1}
+                last={LAST_HOUR}
+                value={draft.endHour}
+                onChange={(endHour) =>
+                  setDraft((previous) => ({ ...previous, endHour }))
+                }
+              />
+            </div>
           </div>
         )}
       </div>
@@ -180,11 +221,13 @@ function ScheduleFilterContent({
             primaryAction={{ ...applyAction, children: "적용하기" }}
             secondaryAction={{
               variant: "tertiary",
-              children: "초기화",
-              onClick: () => {
-                setDraft(emptySchedule);
-                setResetCount((count) => count + 1);
-              },
+              children: "설정 저장",
+              disabled: !canSaveTime,
+              onClick: () =>
+                onSaveTime({
+                  startHour: draft.startHour,
+                  endHour: draft.endHour,
+                }),
             }}
           />
         )}
