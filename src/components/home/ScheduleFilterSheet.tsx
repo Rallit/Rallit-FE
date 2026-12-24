@@ -68,16 +68,11 @@ function ScheduleFilterContent({
   }));
   // 휠은 처음 만들 때만 스크롤 위치를 잡아서, 초기화하면 key를 바꿔 새로 만든다.
   const [resetCount, setResetCount] = useState(0);
-  const invalidTime = draft.startHour >= draft.endHour;
-  const message = invalidTime
-    ? "종료 시간은 시작 시간보다 늦어야 해요."
-    : tab === "date" && draft.dates.length >= MAX_FILTER_DATES
+  const message =
+    tab === "date" && draft.dates.length >= MAX_FILTER_DATES
       ? `날짜는 최대 ${MAX_FILTER_DATES}개까지 선택할 수 있어요.`
       : null;
-  const applyAction = {
-    disabled: invalidTime,
-    onClick: () => onApply(draft),
-  };
+  const applyAction = { onClick: () => onApply(draft) };
 
   return (
     <>
@@ -104,6 +99,7 @@ function ScheduleFilterContent({
             }
           />
         ) : (
+          // 매치 개설의 이용 시간처럼, 순서가 어긋나는 시간은 휠에서 고를 수 없게 한다.
           <div
             key={resetCount}
             className="flex gap-(--spacing-gap-small) p-(--spacing-padding-large)"
@@ -112,16 +108,18 @@ function ScheduleFilterContent({
               label="시작 시간"
               unit=":00"
               first={0}
-              last={LAST_HOUR - 1}
+              last={draft.endHour - 1}
               value={draft.startHour}
               onChange={(startHour) =>
                 setDraft((previous) => ({ ...previous, startHour }))
               }
             />
+            {/* 첫 값이 바뀌면 스크롤 위치가 어긋나므로, 시작 시간이 바뀔 때 새로 만든다. */}
             <NumberWheel
+              key={draft.startHour}
               label="종료 시간"
               unit=":00"
-              first={1}
+              first={draft.startHour + 1}
               last={LAST_HOUR}
               value={draft.endHour}
               onChange={(endHour) =>
@@ -135,7 +133,7 @@ function ScheduleFilterContent({
         {/* Figma처럼 본문과 버튼 간격을 16px로 유지하도록, 안내 문구는 그 여백 위에 겹쳐 둔다. */}
         <p
           role="status"
-          className={`typography-caption-r-regular absolute inset-x-0 -top-0.5 m-0 px-(--spacing-padding-large) ${invalidTime ? "text-(color:--fg-system-error)" : "text-(color:--fg-neutral-tertiary)"}`}
+          className="typography-caption-r-regular absolute inset-x-0 -top-0.5 m-0 px-(--spacing-padding-large) text-(color:--fg-neutral-tertiary)"
         >
           {message}
         </p>
