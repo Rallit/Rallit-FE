@@ -15,6 +15,7 @@ import {
   countSchedule,
   emptyFilters,
   filterLabel,
+  type ConditionFilter,
 } from "@/features/home/filters";
 import type { HomeMatch } from "@/features/home/matches";
 import { useMatchList } from "@/hooks/useMatchList";
@@ -39,6 +40,9 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const scheduleSheetId = useId();
   const conditionSheetId = useId();
   const [filters, setFilters] = useState(emptyFilters);
+  // 저장 API를 연결하기 전까지는 화면에만 두어서, 새로고침하면 사라진다.
+  const [recentConditions, setRecentConditions] =
+    useState<ConditionFilter | null>(null);
   const [openSheet, setOpenSheet] = useState<"schedule" | "conditions" | null>(
     null,
   );
@@ -180,7 +184,14 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
           id={conditionSheetId}
           open={openSheet === "conditions"}
           value={filters.conditions}
-          onApply={(conditions) => setFilters({ ...filters, conditions })}
+          recentValue={recentConditions}
+          onApply={(conditions) => {
+            setFilters({ ...filters, conditions });
+            // 아무것도 고르지 않고 적용하면 이전 설정을 남겨 둔다.
+            if (countConditions(conditions) > 0) {
+              setRecentConditions(conditions);
+            }
+          }}
           onDismiss={() => setOpenSheet(null)}
         />
       </div>

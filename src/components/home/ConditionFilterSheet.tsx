@@ -4,11 +4,7 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { Checkbox } from "@/components/Checkbox";
 import { RangeSlider } from "@/components/RangeSlider";
 import { SelectionChip } from "@/components/SelectionChip";
-import {
-  emptyConditions,
-  toggleMatchType,
-  type ConditionFilter,
-} from "@/features/home/filters";
+import { toggleMatchType, type ConditionFilter } from "@/features/home/filters";
 import {
   MAX_NTRP,
   MIN_NTRP,
@@ -21,6 +17,8 @@ type ConditionFilterSheetProps = {
   id: string;
   open: boolean;
   value: ConditionFilter;
+  /** 마지막으로 적용한 조건. 없으면 null이다. */
+  recentValue: ConditionFilter | null;
   onApply: (value: ConditionFilter) => void;
   onDismiss: () => void;
 };
@@ -29,6 +27,7 @@ export function ConditionFilterSheet({
   id,
   open,
   value,
+  recentValue,
   onApply,
   onDismiss,
 }: ConditionFilterSheetProps) {
@@ -44,6 +43,7 @@ export function ConditionFilterSheet({
         open && (
           <ConditionFilterContent
             value={value}
+            recentValue={recentValue}
             onApply={(next) => dismiss(() => onApply(next))}
           />
         )
@@ -60,8 +60,9 @@ const titleStyle =
 // 시트를 열 때마다 새로 만들어지므로, 임시 선택값은 항상 적용값에서 시작한다.
 function ConditionFilterContent({
   value,
+  recentValue,
   onApply,
-}: Pick<ConditionFilterSheetProps, "value" | "onApply">) {
+}: Pick<ConditionFilterSheetProps, "value" | "recentValue" | "onApply">) {
   const typeLabelId = useId();
   const [draft, setDraft] = useState(value);
 
@@ -125,8 +126,14 @@ function ConditionFilterContent({
           primaryAction={{ children: "적용", onClick: () => onApply(draft) }}
           secondaryAction={{
             variant: "tertiary",
-            children: "초기화",
-            onClick: () => setDraft(emptyConditions),
+            // 좁은 화면에서도 시안처럼 한 줄로 보이게 한다.
+            children: (
+              <span className="whitespace-nowrap">이전 설정 불러오기</span>
+            ),
+            disabled: recentValue === null,
+            onClick: () => {
+              if (recentValue) setDraft(recentValue);
+            },
           }}
         />
       </div>
