@@ -177,8 +177,12 @@ function ScheduleFilterContent({
                 first={0}
                 last={draft.endHour - 1}
                 value={draft.startHour}
+                // 두 휠이 동시에 움직여도 시작이 종료보다 앞서도록 값을 한 번 더 제한한다.
                 onChange={(startHour) =>
-                  setDraft((previous) => ({ ...previous, startHour }))
+                  setDraft((previous) => ({
+                    ...previous,
+                    startHour: Math.min(startHour, previous.endHour - 1),
+                  }))
                 }
               />
               {/* 첫 값이 바뀌면 스크롤 위치가 어긋나므로, 시작 시간이 바뀔 때 새로 만든다. */}
@@ -190,7 +194,10 @@ function ScheduleFilterContent({
                 last={LAST_HOUR}
                 value={draft.endHour}
                 onChange={(endHour) =>
-                  setDraft((previous) => ({ ...previous, endHour }))
+                  setDraft((previous) => ({
+                    ...previous,
+                    endHour: Math.max(endHour, previous.startHour + 1),
+                  }))
                 }
               />
             </div>
