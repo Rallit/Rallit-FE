@@ -53,7 +53,7 @@ export function ActivityAreaPicker({
 }: ActivityAreaPickerProps) {
   const dialogId = useId();
   const draftChips = useRef<HTMLDivElement>(null);
-  const resetButton = useRef<HTMLButtonElement>(null);
+  const fallbackFocus = useRef<HTMLButtonElement>(null);
   const removedChipIndex = useRef<number | null>(null);
   const request = useRef<AbortController | null>(null);
   const [list, setList] = useState<AreaList>({ status: "idle" });
@@ -68,7 +68,11 @@ export function ActivityAreaPicker({
     if (document.activeElement !== document.body) return;
 
     const buttons = draftChips.current?.querySelectorAll("button");
-    (buttons?.[index] ?? buttons?.[index - 1] ?? resetButton.current)?.focus();
+    (
+      buttons?.[index] ??
+      buttons?.[index - 1] ??
+      fallbackFocus.current
+    )?.focus();
   }, [draft]);
 
   async function loadAreas() {
@@ -157,8 +161,15 @@ export function ActivityAreaPicker({
         backdrop={backdrop}
         className="h-[639px] overflow-hidden"
       >
-        {(dismiss) =>
-          draft && (
+        {(dismiss) => {
+          if (!draft) return null;
+          const confirmAction = {
+            children: confirmLabel,
+            disabled:
+              !allowEmpty && (list.status !== "ready" || draft.length === 0),
+            onClick: () => dismiss(() => onChange(draft)),
+          };
+          return (
             <>
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain scrollbar-none">
                 {list.status === "ready" && (
@@ -218,29 +229,30 @@ export function ActivityAreaPicker({
                   )}
                 </div>
                 <div className="py-(--spacing-padding-small)">
-                  <BottomCTA
-                    layout="horizontal"
-                    primaryAction={{
-                      children: confirmLabel,
-                      disabled:
-                        !allowEmpty &&
-                        (list.status !== "ready" || draft.length === 0),
-                      onClick: () => dismiss(() => onChange(draft)),
-                    }}
-                    secondaryAction={{
-                      variant: "tertiary",
-                      children: "초기화",
-                      ref: resetButton,
-                      onClick: () => {
-                        setDraft([]);
-                      },
-                    }}
-                  />
+                  {chip ? (
+                    // 필터로 열면 시안대로 버튼 하나만 둔다. 지역은 칩의 X로 지운다.
+                    <BottomCTA
+                      primaryAction={{ ...confirmAction, ref: fallbackFocus }}
+                    />
+                  ) : (
+                    <BottomCTA
+                      layout="horizontal"
+                      primaryAction={confirmAction}
+                      secondaryAction={{
+                        variant: "tertiary",
+                        children: "초기화",
+                        ref: fallbackFocus,
+                        onClick: () => {
+                          setDraft([]);
+                        },
+                      }}
+                    />
+                  )}
                 </div>
               </div>
             </>
-          )
-        }
+          );
+        }}
       </BottomSheet>
     </div>
   );

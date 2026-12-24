@@ -66,7 +66,7 @@ function ScheduleFilterContent({
     // 적용한 뒤 자정이 지났다면 지난 날짜는 빼고 시작한다.
     dates: value.dates.filter((date) => date >= range.min && date <= range.max),
   }));
-  // 휠과 달력은 처음 만들 때만 위치를 잡아서, 초기화하면 key를 바꿔 새로 만든다.
+  // 휠은 처음 만들 때만 스크롤 위치를 잡아서, 초기화하면 key를 바꿔 새로 만든다.
   const [resetCount, setResetCount] = useState(0);
   const invalidTime = draft.startHour >= draft.endHour;
   const message = invalidTime
@@ -74,6 +74,10 @@ function ScheduleFilterContent({
     : tab === "date" && draft.dates.length >= MAX_FILTER_DATES
       ? `날짜는 최대 ${MAX_FILTER_DATES}개까지 선택할 수 있어요.`
       : null;
+  const applyAction = {
+    disabled: invalidTime,
+    onClick: () => onApply(draft),
+  };
 
   return (
     <>
@@ -92,7 +96,6 @@ function ScheduleFilterContent({
       >
         {tab === "date" ? (
           <Calendar
-            key={resetCount}
             value={draft.dates}
             min={range.min}
             max={range.max}
@@ -136,22 +139,23 @@ function ScheduleFilterContent({
         >
           {message}
         </p>
-        <BottomCTA
-          layout="horizontal"
-          primaryAction={{
-            children: "적용",
-            disabled: invalidTime,
-            onClick: () => onApply(draft),
-          }}
-          secondaryAction={{
-            variant: "tertiary",
-            children: "초기화",
-            onClick: () => {
-              setDraft(emptySchedule);
-              setResetCount((count) => count + 1);
-            },
-          }}
-        />
+        {/* 시안대로 날짜 탭은 버튼 하나, 시간 탭은 두 개를 둔다. */}
+        {tab === "date" ? (
+          <BottomCTA primaryAction={{ ...applyAction, children: "적용" }} />
+        ) : (
+          <BottomCTA
+            layout="horizontal"
+            primaryAction={{ ...applyAction, children: "적용하기" }}
+            secondaryAction={{
+              variant: "tertiary",
+              children: "초기화",
+              onClick: () => {
+                setDraft(emptySchedule);
+                setResetCount((count) => count + 1);
+              },
+            }}
+          />
+        )}
       </div>
     </>
   );
