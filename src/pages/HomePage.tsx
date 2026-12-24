@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import filterIcon from "../../assets/icons/filter.svg";
 import type { MatchListParams } from "@/apis/matches.types";
 import { ActionButton } from "@/components/ActionButton";
@@ -6,8 +6,18 @@ import { DropdownMenu } from "@/components/DropdownMenu";
 import { FilterChip } from "@/components/FilterChip";
 import { IconButton } from "@/components/IconButton";
 import { MatchCard } from "@/components/MatchCard";
+import { ScheduleFilterSheet } from "@/components/home/ScheduleFilterSheet";
+import {
+  countSchedule,
+  emptyFilters,
+  filterLabel,
+} from "@/features/home/filters";
 import type { HomeMatch } from "@/features/home/matches";
 import { useMatchList } from "@/hooks/useMatchList";
+
+// #124에서 목록 조회에 연결하기 전까지 운영 환경에서는 필터를 열 수 없다.
+const filtersEnabled = import.meta.env.DEV;
+const disabledChipStyle = "disabled:bg-(--bg-state-disabled)";
 
 type HomePageProps = {
   matches?: readonly HomeMatch[];
@@ -22,6 +32,10 @@ const sortLabels: Record<MatchSort, string> = {
 
 export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const [sort, setSort] = useState<MatchSort>("RECOMMENDED");
+  const scheduleSheetId = useId();
+  const [filters, setFilters] = useState(emptyFilters);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const scheduleCount = countSchedule(filters.schedule);
   const [sortOpen, setSortOpen] = useState(false);
   const { matches, status, hasNext, loadPage, refresh } = useMatchList(
     suppliedMatches,
@@ -102,15 +116,36 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
               }))}
             />
           </div>
-          {["일시", "지역", "조건", "랭킹매치"].map((label) => (
+          <FilterChip
+            label={filterLabel("일시", scheduleCount)}
+            selected={scheduleCount > 0}
+            disabled={!filtersEnabled}
+            className={disabledChipStyle}
+            aria-haspopup="dialog"
+            aria-controls={scheduleSheetId}
+            aria-expanded={scheduleOpen}
+            onClick={(event) => {
+              // 시트를 닫았을 때 포커스가 칩으로 돌아오도록 먼저 포커스를 준다.
+              event.currentTarget.focus();
+              setScheduleOpen(true);
+            }}
+          />
+          {["지역", "조건", "랭킹매치"].map((label) => (
             <FilterChip
               key={label}
               label={label}
               disabled
-              className="disabled:bg-(--bg-state-disabled)"
+              className={disabledChipStyle}
             />
           ))}
         </div>
+        <ScheduleFilterSheet
+          id={scheduleSheetId}
+          open={scheduleOpen}
+          value={filters.schedule}
+          onApply={(schedule) => setFilters({ ...filters, schedule })}
+          onDismiss={() => setScheduleOpen(false)}
+        />
       </div>
       {matches === undefined ? (
         <p
