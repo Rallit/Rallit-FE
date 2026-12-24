@@ -1,6 +1,8 @@
+import type { ActivityArea } from "@/apis/locations";
 import { LAST_HOUR } from "@/features/match/conditions";
 
 export const MAX_FILTER_DATES = 14;
+export const MAX_FILTER_AREAS = 3;
 
 export type ScheduleFilter = {
   dates: string[]; // 서울 기준 YYYY-MM-DD, 오름차순
@@ -10,6 +12,7 @@ export type ScheduleFilter = {
 
 export type HomeFilters = {
   schedule: ScheduleFilter;
+  areas: ActivityArea[];
 };
 
 // 0~24시 전체 범위는 시간 조건을 걸지 않은 것으로 본다.
@@ -21,6 +24,7 @@ export const emptySchedule: ScheduleFilter = {
 
 export const emptyFilters: HomeFilters = {
   schedule: emptySchedule,
+  areas: [],
 };
 
 export function isTimeFiltered({ startHour, endHour }: ScheduleFilter) {

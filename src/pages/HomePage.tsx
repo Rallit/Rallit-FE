@@ -2,12 +2,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import filterIcon from "../../assets/icons/filter.svg";
 import type { MatchListParams } from "@/apis/matches.types";
 import { ActionButton } from "@/components/ActionButton";
+import { ActivityAreaPicker } from "@/components/ActivityAreaPicker";
 import { DropdownMenu } from "@/components/DropdownMenu";
 import { FilterChip } from "@/components/FilterChip";
 import { IconButton } from "@/components/IconButton";
 import { MatchCard } from "@/components/MatchCard";
 import { ScheduleFilterSheet } from "@/components/home/ScheduleFilterSheet";
 import {
+  MAX_FILTER_AREAS,
   countSchedule,
   emptyFilters,
   filterLabel,
@@ -36,6 +38,7 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const [filters, setFilters] = useState(emptyFilters);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const scheduleCount = countSchedule(filters.schedule);
+  const areaCount = filters.areas.length;
   const [sortOpen, setSortOpen] = useState(false);
   const { matches, status, hasNext, loadPage, refresh } = useMatchList(
     suppliedMatches,
@@ -130,7 +133,22 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
               setScheduleOpen(true);
             }}
           />
-          {["지역", "조건", "랭킹매치"].map((label) => (
+          <ActivityAreaPicker
+            chip={{
+              label: filterLabel("지역", areaCount),
+              selected: areaCount > 0,
+              disabled: !filtersEnabled,
+              className: disabledChipStyle,
+            }}
+            title="주 활동지역"
+            maxAreas={MAX_FILTER_AREAS}
+            backdrop="overlay"
+            confirmLabel="적용하기"
+            allowEmpty
+            value={filters.areas}
+            onChange={(areas) => setFilters({ ...filters, areas })}
+          />
+          {["조건", "랭킹매치"].map((label) => (
             <FilterChip
               key={label}
               label={label}

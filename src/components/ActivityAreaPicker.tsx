@@ -11,17 +11,30 @@ import { getActivityAreas, type ActivityArea } from "@/apis/locations";
 import { BottomCTA } from "@/components/BottomCTA";
 import { CascadingMenu } from "@/components/CascadingMenu";
 import { BottomSheet } from "@/components/BottomSheet";
+import { FilterChip } from "@/components/FilterChip";
 import { Select } from "@/components/Select";
 import { SelectionChip } from "@/components/SelectionChip";
 
 type ActivityAreaPickerProps = {
-  label: string;
   title: string;
   maxAreas: number;
   backdrop?: ComponentProps<typeof BottomSheet>["backdrop"];
   value: ActivityArea[];
   onChange: (value: ActivityArea[]) => void;
-};
+  confirmLabel?: string;
+  /** true이면 지역을 모두 지운 상태로도 확인할 수 있다. */
+  allowEmpty?: boolean;
+} & (
+  | { label: string; chip?: never }
+  /** 전달하면 입력란 대신 필터 칩으로 시트를 연다. */
+  | {
+      label?: never;
+      chip: Pick<
+        ComponentProps<typeof FilterChip>,
+        "label" | "selected" | "disabled" | "className"
+      >;
+    }
+);
 
 type AreaList =
   | { status: "idle" | "loading" | "error" }
@@ -34,6 +47,9 @@ export function ActivityAreaPicker({
   backdrop,
   value,
   onChange,
+  confirmLabel = "등록",
+  allowEmpty = false,
+  chip,
 }: ActivityAreaPickerProps) {
   const dialogId = useId();
   const draftChips = useRef<HTMLDivElement>(null);
@@ -107,20 +123,32 @@ export function ActivityAreaPicker({
   }
 
   return (
-    <div className="grid gap-(--spacing-gap-medium)">
-      <p className="typography-label-r-medium m-0 text-(color:--fg-neutral-secondary)">
-        {label}
-      </p>
-      <Select
-        chips={value}
-        chipTrigger="dropdown"
-        onRemove={(id) => onChange(value.filter((area) => area.id !== id))}
-        aria-label={`${label} 선택`}
-        aria-haspopup="dialog"
-        aria-controls={dialogId}
-        aria-expanded={draft !== null}
-        onClick={open}
-      />
+    <div className={chip ? "contents" : "grid gap-(--spacing-gap-medium)"}>
+      {chip ? (
+        <FilterChip
+          {...chip}
+          aria-haspopup="dialog"
+          aria-controls={dialogId}
+          aria-expanded={draft !== null}
+          onClick={open}
+        />
+      ) : (
+        <>
+          <p className="typography-label-r-medium m-0 text-(color:--fg-neutral-secondary)">
+            {label}
+          </p>
+          <Select
+            chips={value}
+            chipTrigger="dropdown"
+            onRemove={(id) => onChange(value.filter((area) => area.id !== id))}
+            aria-label={`${label} 선택`}
+            aria-haspopup="dialog"
+            aria-controls={dialogId}
+            aria-expanded={draft !== null}
+            onClick={open}
+          />
+        </>
+      )}
       <BottomSheet
         id={dialogId}
         title={title}
@@ -193,8 +221,10 @@ export function ActivityAreaPicker({
                   <BottomCTA
                     layout="horizontal"
                     primaryAction={{
-                      children: "등록",
-                      disabled: list.status !== "ready" || draft.length === 0,
+                      children: confirmLabel,
+                      disabled:
+                        !allowEmpty &&
+                        (list.status !== "ready" || draft.length === 0),
                       onClick: () => dismiss(() => onChange(draft)),
                     }}
                     secondaryAction={{
