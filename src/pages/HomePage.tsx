@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import filterIcon from "../../assets/icons/filter.svg";
 import type { MatchListParams } from "@/apis/matches.types";
-import { ActionButton } from "@/components/ActionButton";
 import { DropdownMenu } from "@/components/DropdownMenu";
 import { FilterChip } from "@/components/FilterChip";
 import { IconButton } from "@/components/IconButton";
 import { MatchCard } from "@/components/MatchCard";
+import { MatchListSkeleton } from "@/components/home/MatchListSkeleton";
+import { MatchLoadError } from "@/components/home/MatchLoadError";
 import type { HomeMatch } from "@/features/home/matches";
 import { useMatchList } from "@/hooks/useMatchList";
 
@@ -29,7 +30,6 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   );
   const sentinel = useRef<HTMLDivElement>(null);
   const autoLoad = status === "success" && hasNext;
-  const outOfRange = status === "outOfRange";
 
   useEffect(() => {
     const target = sentinel.current;
@@ -113,69 +113,46 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
         </div>
       </div>
       {matches === undefined ? (
-        <p
-          role="status"
-          className="typography-body-regular m-0 py-6 text-center text-(color:--fg-neutral-tertiary)"
-        >
-          매치를 불러오는 중이에요.
-        </p>
+        <MatchListSkeleton label="매치를 불러오는 중이에요." />
       ) : matches === null ? (
-        <div className="flex flex-col items-center gap-(--spacing-gap-small) py-6">
-          <p
-            role="alert"
-            className="typography-body-regular m-0 text-center text-(color:--fg-neutral-tertiary)"
-          >
-            매치를 불러오지 못했어요.
-          </p>
-          <ActionButton variant="tertiary" size="S" onClick={loadPage}>
-            다시 시도
-          </ActionButton>
+        <div className="flex h-45 flex-col justify-center">
+          <MatchLoadError onRetry={loadPage} />
         </div>
       ) : matches.length === 0 && !hasNext ? (
         <p className="typography-body-regular m-0 py-6 text-center text-(color:--fg-neutral-tertiary)">
           조건에 맞는 매치가 없어요
         </p>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-(--spacing-gap-small) p-0">
-          {matches.map(({ id, ...card }) => (
-            <li key={id}>
-              <MatchCard
-                variant="home-list"
-                href={`/matches/${id}`}
-                {...card}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      {autoLoad && <div ref={sentinel} aria-hidden="true" className="h-px" />}
-      {hasNext && status === "loading" && (
-        <p
-          role="status"
-          className="typography-label-r-medium m-0 py-(--spacing-padding-small) text-center text-(color:--fg-neutral-tertiary)"
-        >
-          불러오는 중…
-        </p>
-      )}
-      {hasNext && (status === "error" || outOfRange) && (
-        <div className="flex flex-col items-center gap-(--spacing-gap-small)">
-          <p
-            role="alert"
-            className="typography-body-regular m-0 text-center text-(color:--fg-neutral-tertiary)"
-          >
-            {outOfRange
-              ? "목록을 더 불러올 수 없어요. 새로고침해 주세요."
-              : "매치를 더 불러오지 못했어요."}
-          </p>
-          <ActionButton
-            variant="tertiary"
-            size="S"
-            onClick={outOfRange ? refresh : loadPage}
-          >
-            {outOfRange ? "목록 새로고침" : "다시 시도"}
-          </ActionButton>
+        <div className="flex flex-col gap-(--spacing-gap-small)">
+          {matches.length > 0 && (
+            <ul className="m-0 flex list-none flex-col gap-(--spacing-gap-small) p-0">
+              {matches.map(({ id, ...card }) => (
+                <li key={id}>
+                  <MatchCard
+                    variant="home-list"
+                    href={`/matches/${id}`}
+                    {...card}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          {hasNext && status === "loading" && (
+            <MatchListSkeleton label="매치를 더 불러오는 중이에요." />
+          )}
+          {hasNext && status === "error" && (
+            <MatchLoadError onRetry={loadPage} />
+          )}
+          {hasNext && status === "outOfRange" && (
+            <MatchLoadError
+              message="목록을 더 불러올 수 없어요. 새로고침해 주세요."
+              actionLabel="목록 새로고침"
+              onRetry={refresh}
+            />
+          )}
         </div>
       )}
+      {autoLoad && <div ref={sentinel} aria-hidden="true" className="h-px" />}
     </section>
   );
 }
