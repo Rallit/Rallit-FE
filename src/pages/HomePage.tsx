@@ -1,14 +1,30 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import filterIcon from "../../assets/icons/filter.svg";
 import type { MatchListParams } from "@/apis/matches.types";
+import { ActivityAreaPicker } from "@/components/ActivityAreaPicker";
 import { DropdownMenu } from "@/components/DropdownMenu";
 import { FilterChip } from "@/components/FilterChip";
 import { IconButton } from "@/components/IconButton";
 import { MatchCard } from "@/components/MatchCard";
+import { ConditionFilterSheet } from "@/components/home/ConditionFilterSheet";
+import { ScheduleFilterSheet } from "@/components/home/ScheduleFilterSheet";
+import {
+  MAX_FILTER_AREAS,
+  countConditions,
+  countSchedule,
+  emptyFilters,
+  filterLabel,
+  type ConditionFilter,
+  type SavedTime,
+} from "@/features/home/filters";
 import { MatchListSkeleton } from "@/components/home/MatchListSkeleton";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import type { HomeMatch } from "@/features/home/matches";
 import { useMatchList } from "@/hooks/useMatchList";
+
+// #124에서 목록 조회에 연결하기 전까지 운영 환경에서는 필터를 열 수 없다.
+const filtersEnabled = import.meta.env.DEV;
+const disabledChipStyle = "disabled:bg-(--bg-state-disabled)";
 
 type HomePageProps = {
   matches?: readonly HomeMatch[];
@@ -23,6 +39,20 @@ const sortLabels: Record<MatchSort, string> = {
 
 export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const [sort, setSort] = useState<MatchSort>("RECOMMENDED");
+  const scheduleSheetId = useId();
+  const conditionSheetId = useId();
+  const [filters, setFilters] = useState(emptyFilters);
+  // 저장 API를 연결하기 전까지는 화면에만 두어서, 새로고침하면 사라진다.
+  const [recentConditions, setRecentConditions] =
+    useState<ConditionFilter | null>(null);
+  const [savedTimes, setSavedTimes] = useState<SavedTime[]>([]);
+  const [favoriteAreaIds, setFavoriteAreaIds] = useState<string[]>([]);
+  const [openSheet, setOpenSheet] = useState<"schedule" | "conditions" | null>(
+    null,
+  );
+  const scheduleCount = countSchedule(filters.schedule);
+  const areaCount = filters.areas.length;
+  const conditionCount = countConditions(filters.conditions);
   const [sortOpen, setSortOpen] = useState(false);
   const { matches, status, hasNext, loadPage, refresh } = useMatchList(
     suppliedMatches,
@@ -102,15 +132,85 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
               }))}
             />
           </div>
-          {["일시", "지역", "조건", "랭킹매치"].map((label) => (
-            <FilterChip
-              key={label}
-              label={label}
-              disabled
-              className="disabled:bg-(--bg-state-disabled)"
-            />
-          ))}
+          <FilterChip
+            label={filterLabel("일시", scheduleCount)}
+            selected={scheduleCount > 0}
+            disabled={!filtersEnabled}
+            className={disabledChipStyle}
+            aria-haspopup="dialog"
+            aria-controls={scheduleSheetId}
+            aria-expanded={openSheet === "schedule"}
+            onClick={(event) => {
+              // 시트를 닫았을 때 포커스가 칩으로 돌아오도록 먼저 포커스를 준다.
+              event.currentTarget.focus();
+              setOpenSheet("schedule");
+            }}
+          />
+          <ActivityAreaPicker
+            chip={{
+              label: filterLabel("지역", areaCount),
+              selected: areaCount > 0,
+              disabled: !filtersEnabled,
+              className: disabledChipStyle,
+            }}
+            title="주 활동지역"
+            maxAreas={MAX_FILTER_AREAS}
+            backdrop="overlay"
+            confirmLabel="적용하기"
+            allowEmpty
+            favorites={{
+              ids: favoriteAreaIds,
+              onToggle: (id) =>
+                setFavoriteAreaIds((ids) =>
+                  ids.includes(id)
+                    ? ids.filter((item) => item !== id)
+                    : [...ids, id],
+                ),
+            }}
+            value={filters.areas}
+            onChange={(areas) => setFilters({ ...filters, areas })}
+          />
+          <FilterChip
+            label={filterLabel("조건", conditionCount)}
+            selected={conditionCount > 0}
+            disabled={!filtersEnabled}
+            className={disabledChipStyle}
+            aria-haspopup="dialog"
+            aria-controls={conditionSheetId}
+            aria-expanded={openSheet === "conditions"}
+            onClick={(event) => {
+              event.currentTarget.focus();
+              setOpenSheet("conditions");
+            }}
+          />
+          <FilterChip label="랭킹매치" disabled className={disabledChipStyle} />
         </div>
+        <ScheduleFilterSheet
+          id={scheduleSheetId}
+          open={openSheet === "schedule"}
+          value={filters.schedule}
+          savedTimes={savedTimes}
+          onSaveTime={(time) => setSavedTimes((times) => [...times, time])}
+          onRemoveTime={(time) =>
+            setSavedTimes((times) => times.filter((item) => item !== time))
+          }
+          onApply={(schedule) => setFilters({ ...filters, schedule })}
+          onDismiss={() => setOpenSheet(null)}
+        />
+        <ConditionFilterSheet
+          id={conditionSheetId}
+          open={openSheet === "conditions"}
+          value={filters.conditions}
+          recentValue={recentConditions}
+          onApply={(conditions) => {
+            setFilters({ ...filters, conditions });
+            // 아무것도 고르지 않고 적용하면 이전 설정을 남겨 둔다.
+            if (countConditions(conditions) > 0) {
+              setRecentConditions(conditions);
+            }
+          }}
+          onDismiss={() => setOpenSheet(null)}
+        />
       </div>
       {matches === undefined ? (
         <MatchListSkeleton label="매치를 불러오는 중이에요." />

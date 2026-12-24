@@ -1,0 +1,85 @@
+import type { ActivityArea } from "@/apis/locations";
+import type { MatchType } from "@/apis/matches.types";
+import type { RangeSliderValue } from "@/components/RangeSlider";
+import { LAST_HOUR, MAX_NTRP, MIN_NTRP } from "@/features/match/conditions";
+
+export const MAX_FILTER_DATES = 14;
+export const MAX_FILTER_AREAS = 3;
+export const MAX_SAVED_TIMES = 4;
+
+export type ScheduleFilter = {
+  dates: string[]; // 서울 기준 YYYY-MM-DD, 오름차순
+  startHour: number;
+  endHour: number;
+};
+
+export type SavedTime = Pick<ScheduleFilter, "startHour" | "endHour">;
+
+export type ConditionFilter = {
+  matchTypes: MatchType[];
+  sameGenderOnly: boolean;
+  ntrp: RangeSliderValue;
+};
+
+export type HomeFilters = {
+  schedule: ScheduleFilter;
+  areas: ActivityArea[];
+  conditions: ConditionFilter;
+};
+
+// 전체 범위(0~24시, 1.0~4.0+)는 조건을 걸지 않은 것으로 본다.
+export const emptySchedule: ScheduleFilter = {
+  dates: [],
+  startHour: 0,
+  endHour: LAST_HOUR,
+};
+
+export const emptyConditions: ConditionFilter = {
+  matchTypes: [],
+  sameGenderOnly: false,
+  ntrp: [MIN_NTRP, MAX_NTRP],
+};
+
+export const emptyFilters: HomeFilters = {
+  schedule: emptySchedule,
+  areas: [],
+  conditions: emptyConditions,
+};
+
+export function isTimeFiltered({ startHour, endHour }: ScheduleFilter) {
+  return startHour > 0 || endHour < LAST_HOUR;
+}
+
+export function isNtrpFiltered({ ntrp: [min, max] }: ConditionFilter) {
+  return min > MIN_NTRP || max < MAX_NTRP;
+}
+
+export function toggleDate(dates: string[], date: string) {
+  if (dates.includes(date)) return dates.filter((item) => item !== date);
+  if (dates.length >= MAX_FILTER_DATES) return dates;
+  return [...dates, date].sort();
+}
+
+export function toggleMatchType(types: MatchType[], type: MatchType) {
+  return types.includes(type)
+    ? types.filter((item) => item !== type)
+    : [...types, type];
+}
+
+// 칩에 붙는 숫자는 고른 날짜 수이고, 시간 범위를 좁혔으면 1을 더한다.
+export function countSchedule(schedule: ScheduleFilter) {
+  return schedule.dates.length + Number(isTimeFiltered(schedule));
+}
+
+// 동성만과 좁힌 실력 범위는 각각 1개로 센다.
+export function countConditions(conditions: ConditionFilter) {
+  return (
+    conditions.matchTypes.length +
+    Number(conditions.sameGenderOnly) +
+    Number(isNtrpFiltered(conditions))
+  );
+}
+
+export function filterLabel(name: string, count: number) {
+  return count > 0 ? `${name} ${count}` : name;
+}

@@ -5,7 +5,8 @@ import { IconButton } from "./IconButton";
 const weekdays = ["월", "화", "수", "목", "금", "토", "일"];
 
 type CalendarProps = {
-  value: string | null;
+  /** 여러 날짜를 고를 때는 오름차순 배열을 전달한다. */
+  value: string | readonly string[] | null;
   onChange: (date: string) => void;
   min: string;
   max: string;
@@ -27,7 +28,8 @@ export function Calendar({
   max,
   className,
 }: CalendarProps) {
-  const initial = value ?? min;
+  const selectedDates = typeof value === "string" ? [value] : (value ?? []);
+  const initial = selectedDates[0] ?? min;
   const [view, setView] = useState({
     year: Number(initial.slice(0, 4)),
     month: Number(initial.slice(5, 7)) - 1,
@@ -109,7 +111,7 @@ export function Calendar({
             );
 
           const date = toDateString(view.year, view.month, day);
-          const selected = date === value;
+          const selected = selectedDates.includes(date);
           return (
             <button
               key={date}
