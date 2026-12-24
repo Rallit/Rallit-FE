@@ -181,6 +181,9 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
           value={filters.schedule}
           savedTimes={savedTimes}
           onSaveTime={(time) => setSavedTimes((times) => [...times, time])}
+          onRemoveTime={(time) =>
+            setSavedTimes((times) => times.filter((item) => item !== time))
+          }
           onApply={(schedule) => setFilters({ ...filters, schedule })}
           onDismiss={() => setOpenSheet(null)}
         />

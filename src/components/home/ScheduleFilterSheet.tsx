@@ -4,7 +4,7 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { Calendar } from "@/components/Calendar";
 import { LNB } from "@/components/LNB";
 import { NumberWheel } from "@/components/NumberWheel";
-import { SelectionChip } from "@/components/SelectionChip";
+import { SavedTimeChips } from "@/components/home/SavedTimeChips";
 import {
   HOUR_MS,
   getReservableDateRange,
@@ -29,6 +29,7 @@ type ScheduleFilterSheetProps = {
   value: ScheduleFilter;
   savedTimes: readonly SavedTime[];
   onSaveTime: (time: SavedTime) => void;
+  onRemoveTime: (time: SavedTime) => void;
   onApply: (value: ScheduleFilter) => void;
   onDismiss: () => void;
 };
@@ -39,6 +40,7 @@ export function ScheduleFilterSheet({
   value,
   savedTimes,
   onSaveTime,
+  onRemoveTime,
   onApply,
   onDismiss,
 }: ScheduleFilterSheetProps) {
@@ -56,6 +58,7 @@ export function ScheduleFilterSheet({
             value={value}
             savedTimes={savedTimes}
             onSaveTime={onSaveTime}
+            onRemoveTime={onRemoveTime}
             onApply={(next) => dismiss(() => onApply(next))}
           />
         )
@@ -80,10 +83,11 @@ function ScheduleFilterContent({
   value,
   savedTimes,
   onSaveTime,
+  onRemoveTime,
   onApply,
 }: Pick<
   ScheduleFilterSheetProps,
-  "value" | "savedTimes" | "onSaveTime" | "onApply"
+  "value" | "savedTimes" | "onSaveTime" | "onRemoveTime" | "onApply"
 >) {
   const tabId = useId();
   const [range, setRange] = useState(() => getReservableDateRange());
@@ -154,26 +158,15 @@ function ScheduleFilterContent({
         ) : (
           // 매치 개설의 이용 시간처럼, 순서가 어긋나는 시간은 휠에서 고를 수 없게 한다.
           <div>
-            {savedTimes.length > 0 && (
-              <div
-                role="group"
-                aria-label="저장한 시간"
-                className="flex gap-(--spacing-gap-micro) overflow-x-auto px-(--spacing-padding-large) py-[14px] [scrollbar-width:none]"
-              >
-                {savedTimes.map((time) => (
-                  <SelectionChip
-                    key={`${time.startHour}-${time.endHour}`}
-                    label={`${time.startHour}:00-${time.endHour}:00`}
-                    selected={isDraftTime(time)}
-                    className="shrink-0"
-                    onClick={() => {
-                      setDraft((previous) => ({ ...previous, ...time }));
-                      setWheelVersion((version) => version + 1);
-                    }}
-                  />
-                ))}
-              </div>
-            )}
+            <SavedTimeChips
+              times={savedTimes}
+              isSelected={isDraftTime}
+              onSelect={(time) => {
+                setDraft((previous) => ({ ...previous, ...time }));
+                setWheelVersion((version) => version + 1);
+              }}
+              onRemove={onRemoveTime}
+            />
             <div
               key={wheelVersion}
               className="flex gap-(--spacing-gap-small) p-(--spacing-padding-large)"
