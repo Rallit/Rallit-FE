@@ -7,9 +7,11 @@ import { DropdownMenu } from "@/components/DropdownMenu";
 import { FilterChip } from "@/components/FilterChip";
 import { IconButton } from "@/components/IconButton";
 import { MatchCard } from "@/components/MatchCard";
+import { ConditionFilterSheet } from "@/components/home/ConditionFilterSheet";
 import { ScheduleFilterSheet } from "@/components/home/ScheduleFilterSheet";
 import {
   MAX_FILTER_AREAS,
+  countConditions,
   countSchedule,
   emptyFilters,
   filterLabel,
@@ -35,10 +37,14 @@ const sortLabels: Record<MatchSort, string> = {
 export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const [sort, setSort] = useState<MatchSort>("RECOMMENDED");
   const scheduleSheetId = useId();
+  const conditionSheetId = useId();
   const [filters, setFilters] = useState(emptyFilters);
-  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [openSheet, setOpenSheet] = useState<"schedule" | "conditions" | null>(
+    null,
+  );
   const scheduleCount = countSchedule(filters.schedule);
   const areaCount = filters.areas.length;
+  const conditionCount = countConditions(filters.conditions);
   const [sortOpen, setSortOpen] = useState(false);
   const { matches, status, hasNext, loadPage, refresh } = useMatchList(
     suppliedMatches,
@@ -126,11 +132,11 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
             className={disabledChipStyle}
             aria-haspopup="dialog"
             aria-controls={scheduleSheetId}
-            aria-expanded={scheduleOpen}
+            aria-expanded={openSheet === "schedule"}
             onClick={(event) => {
               // 시트를 닫았을 때 포커스가 칩으로 돌아오도록 먼저 포커스를 준다.
               event.currentTarget.focus();
-              setScheduleOpen(true);
+              setOpenSheet("schedule");
             }}
           />
           <ActivityAreaPicker
@@ -148,21 +154,34 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
             value={filters.areas}
             onChange={(areas) => setFilters({ ...filters, areas })}
           />
-          {["조건", "랭킹매치"].map((label) => (
-            <FilterChip
-              key={label}
-              label={label}
-              disabled
-              className={disabledChipStyle}
-            />
-          ))}
+          <FilterChip
+            label={filterLabel("조건", conditionCount)}
+            selected={conditionCount > 0}
+            disabled={!filtersEnabled}
+            className={disabledChipStyle}
+            aria-haspopup="dialog"
+            aria-controls={conditionSheetId}
+            aria-expanded={openSheet === "conditions"}
+            onClick={(event) => {
+              event.currentTarget.focus();
+              setOpenSheet("conditions");
+            }}
+          />
+          <FilterChip label="랭킹매치" disabled className={disabledChipStyle} />
         </div>
         <ScheduleFilterSheet
           id={scheduleSheetId}
-          open={scheduleOpen}
+          open={openSheet === "schedule"}
           value={filters.schedule}
           onApply={(schedule) => setFilters({ ...filters, schedule })}
-          onDismiss={() => setScheduleOpen(false)}
+          onDismiss={() => setOpenSheet(null)}
+        />
+        <ConditionFilterSheet
+          id={conditionSheetId}
+          open={openSheet === "conditions"}
+          value={filters.conditions}
+          onApply={(conditions) => setFilters({ ...filters, conditions })}
+          onDismiss={() => setOpenSheet(null)}
         />
       </div>
       {matches === undefined ? (
