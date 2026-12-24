@@ -4,13 +4,13 @@ const formats: Pick<
   MatchListItem,
   "matchTypes" | "sameGenderOnly" | "hostGender"
 >[] = [
-  { matchTypes: ["DOUBLES"], sameGenderOnly: false, hostGender: "MALE" },
+  { matchTypes: ["DOUBLES"], sameGenderOnly: false, hostGender: null },
   { matchTypes: ["DOUBLES"], sameGenderOnly: true, hostGender: "MALE" },
   { matchTypes: ["DOUBLES"], sameGenderOnly: true, hostGender: "FEMALE" },
   {
     matchTypes: ["MIXED_DOUBLES"],
     sameGenderOnly: false,
-    hostGender: "FEMALE",
+    hostGender: null,
   },
   {
     matchTypes: ["SINGLES", "RALLY", "DOUBLES"],

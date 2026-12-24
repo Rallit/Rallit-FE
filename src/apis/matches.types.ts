@@ -94,7 +94,7 @@ export type MatchListItem = {
   currentParticipantCount: number;
   capacity: number;
   sameGenderOnly: boolean;
-  hostGender: OnboardingProfile["gender"];
+  hostGender: OnboardingProfile["gender"] | null;
 };
 
 export type MatchListPage = {
