@@ -45,6 +45,7 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const [recentConditions, setRecentConditions] =
     useState<ConditionFilter | null>(null);
   const [savedTimes, setSavedTimes] = useState<SavedTime[]>([]);
+  const [favoriteAreaIds, setFavoriteAreaIds] = useState<string[]>([]);
   const [openSheet, setOpenSheet] = useState<"schedule" | "conditions" | null>(
     null,
   );
@@ -157,6 +158,15 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
             backdrop="overlay"
             confirmLabel="적용하기"
             allowEmpty
+            favorites={{
+              ids: favoriteAreaIds,
+              onToggle: (id) =>
+                setFavoriteAreaIds((ids) =>
+                  ids.includes(id)
+                    ? ids.filter((item) => item !== id)
+                    : [...ids, id],
+                ),
+            }}
             value={filters.areas}
             onChange={(areas) => setFilters({ ...filters, areas })}
           />

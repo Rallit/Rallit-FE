@@ -12,6 +12,7 @@ import { BottomCTA } from "@/components/BottomCTA";
 import { CascadingMenu } from "@/components/CascadingMenu";
 import { BottomSheet } from "@/components/BottomSheet";
 import { FilterChip } from "@/components/FilterChip";
+import { LNB } from "@/components/LNB";
 import { Select } from "@/components/Select";
 import { SelectionChip } from "@/components/SelectionChip";
 
@@ -24,6 +25,11 @@ type ActivityAreaPickerProps = {
   confirmLabel?: string;
   /** true이면 지역을 모두 지운 상태로도 확인할 수 있다. */
   allowEmpty?: boolean;
+  /** 전달하면 즐겨찾기 탭과 전체 탭으로 나눠 보여 준다. */
+  favorites?: {
+    ids: readonly string[];
+    onToggle: (id: string) => void;
+  };
 } & (
   | { label: string; chip?: never }
   /** 전달하면 입력란 대신 필터 칩으로 시트를 연다. */
@@ -35,6 +41,11 @@ type ActivityAreaPickerProps = {
       >;
     }
 );
+
+const tabs = [
+  { value: "favorites", label: "즐겨찾기" },
+  { value: "all", label: "전체" },
+] as const;
 
 type AreaList =
   | { status: "idle" | "loading" | "error" }
@@ -49,15 +60,19 @@ export function ActivityAreaPicker({
   onChange,
   confirmLabel = "등록",
   allowEmpty = false,
+  favorites,
   chip,
 }: ActivityAreaPickerProps) {
   const dialogId = useId();
   const draftChips = useRef<HTMLDivElement>(null);
   const fallbackFocus = useRef<HTMLButtonElement>(null);
   const removedChipIndex = useRef<number | null>(null);
+  const areaPanel = useRef<HTMLDivElement>(null);
+  const removedFavoriteIndex = useRef<number | null>(null);
   const request = useRef<AbortController | null>(null);
   const [list, setList] = useState<AreaList>({ status: "idle" });
   const [draft, setDraft] = useState<ActivityArea[] | null>(null);
+  const [tab, setTab] = useState<(typeof tabs)[number]["value"]>("favorites");
 
   useEffect(() => () => request.current?.abort(), []);
 
@@ -74,6 +89,21 @@ export function ActivityAreaPicker({
       fallbackFocus.current
     )?.focus();
   }, [draft]);
+
+  const favoriteIds = favorites?.ids;
+  // 즐겨찾기 탭에서 해제한 행은 사라지므로, 남은 별 버튼이나 탭으로 포커스를 옮긴다.
+  useLayoutEffect(() => {
+    const index = removedFavoriteIndex.current;
+    if (index === null) return;
+    removedFavoriteIndex.current = null;
+
+    const stars =
+      areaPanel.current?.querySelectorAll<HTMLElement>("[data-favorite]");
+    const target = stars?.length
+      ? stars[Math.min(index, stars.length - 1)]
+      : document.getElementById(`${dialogId}-tab-favorites`);
+    target?.focus();
+  }, [favoriteIds, dialogId]);
 
   async function loadAreas() {
     if (request.current) return;
@@ -101,6 +131,7 @@ export function ActivityAreaPicker({
   function open(event: MouseEvent<HTMLButtonElement>) {
     event.currentTarget.focus();
     setDraft(value);
+    setTab("favorites");
     if (list.status === "idle" || list.status === "error") void loadAreas();
   }
 
@@ -163,6 +194,17 @@ export function ActivityAreaPicker({
       >
         {(dismiss) => {
           if (!draft) return null;
+          const showFavorites = favorites !== undefined && tab === "favorites";
+          const areas =
+            list.status !== "ready"
+              ? []
+              : showFavorites
+                ? list.areas.filter((area) => favorites.ids.includes(area.id))
+                : list.areas;
+          const noFavorites =
+            showFavorites && list.status === "ready" && areas.length === 0;
+          // 시안대로 즐겨찾기가 비어 있고 고른 지역도 없으면 개수 영역을 숨긴다.
+          const hideSelection = noFavorites && draft.length === 0;
           const confirmAction = {
             children: confirmLabel,
             disabled:
@@ -171,12 +213,51 @@ export function ActivityAreaPicker({
           };
           return (
             <>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain scrollbar-none">
-                {list.status === "ready" && (
+              {favorites && (
+                <LNB
+                  label="지역 목록"
+                  idPrefix={dialogId}
+                  items={tabs}
+                  value={tab}
+                  onChange={setTab}
+                />
+              )}
+              <div
+                // 탭을 바꾸면 목록을 맨 위부터 보여 준다.
+                key={tab}
+                ref={areaPanel}
+                {...(favorites && {
+                  id: `${dialogId}-panel`,
+                  role: "tabpanel",
+                  "aria-labelledby": `${dialogId}-tab-${tab}`,
+                })}
+                className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain scrollbar-none"
+              >
+                {noFavorites && (
+                  <p className="typography-body-regular m-0 grid h-full place-content-center px-(--spacing-padding-large) text-center text-(color:--fg-neutral-tertiary)">
+                    등록된 지역이 없어요.
+                    <br />
+                    주로 찾는 지역을 추가해보세요.
+                  </p>
+                )}
+                {list.status === "ready" && !noFavorites && (
                   <CascadingMenu
-                    options={list.areas}
+                    options={areas}
                     selectedIds={draft.map((area) => area.id)}
                     onToggle={toggleArea}
+                    favorites={
+                      favorites && {
+                        ids: favorites.ids,
+                        onToggle: (id) => {
+                          if (showFavorites) {
+                            removedFavoriteIndex.current = areas.findIndex(
+                              (area) => area.id === id,
+                            );
+                          }
+                          favorites.onToggle(id);
+                        },
+                      }
+                    }
                   />
                 )}
                 {list.status === "loading" && (
@@ -198,8 +279,16 @@ export function ActivityAreaPicker({
                   </div>
                 )}
               </div>
-              <div className="shrink-0 border-x-0 border-t border-b-0 border-solid border-(--border-neutral-weak)">
-                <div className="grid gap-(--spacing-gap-micro) px-(--spacing-padding-large) py-(--spacing-padding-small)">
+              <div
+                className={`shrink-0 ${hideSelection ? "" : "border-x-0 border-t border-b-0 border-solid border-(--border-neutral-weak)"}`}
+              >
+                <div
+                  className={
+                    hideSelection
+                      ? "hidden"
+                      : "grid gap-(--spacing-gap-micro) px-(--spacing-padding-large) py-(--spacing-padding-small)"
+                  }
+                >
                   <p
                     role="status"
                     className="typography-caption-r-medium m-0 text-(color:--fg-neutral-tertiary)"
