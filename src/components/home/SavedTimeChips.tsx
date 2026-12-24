@@ -46,7 +46,7 @@ export function SavedTimeChips({
           <div
             role="group"
             aria-label="저장한 시간"
-            className={`flex min-w-0 flex-1 gap-(--spacing-gap-micro) overflow-x-auto py-[14px] pl-(--spacing-padding-large) [scrollbar-width:none] ${editing ? "pr-(--spacing-padding-large)" : ""}`}
+            className="flex min-w-0 flex-1 gap-(--spacing-gap-micro) overflow-x-auto py-[14px] pl-(--spacing-padding-large) [scrollbar-width:none]"
           >
             {times.map((time, index) => {
               const label = `${time.startHour}:00-${time.endHour}:00`;
@@ -72,16 +72,15 @@ export function SavedTimeChips({
               );
             })}
           </div>
-          {!editing && (
-            <TextButton
-              label="편집"
-              className="mr-(--spacing-padding-large) shrink-0"
-              onClick={() => {
-                focusIndex.current = 0;
-                setEditing(true);
-              }}
-            />
-          )}
+          <TextButton
+            label={editing ? "완료" : "편집"}
+            className="mr-(--spacing-padding-large) shrink-0"
+            onClick={() => {
+              // 편집을 시작하면 첫 번째 칩으로 포커스를 옮긴다.
+              if (!editing) focusIndex.current = 0;
+              setEditing(!editing);
+            }}
+          />
         </div>
       )}
     </div>
