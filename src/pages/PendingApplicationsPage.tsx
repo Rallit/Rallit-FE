@@ -1,6 +1,5 @@
 import { useNavigate } from "react-router";
 import { ActionButton } from "@/components/ActionButton";
-import { Badge } from "@/components/Badge";
 import { Header } from "@/components/Header";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { ScheduleMatchCard } from "@/components/match-schedule/ScheduleMatchCard";
@@ -8,7 +7,6 @@ import { formatMatchStart } from "@/features/match-detail/format";
 import {
   ENDED_NOTICE,
   ENDED_STATUS_LABELS,
-  PENDING_REMAINING_LABEL,
   selectPendingApplications,
   type PendingApplication,
 } from "@/features/match-schedule/schedule";
@@ -38,15 +36,7 @@ function PendingApplicationCard({
 }: {
   application: PendingApplication;
 }) {
-  return (
-    <ScheduleMatchCard
-      startsAt={application.startsAt}
-      courtName={application.courtName}
-      matchTypes={application.matchTypes}
-      price={application.participationFee}
-      badges={<Badge fitContent>{PENDING_REMAINING_LABEL}</Badge>}
-    />
-  );
+  return <ScheduleMatchCard match={application} />;
 }
 
 export default function PendingApplicationsPage() {

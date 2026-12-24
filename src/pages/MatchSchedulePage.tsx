@@ -46,28 +46,7 @@ const getDay = (match: ScheduleMatch) => Number(match.startsAt.slice(8, 10));
 
 function ScheduleMatchItem({ match }: { match: ScheduleMatch }) {
   const confirmed = match.matchStatus === "CONFIRMED";
-  const card = (
-    <ScheduleMatchCard
-      startsAt={match.startsAt}
-      courtName={match.courtName}
-      matchTypes={match.matchTypes}
-      price={confirmed ? match.participationFee : undefined}
-      badges={
-        <>
-          {!confirmed && (
-            <Badge fitContent>
-              모집중 {match.currentParticipantCount}/{match.capacity}
-            </Badge>
-          )}
-          {match.daysUntil !== undefined && (
-            <Badge variant={confirmed ? "blue" : "blue-inverse"} fitContent>
-              D-{match.daysUntil}
-            </Badge>
-          )}
-        </>
-      }
-    />
-  );
+  const card = <ScheduleMatchCard match={match} />;
 
   if (!match.isHost) return card;
 

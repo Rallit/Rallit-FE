@@ -5,6 +5,7 @@ import type {
 } from "@/features/match-schedule/schedule";
 
 // 기준일: 2026-11-23(월). 시안의 11월 샘플과 같은 주간이고, 날짜·요일·D-n은 서로 맞춰 둡니다.
+// NTRP·지역·D-n은 API에 없는 임시 값이며, NTRP는 시안과 같이 모두 「2.0 이상」으로 둡니다.
 const COURT = "망원유수지 테니스장";
 
 export const mockScheduleMatches: ScheduleMatch[] = [
@@ -18,6 +19,8 @@ export const mockScheduleMatches: ScheduleMatch[] = [
     participationFee: 20000,
     currentParticipantCount: 2,
     capacity: 4,
+    minNtrp: 2.0,
+    maxNtrp: null,
     daysUntil: 1,
   },
   {
@@ -30,6 +33,9 @@ export const mockScheduleMatches: ScheduleMatch[] = [
     participationFee: 20000,
     currentParticipantCount: 2,
     capacity: 4,
+    minNtrp: 2.0,
+    maxNtrp: null,
+    areaName: "서초구",
   },
   {
     matchId: 3,
@@ -41,6 +47,8 @@ export const mockScheduleMatches: ScheduleMatch[] = [
     participationFee: 20000,
     currentParticipantCount: 4,
     capacity: 4,
+    minNtrp: 2.0,
+    maxNtrp: null,
     daysUntil: 2,
   },
   {
@@ -53,6 +61,8 @@ export const mockScheduleMatches: ScheduleMatch[] = [
     participationFee: 20000,
     currentParticipantCount: 4,
     capacity: 4,
+    minNtrp: 2.0,
+    maxNtrp: null,
     daysUntil: 4,
   },
 ];
@@ -61,26 +71,44 @@ export const mockPendingApplications: PendingApplication[] = [
   {
     applicationId: 101,
     applicationStatus: "PAYMENT_PENDING",
+    matchStatus: "RECRUITING",
     startsAt: "2026-11-26T19:00:00+09:00",
     courtName: "망원한강공원 테니스장",
     matchTypes: ["MIXED_DOUBLES"],
     participationFee: 20000,
+    currentParticipantCount: 2,
+    capacity: 4,
+    minNtrp: 2.0,
+    maxNtrp: null,
+    areaName: "서초구",
   },
   {
     applicationId: 102,
     applicationStatus: "PENDING",
+    matchStatus: "RECRUITING",
     startsAt: "2026-11-27T14:00:00+09:00",
     courtName: COURT,
     matchTypes: ["MIXED_DOUBLES"],
     participationFee: 20000,
+    currentParticipantCount: 2,
+    capacity: 4,
+    minNtrp: 2.0,
+    maxNtrp: null,
+    areaName: "서초구",
   },
   {
     applicationId: 103,
     applicationStatus: "PENDING",
+    matchStatus: "RECRUITING",
     startsAt: "2026-11-28T10:00:00+09:00",
     courtName: COURT,
     matchTypes: ["MIXED_DOUBLES"],
     participationFee: 20000,
+    currentParticipantCount: 2,
+    capacity: 4,
+    minNtrp: 2.0,
+    maxNtrp: null,
+    areaName: "서초구",
   },
 ];
 

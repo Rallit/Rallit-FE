@@ -12,18 +12,24 @@ export type ScheduleMatchStatus = Extract<
   "RECRUITING" | "CONFIRMED"
 >;
 
-export type ScheduleMatch = {
-  matchId: number;
-  isHost: boolean;
-  matchStatus: ScheduleMatchStatus;
+export type ScheduleCardInfo = {
   startsAt: string;
   courtName: string;
   matchTypes: MatchType[];
   participationFee: number;
+  matchStatus: ScheduleMatchStatus;
   currentParticipantCount: number;
   capacity: number;
-  // 임시: API에 D-n이 없어 목에서만 값을 넣습니다.
+  // 임시: 신청·매치 목록 API에 NTRP·지역·D-n이 없어 목에서만 값을 넣습니다.
+  minNtrp: number | null;
+  maxNtrp: number | null;
+  areaName?: string;
   daysUntil?: number;
+};
+
+export type ScheduleMatch = ScheduleCardInfo & {
+  matchId: number;
+  isHost: boolean;
 };
 
 export type PendingApplicationStatus = Extract<
@@ -36,13 +42,9 @@ export type EndedApplicationStatus = Extract<
   "REJECTED" | "EXPIRED" | "CANCELED"
 >;
 
-export type PendingApplication = {
+export type PendingApplication = ScheduleCardInfo & {
   applicationId: number;
   applicationStatus: PendingApplicationStatus;
-  startsAt: string;
-  courtName: string;
-  matchTypes: MatchType[];
-  participationFee: number;
 };
 
 export type EndedApplication = {
@@ -75,9 +77,8 @@ export const ENDED_STATUS_LABELS: Record<EndedApplicationStatus, string> = {
 };
 
 // 임시: BE는 수락 즉시 확정이라 결제 대기는 실제로 생기지 않습니다.
-// 결제(PG) 방향이 정해지면 이 값과 문구를 함께 바꿉니다.
+// 결제(PG) 방향이 정해지면 이 값을 함께 바꿉니다.
 export const SHOW_PAYMENT_PENDING = true;
-export const PENDING_REMAINING_LABEL = "22:36 남음";
 export const ENDED_NOTICE = "끝난 신청은 7일 뒤 목록에서 사라져요";
 export const SUMMARY_MAX_ROWS = 2;
 
