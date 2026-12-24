@@ -1,10 +1,13 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { BottomCTA } from "@/components/BottomCTA";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Calendar } from "@/components/Calendar";
 import { LNB } from "@/components/LNB";
 import { NumberWheel } from "@/components/NumberWheel";
-import { getReservableDateRange } from "@/features/court-reservation/form";
+import {
+  HOUR_MS,
+  getReservableDateRange,
+} from "@/features/court-reservation/form";
 import {
   MAX_FILTER_DATES,
   emptySchedule,
@@ -53,26 +56,57 @@ export function ScheduleFilterSheet({
   );
 }
 
+// 선택할 수 있는 범위를 벗어난 날짜를 뺀다. 뺄 날짜가 없으면 그대로 돌려준다.
+function withinRange(
+  schedule: ScheduleFilter,
+  { min, max }: ReturnType<typeof getReservableDateRange>,
+) {
+  const dates = schedule.dates.filter((date) => date >= min && date <= max);
+  return dates.length === schedule.dates.length
+    ? schedule
+    : { ...schedule, dates };
+}
+
 // 시트를 열 때마다 새로 만들어지므로, 임시 선택값은 항상 적용값에서 시작한다.
 function ScheduleFilterContent({
   value,
   onApply,
 }: Pick<ScheduleFilterSheetProps, "value" | "onApply">) {
   const tabId = useId();
-  const [range] = useState(() => getReservableDateRange());
+  const [range, setRange] = useState(() => getReservableDateRange());
   const [tab, setTab] = useState<(typeof tabs)[number]["value"]>("date");
-  const [draft, setDraft] = useState<ScheduleFilter>(() => ({
-    ...value,
-    // 적용한 뒤 자정이 지났다면 지난 날짜는 빼고 시작한다.
-    dates: value.dates.filter((date) => date >= range.min && date <= range.max),
-  }));
+  // 적용한 뒤 자정이 지났다면 지난 날짜는 빼고 시작한다.
+  const [draft, setDraft] = useState(() => withinRange(value, range));
   // 휠은 처음 만들 때만 스크롤 위치를 잡아서, 초기화하면 key를 바꿔 새로 만든다.
   const [resetCount, setResetCount] = useState(0);
+
+  // 시트를 열어 둔 채 자정이 지날 수 있어서, 정시마다 그리고 화면에 돌아올 때 범위를 갱신한다.
+  useEffect(() => {
+    let timer: number;
+    function sync() {
+      window.clearTimeout(timer);
+      const next = getReservableDateRange();
+      setRange((previous) => (previous.min === next.min ? previous : next));
+      setDraft((previous) => withinRange(previous, next));
+      timer = window.setTimeout(sync, HOUR_MS - (Date.now() % HOUR_MS));
+    }
+    sync();
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
   const message =
     tab === "date" && draft.dates.length >= MAX_FILTER_DATES
       ? `날짜는 최대 ${MAX_FILTER_DATES}개까지 선택할 수 있어요.`
       : null;
-  const applyAction = { onClick: () => onApply(draft) };
+  const applyAction = {
+    // 갱신되기 전에 누를 수도 있어서, 적용할 때 한 번 더 확인한다.
+    onClick: () => onApply(withinRange(draft, getReservableDateRange())),
+  };
 
   return (
     <>
