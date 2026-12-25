@@ -16,7 +16,6 @@ import {
   filterLabel,
   toMatchListParams,
   withinRange,
-  type SavedTime,
 } from "@/features/home/filters";
 import { MatchListSkeleton } from "@/components/home/MatchListSkeleton";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
@@ -24,6 +23,7 @@ import type { HomeMatch } from "@/features/home/matches";
 import { useMatchList } from "@/hooks/useMatchList";
 import { useRecentConditions } from "@/hooks/useRecentConditions";
 import { useReservableDateRange } from "@/hooks/useReservableDateRange";
+import { useSavedTimes } from "@/hooks/useSavedTimes";
 
 // #124의 저장 API 연동까지 마치기 전에는 운영 환경에서 필터를 열 수 없다.
 const filtersEnabled = import.meta.env.DEV;
@@ -46,8 +46,10 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const conditionSheetId = useId();
   const [filters, setFilters] = useState(emptyFilters);
   const recentConditions = useRecentConditions();
+  const savedTimes = useSavedTimes();
+  // 시간 탭을 본 뒤에 닫았을 때만 저장, 삭제 실패 안내를 지운다.
+  const sawTimeTab = useRef(false);
   // 저장 API를 연결하기 전까지는 화면에만 두어서, 새로고침하면 사라진다.
-  const [savedTimes, setSavedTimes] = useState<SavedTime[]>([]);
   const [favoriteAreaIds, setFavoriteAreaIds] = useState<string[]>([]);
   const [openSheet, setOpenSheet] = useState<"schedule" | "conditions" | null>(
     null,
@@ -149,6 +151,7 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
               // 시트를 닫았을 때 포커스가 칩으로 돌아오도록 먼저 포커스를 준다.
               event.currentTarget.focus();
               setOpenSheet("schedule");
+              void savedTimes.load();
             }}
           />
           <ActivityAreaPicker
@@ -195,13 +198,20 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
           id={scheduleSheetId}
           open={openSheet === "schedule"}
           value={schedule}
-          savedTimes={savedTimes}
-          onSaveTime={(time) => setSavedTimes((times) => [...times, time])}
-          onRemoveTime={(time) =>
-            setSavedTimes((times) => times.filter((item) => item !== time))
-          }
+          savedTimes={savedTimes.times}
+          savedTimesBusy={savedTimes.busy}
+          savedTimesMessage={savedTimes.message}
+          onSaveTime={(time) => void savedTimes.save(time)}
+          onRemoveTime={(time) => void savedTimes.remove(time)}
+          onOpenTimeTab={() => {
+            sawTimeTab.current = true;
+          }}
           onApply={(next) => setFilters({ ...filters, schedule: next })}
-          onDismiss={() => setOpenSheet(null)}
+          onDismiss={() => {
+            if (sawTimeTab.current) savedTimes.clearChangeError();
+            sawTimeTab.current = false;
+            setOpenSheet(null);
+          }}
         />
         <ConditionFilterSheet
           id={conditionSheetId}

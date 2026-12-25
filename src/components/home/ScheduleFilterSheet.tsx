@@ -13,6 +13,7 @@ import {
   withinRange,
   type SavedTime,
   type ScheduleFilter,
+  type TimeRange,
 } from "@/features/home/filters";
 import { LAST_HOUR } from "@/features/match/conditions";
 import { useReservableDateRange } from "@/hooks/useReservableDateRange";
@@ -27,8 +28,13 @@ type ScheduleFilterSheetProps = {
   open: boolean;
   value: ScheduleFilter;
   savedTimes: readonly SavedTime[];
-  onSaveTime: (time: SavedTime) => void;
+  /** 저장한 시간을 조회하거나 저장하는 중인지 여부 */
+  savedTimesBusy: boolean;
+  /** 저장한 시간의 조회, 저장, 삭제에 실패했을 때의 안내 문구 */
+  savedTimesMessage: string | null;
+  onSaveTime: (time: TimeRange) => void;
   onRemoveTime: (time: SavedTime) => void;
+  onOpenTimeTab: () => void;
   onApply: (value: ScheduleFilter) => void;
   onDismiss: () => void;
 };
@@ -38,8 +44,11 @@ export function ScheduleFilterSheet({
   open,
   value,
   savedTimes,
+  savedTimesBusy,
+  savedTimesMessage,
   onSaveTime,
   onRemoveTime,
+  onOpenTimeTab,
   onApply,
   onDismiss,
 }: ScheduleFilterSheetProps) {
@@ -56,8 +65,11 @@ export function ScheduleFilterSheet({
           <ScheduleFilterContent
             value={value}
             savedTimes={savedTimes}
+            savedTimesBusy={savedTimesBusy}
+            savedTimesMessage={savedTimesMessage}
             onSaveTime={onSaveTime}
             onRemoveTime={onRemoveTime}
+            onOpenTimeTab={onOpenTimeTab}
             onApply={(next) => dismiss(() => onApply(next))}
           />
         )
@@ -70,12 +82,22 @@ export function ScheduleFilterSheet({
 function ScheduleFilterContent({
   value,
   savedTimes,
+  savedTimesBusy,
+  savedTimesMessage,
   onSaveTime,
   onRemoveTime,
+  onOpenTimeTab,
   onApply,
 }: Pick<
   ScheduleFilterSheetProps,
-  "value" | "savedTimes" | "onSaveTime" | "onRemoveTime" | "onApply"
+  | "value"
+  | "savedTimes"
+  | "savedTimesBusy"
+  | "savedTimesMessage"
+  | "onSaveTime"
+  | "onRemoveTime"
+  | "onOpenTimeTab"
+  | "onApply"
 >) {
   const tabId = useId();
   const range = useReservableDateRange();
@@ -86,15 +108,18 @@ function ScheduleFilterContent({
   // 휠은 처음 만들 때만 스크롤 위치를 잡아서, 저장한 시간을 고르면 key를 바꿔 새로 만든다.
   const [wheelVersion, setWheelVersion] = useState(0);
 
-  const isDraftTime = ({ startHour, endHour }: SavedTime) =>
+  const isDraftTime = ({ startHour, endHour }: TimeRange) =>
     startHour === draft.startHour && endHour === draft.endHour;
-  // 이미 저장한 시간이거나 저장 개수를 다 채웠으면 더 저장할 수 없다.
+  // 조회나 저장 중이거나, 이미 저장한 시간이거나, 저장 개수를 다 채웠으면 저장할 수 없다.
   const canSaveTime =
-    savedTimes.length < MAX_SAVED_TIMES && !savedTimes.some(isDraftTime);
-  const message =
-    tab === "date" && draft.dates.length >= MAX_FILTER_DATES
+    !savedTimesBusy &&
+    savedTimes.length < MAX_SAVED_TIMES &&
+    !savedTimes.some(isDraftTime);
+  const dateMessage =
+    draft.dates.length >= MAX_FILTER_DATES
       ? `날짜는 최대 ${MAX_FILTER_DATES}개까지 선택할 수 있어요.`
       : null;
+  const message = tab === "date" ? dateMessage : savedTimesMessage;
   const applyAction = {
     // 갱신되기 전에 누를 수도 있어서, 적용할 때 한 번 더 확인한다.
     onClick: () => onApply(withinRange(draft, getReservableDateRange())),
@@ -107,7 +132,10 @@ function ScheduleFilterContent({
         idPrefix={tabId}
         items={tabs}
         value={tab}
-        onChange={setTab}
+        onChange={(next) => {
+          if (next === "time") onOpenTimeTab();
+          setTab(next);
+        }}
       />
       <div
         id={`${tabId}-panel`}
@@ -131,7 +159,8 @@ function ScheduleFilterContent({
               times={savedTimes}
               isSelected={isDraftTime}
               onSelect={(time) => {
-                setDraft((previous) => ({ ...previous, ...time }));
+                const { startHour, endHour } = time;
+                setDraft((previous) => ({ ...previous, startHour, endHour }));
                 setWheelVersion((version) => version + 1);
               }}
               onRemove={onRemoveTime}

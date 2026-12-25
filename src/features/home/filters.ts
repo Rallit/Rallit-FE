@@ -1,4 +1,8 @@
-import type { RecentConditions } from "@/apis/homeFilters";
+import type {
+  RecentConditions,
+  SavedTimeRequest,
+  SavedTimeResponse,
+} from "@/apis/homeFilters";
 import type { ActivityArea } from "@/apis/locations";
 import type { MatchListParams, MatchType } from "@/apis/matches.types";
 import type { RangeSliderValue } from "@/components/RangeSlider";
@@ -14,7 +18,9 @@ export type ScheduleFilter = {
   endHour: number;
 };
 
-export type SavedTime = Pick<ScheduleFilter, "startHour" | "endHour">;
+export type TimeRange = Pick<ScheduleFilter, "startHour" | "endHour">;
+
+export type SavedTime = TimeRange & { id: number };
 
 export type ConditionFilter = {
   matchTypes: MatchType[];
@@ -117,6 +123,25 @@ export function fromRecentConditions({
     sameGenderOnly,
     ntrp: [minNtrp ?? MIN_NTRP, maxNtrp ?? MAX_NTRP],
   };
+}
+
+export function toSavedTime({
+  id,
+  startTime,
+  endTime,
+}: SavedTimeResponse): SavedTime {
+  return {
+    id,
+    startHour: Number(startTime.slice(0, 2)),
+    endHour: Number(endTime.slice(0, 2)),
+  };
+}
+
+export function toSavedTimeRequest({
+  startHour,
+  endHour,
+}: TimeRange): SavedTimeRequest {
+  return { startTime: formatHour(startHour), endTime: formatHour(endHour) };
 }
 
 // 목록 조회에 쓰는 값으로 바꾼다. 조건을 걸지 않은 항목은 넣지 않는다.

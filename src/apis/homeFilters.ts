@@ -11,7 +11,17 @@ export type RecentConditions = {
   maxNtrp: number | null;
 };
 
+// 시각은 "HH:00" 형식이고, 자정에 끝나면 "24:00"이다.
+export type SavedTimeResponse = {
+  id: number;
+  startTime: string;
+  endTime: string;
+};
+
+export type SavedTimeRequest = Omit<SavedTimeResponse, "id">;
+
 const recentConditionsPath = "/api/v1/users/me/recent-conditions";
+const savedTimesPath = "/api/v1/users/me/saved-times";
 
 export async function getRecentConditions(
   signal: AbortSignal,
@@ -44,5 +54,64 @@ export async function saveRecentConditions(
   await requestWithAuth<RecentConditions>(recentConditionsPath, {
     method: "PUT",
     json: conditions,
+  });
+}
+
+export async function getSavedTimes(
+  signal: AbortSignal,
+): Promise<SavedTimeResponse[]> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { mockHomeFilters } = await import("@/mocks/homeFilters");
+    signal.throwIfAborted();
+    return mockHomeFilters.savedTimes;
+  }
+
+  const result = await requestWithAuth<SavedTimeResponse[]>(savedTimesPath, {
+    signal,
+  });
+  if (!Array.isArray(result)) {
+    throw new ApiError(
+      "protocol",
+      "저장한 시간 응답 형식이 올바르지 않습니다.",
+    );
+  }
+  return result;
+}
+
+export async function createSavedTime(
+  time: SavedTimeRequest,
+): Promise<SavedTimeResponse> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { mockHomeFilters } = await import("@/mocks/homeFilters");
+    const saved = { id: Date.now(), ...time };
+    mockHomeFilters.savedTimes = [...mockHomeFilters.savedTimes, saved];
+    return saved;
+  }
+
+  const result = await requestWithAuth<SavedTimeResponse>(savedTimesPath, {
+    method: "POST",
+    json: time,
+  });
+  if (!Number.isSafeInteger(result?.id)) {
+    throw new ApiError(
+      "protocol",
+      "저장한 시간 응답 형식이 올바르지 않습니다.",
+    );
+  }
+  return result;
+}
+
+export async function deleteSavedTime(id: number): Promise<void> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { mockHomeFilters } = await import("@/mocks/homeFilters");
+    mockHomeFilters.savedTimes = mockHomeFilters.savedTimes.filter(
+      (time) => time.id !== id,
+    );
+    return;
+  }
+
+  await requestWithAuth(`${savedTimesPath}/${id}`, {
+    method: "DELETE",
+    expectResult: false,
   });
 }
