@@ -14,6 +14,7 @@ import {
   countSchedule,
   emptyFilters,
   filterLabel,
+  toMatchListParams,
   type ConditionFilter,
   type SavedTime,
 } from "@/features/home/filters";
@@ -22,7 +23,7 @@ import { MatchLoadError } from "@/components/home/MatchLoadError";
 import type { HomeMatch } from "@/features/home/matches";
 import { useMatchList } from "@/hooks/useMatchList";
 
-// #124에서 목록 조회에 연결하기 전까지 운영 환경에서는 필터를 열 수 없다.
+// #124의 저장 API 연동까지 마치기 전에는 운영 환경에서 필터를 열 수 없다.
 const filtersEnabled = import.meta.env.DEV;
 const disabledChipStyle = "disabled:bg-(--bg-state-disabled)";
 
@@ -56,7 +57,7 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const [sortOpen, setSortOpen] = useState(false);
   const { matches, status, hasNext, loadPage, refresh } = useMatchList(
     suppliedMatches,
-    sort,
+    { sort, ...toMatchListParams(filters) },
   );
   const sentinel = useRef<HTMLDivElement>(null);
   const autoLoad = status === "success" && hasNext;
