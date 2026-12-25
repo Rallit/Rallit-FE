@@ -12,9 +12,11 @@ import { BottomCTA } from "@/components/BottomCTA";
 import { CascadingMenu } from "@/components/CascadingMenu";
 import { BottomSheet } from "@/components/BottomSheet";
 import { FilterChip } from "@/components/FilterChip";
+import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { LNB } from "@/components/LNB";
 import { Select } from "@/components/Select";
 import { SelectionChip } from "@/components/SelectionChip";
+import type { FavoriteStatus } from "@/hooks/useFavoriteAreas";
 
 type ActivityAreaPickerProps = {
   title: string;
@@ -28,7 +30,14 @@ type ActivityAreaPickerProps = {
   /** 전달하면 즐겨찾기 탭과 전체 탭으로 나눠 보여 준다. */
   favorites?: {
     ids: readonly string[];
+    status: FavoriteStatus;
+    /** 추가나 해제에 실패했을 때의 안내 문구 */
+    message: string | null;
     onToggle: (id: string) => void;
+    /** 시트를 열거나 닫을 때 호출한다. */
+    onOpen: () => void;
+    onClose: () => void;
+    onRetry: () => void;
   };
 } & (
   | { label: string; chip?: never }
@@ -132,10 +141,12 @@ export function ActivityAreaPicker({
     event.currentTarget.focus();
     setDraft(value);
     setTab("favorites");
+    favorites?.onOpen();
     if (list.status === "idle" || list.status === "error") void loadAreas();
   }
 
   function close() {
+    favorites?.onClose();
     setDraft(null);
   }
 
@@ -201,8 +212,14 @@ export function ActivityAreaPicker({
               : showFavorites
                 ? list.areas.filter((area) => favorites.ids.includes(area.id))
                 : list.areas;
+          const favoritesReady = favorites?.status === "ready";
+          // 즐겨찾기 탭은 즐겨찾기를 불러온 뒤에 목록을 보여 준다.
+          const waitingFavorites = showFavorites && !favoritesReady;
           const noFavorites =
-            showFavorites && list.status === "ready" && areas.length === 0;
+            showFavorites &&
+            favoritesReady &&
+            list.status === "ready" &&
+            areas.length === 0;
           // 시안대로 즐겨찾기가 비어 있고 고른 지역도 없으면 개수 영역을 숨긴다.
           const hideSelection = noFavorites && draft.length === 0;
           const confirmAction = {
@@ -233,6 +250,22 @@ export function ActivityAreaPicker({
                 })}
                 className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain scrollbar-none"
               >
+                {waitingFavorites &&
+                  (favorites.status === "error" ? (
+                    <div className="flex h-full flex-col justify-center px-(--spacing-padding-large)">
+                      <MatchLoadError
+                        message="즐겨찾기를 불러오지 못했어요."
+                        onRetry={favorites.onRetry}
+                      />
+                    </div>
+                  ) : (
+                    <p
+                      role="status"
+                      className="typography-body-regular m-0 p-(--spacing-padding-large)"
+                    >
+                      즐겨찾기를 불러오는 중이에요.
+                    </p>
+                  ))}
                 {noFavorites && (
                   <p className="typography-body-regular m-0 grid h-full place-content-center px-(--spacing-padding-large) text-center text-(color:--fg-neutral-tertiary)">
                     등록된 지역이 없어요.
@@ -240,27 +273,31 @@ export function ActivityAreaPicker({
                     주로 찾는 지역을 추가해보세요.
                   </p>
                 )}
-                {list.status === "ready" && !noFavorites && (
-                  <CascadingMenu
-                    options={areas}
-                    selectedIds={draft.map((area) => area.id)}
-                    onToggle={toggleArea}
-                    favorites={
-                      favorites && {
-                        ids: favorites.ids,
-                        onToggle: (id) => {
-                          if (showFavorites) {
-                            removedFavoriteIndex.current = areas.findIndex(
-                              (area) => area.id === id,
-                            );
-                          }
-                          favorites.onToggle(id);
-                        },
+                {!waitingFavorites &&
+                  list.status === "ready" &&
+                  !noFavorites && (
+                    <CascadingMenu
+                      options={areas}
+                      selectedIds={draft.map((area) => area.id)}
+                      onToggle={toggleArea}
+                      // 즐겨찾기를 불러오지 못한 동안에는 별 없이 지역만 고른다.
+                      favorites={
+                        favoritesReady && favorites
+                          ? {
+                              ids: favorites.ids,
+                              onToggle: (id) => {
+                                if (showFavorites) {
+                                  removedFavoriteIndex.current =
+                                    areas.findIndex((area) => area.id === id);
+                                }
+                                favorites.onToggle(id);
+                              },
+                            }
+                          : undefined
                       }
-                    }
-                  />
-                )}
-                {list.status === "loading" && (
+                    />
+                  )}
+                {!waitingFavorites && list.status === "loading" && (
                   <p
                     role="status"
                     className="typography-body-regular m-0 p-(--spacing-padding-large)"
@@ -268,7 +305,7 @@ export function ActivityAreaPicker({
                     지역을 불러오는 중이에요.
                   </p>
                 )}
-                {list.status === "error" && (
+                {!waitingFavorites && list.status === "error" && (
                   <div className="p-(--spacing-padding-large)">
                     <p role="alert" className="typography-body-regular mt-0">
                       지역을 불러오지 못했어요.
@@ -279,6 +316,14 @@ export function ActivityAreaPicker({
                   </div>
                 )}
               </div>
+              {favorites && (
+                <p
+                  role="status"
+                  className={`typography-caption-r-regular m-0 shrink-0 text-(color:--fg-neutral-tertiary) ${favorites.message ? "px-(--spacing-padding-large) py-(--spacing-padding-small)" : ""}`}
+                >
+                  {favorites.message}
+                </p>
+              )}
               <div
                 className={`shrink-0 ${hideSelection ? "" : "border-x-0 border-t border-b-0 border-solid border-(--border-neutral-weak)"}`}
               >

@@ -4,6 +4,7 @@ import type { RecentConditions, SavedTimeResponse } from "@/apis/homeFilters";
 export const mockHomeFilters: {
   recentConditions: RecentConditions;
   savedTimes: SavedTimeResponse[];
+  favoriteAreaCodes: string[];
 } = {
   recentConditions: {
     matchTypes: [],
@@ -12,4 +13,5 @@ export const mockHomeFilters: {
     maxNtrp: null,
   },
   savedTimes: [],
+  favoriteAreaCodes: [],
 };

@@ -22,6 +22,7 @@ export type SavedTimeRequest = Omit<SavedTimeResponse, "id">;
 
 const recentConditionsPath = "/api/v1/users/me/recent-conditions";
 const savedTimesPath = "/api/v1/users/me/saved-times";
+const favoriteAreasPath = "/api/v1/users/me/favorite-areas";
 
 export async function getRecentConditions(
   signal: AbortSignal,
@@ -114,4 +115,46 @@ export async function deleteSavedTime(id: number): Promise<void> {
     method: "DELETE",
     expectResult: false,
   });
+}
+
+// 즐겨찾기한 자치구 코드 목록을 돌려준다.
+export async function getFavoriteAreaCodes(
+  signal: AbortSignal,
+): Promise<string[]> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { mockHomeFilters } = await import("@/mocks/homeFilters");
+    signal.throwIfAborted();
+    return mockHomeFilters.favoriteAreaCodes;
+  }
+
+  const result = await requestWithAuth<{ code: string; name: string }[]>(
+    favoriteAreasPath,
+    { signal },
+  );
+  if (!Array.isArray(result)) {
+    throw new ApiError("protocol", "즐겨찾기 응답 형식이 올바르지 않습니다.");
+  }
+  return result.map(({ code }) => code);
+}
+
+// 추가와 해제는 여러 번 보내도 결과가 같다.
+export async function setFavoriteArea(
+  areaCode: string,
+  favorite: boolean,
+): Promise<void> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { mockHomeFilters } = await import("@/mocks/homeFilters");
+    const others = mockHomeFilters.favoriteAreaCodes.filter(
+      (code) => code !== areaCode,
+    );
+    mockHomeFilters.favoriteAreaCodes = favorite
+      ? [...others, areaCode]
+      : others;
+    return;
+  }
+
+  const path = `${favoriteAreasPath}/${areaCode}`;
+  // 해제는 본문 없이 204로 응답한다.
+  if (favorite) await requestWithAuth(path, { method: "PUT" });
+  else await requestWithAuth(path, { method: "DELETE", expectResult: false });
 }
