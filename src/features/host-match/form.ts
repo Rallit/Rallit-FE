@@ -22,14 +22,6 @@ export type HostMatchCompleteSummary = {
   matchType: string;
 };
 
-export type HostMatchPreviewSummary = {
-  courtName: string;
-  dateTimeLabel: string;
-  current: number;
-  capacity: number;
-  status: "recruiting" | "confirmed";
-};
-
 export type MatchInfoDraft = {
   matchFormat: MatchFormat | null;
   sameGenderOnly: boolean;
