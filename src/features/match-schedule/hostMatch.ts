@@ -56,6 +56,7 @@ export const GENDER_LABELS: Record<Gender, string> = {
 // 임시: BE는 수락 즉시 확정이라 「입금 대기」 상태가 아직 없습니다.
 // 12/23 회의록의 참가 확정 흐름이 구현되면 응답 값으로 바꿉니다.
 export const ACCEPTED_PARTICIPANT_LABEL = "입금 대기 중";
+export const CONFIRMED_PARTICIPANT_LABEL = "참가자";
 
 // 수락한 신청은 참가자 뒤에 수락한 순서로 붙이고, 거절한 신청은 목록에서 뺍니다.
 export function applyDecisions(

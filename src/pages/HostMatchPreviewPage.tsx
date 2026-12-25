@@ -6,7 +6,9 @@ import { GoalProgress } from "@/components/GoalProgress";
 import { Header } from "@/components/Header";
 import { IconButton } from "@/components/IconButton";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { SnackBar } from "@/components/match-schedule/SnackBar";
 import { ProfileCard } from "@/components/ProfileCard";
+import { Toast } from "@/components/Toast";
 import {
   formatExperience,
   formatMatchDate,
@@ -16,10 +18,12 @@ import {
 import {
   ACCEPTED_PARTICIPANT_LABEL,
   applyDecisions,
+  CONFIRMED_PARTICIPANT_LABEL,
   GENDER_LABELS,
   hasOpenSeat,
   type HostMatchManageState,
   type HostMatchUser,
+  type HostPendingApplication,
 } from "@/features/match-schedule/hostMatch";
 import { useHorizontalMouseDrag } from "@/hooks/useHorizontalMouseDrag";
 import { mockHostMatches } from "@/mocks/hostMatch";
@@ -42,6 +46,9 @@ export default function HostMatchPreviewPage() {
     mockHostMatches[DEFAULT_MATCH_ID];
   const [acceptedIds, setAcceptedIds] = useState<number[]>([]);
   const [rejectedIds, setRejectedIds] = useState<number[]>([]);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [lastRejected, setLastRejected] =
+    useState<HostPendingApplication | null>(null);
 
   const { match, recruitment } = data;
   const confirmed = match.status === "CONFIRMED";
@@ -54,6 +61,27 @@ export default function HostMatchPreviewPage() {
     ? `${match.courtName} ${match.courtNumber}번 코트`
     : match.courtName;
 
+  function acceptApplication({
+    applicationId,
+    applicant,
+  }: HostPendingApplication) {
+    setAcceptedIds((ids) => [...ids, applicationId]);
+    setToastMessage(`${applicant.nickname}님이 매치를 함께해요`);
+  }
+
+  function rejectApplication(application: HostPendingApplication) {
+    setRejectedIds((ids) => [...ids, application.applicationId]);
+    setLastRejected(application);
+  }
+
+  function undoReject() {
+    if (!lastRejected) return;
+
+    setRejectedIds((ids) =>
+      ids.filter((id) => id !== lastRejected.applicationId),
+    );
+    setLastRejected(null);
+  }
   return (
     <PageLayout
       header={
@@ -76,7 +104,9 @@ export default function HostMatchPreviewPage() {
         />
       }
     >
-      <div className="grid min-w-0 gap-(--spacing-gap-extra-large) pt-3 pb-(--spacing-gap-extra-large)">
+      <div
+        className={`grid min-w-0 gap-(--spacing-gap-extra-large) pt-3 ${lastRejected ? "pb-28" : "pb-(--spacing-gap-extra-large)"}`}
+      >
         <section className="grid gap-(--spacing-gap-large)">
           <div className="grid justify-items-start gap-(--spacing-gap-medium)">
             <Badge variant={confirmed ? "blue-inverse" : "brand"} fitContent>
@@ -133,9 +163,9 @@ export default function HostMatchPreviewPage() {
                       ]}
                       actions={{
                         onReject: () =>
-                          setRejectedIds((ids) => [...ids, applicationId]),
+                          rejectApplication({ applicationId, applicant }),
                         onAccept: () =>
-                          setAcceptedIds((ids) => [...ids, applicationId]),
+                          acceptApplication({ applicationId, applicant }),
                         acceptDisabled: !hasOpenSeat(
                           recruitment,
                           participants,
@@ -169,7 +199,9 @@ export default function HostMatchPreviewPage() {
                     host
                       ? { label: "호스트", variant: "brand" }
                       : {
-                          label: ACCEPTED_PARTICIPANT_LABEL,
+                          label: confirmed
+                            ? CONFIRMED_PARTICIPANT_LABEL
+                            : ACCEPTED_PARTICIPANT_LABEL,
                           variant: "neutral",
                         }
                   }
@@ -178,6 +210,19 @@ export default function HostMatchPreviewPage() {
             ))}
           </ul>
         </section>
+      </div>
+
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--unit-16)+env(safe-area-inset-bottom,0px))] z-20 mx-auto box-border flex max-w-[480px] flex-col items-center gap-(--spacing-gap-small) px-(--unit-16)">
+        <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />
+        <SnackBar
+          message={
+            lastRejected
+              ? `${lastRejected.applicant.nickname}님의 신청을 거절했어요`
+              : null
+          }
+          onUndo={undoReject}
+          onClose={() => setLastRejected(null)}
+        />
       </div>
     </PageLayout>
   );
