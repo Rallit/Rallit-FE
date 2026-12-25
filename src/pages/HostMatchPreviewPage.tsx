@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { ApplicantListItem } from "@/components/ApplicantListItem";
 import { Badge } from "@/components/Badge";
 import { GoalProgress } from "@/components/GoalProgress";
@@ -21,6 +21,7 @@ import {
   CONFIRMED_PARTICIPANT_LABEL,
   GENDER_LABELS,
   hasOpenSeat,
+  type HostMatchManage,
   type HostMatchManageState,
   type HostMatchUser,
   type HostPendingApplication,
@@ -31,19 +32,22 @@ import forwardIcon from "../../assets/icons/forward.svg";
 import moreIcon from "../../assets/icons/meatball.svg";
 import profilePlaceholder from "../../assets/images/host-applicant-placeholder.png";
 
-const DEFAULT_MATCH_ID = 2;
-
 function formatPlayer({ ntrp, experienceYears }: HostMatchUser) {
   return `NTRP ${ntrp.toFixed(1)}, ${formatExperience(experienceYears)}`;
 }
 
 export default function HostMatchPreviewPage() {
+  const state = useLocation().state as HostMatchManageState | null;
+  const data = state ? mockHostMatches[state.matchId] : undefined;
+
+  if (!data) return <Navigate to="/schedule" replace />;
+
+  return <HostMatchManageView data={data} />;
+}
+
+function HostMatchManageView({ data }: { data: HostMatchManage }) {
   const navigate = useNavigate();
   const mouseDrag = useHorizontalMouseDrag();
-  const state = useLocation().state as HostMatchManageState | null;
-  const data =
-    mockHostMatches[state?.matchId ?? DEFAULT_MATCH_ID] ??
-    mockHostMatches[DEFAULT_MATCH_ID];
   const [acceptedIds, setAcceptedIds] = useState<number[]>([]);
   const [rejectedIds, setRejectedIds] = useState<number[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -88,13 +92,7 @@ export default function HostMatchPreviewPage() {
         <Header
           variant="subpage"
           title="내가 연 매치"
-          onBack={() => {
-            if (state) {
-              void navigate(-1);
-            } else {
-              void navigate("/schedule", { replace: true });
-            }
-          }}
+          onBack={() => void navigate(-1)}
           action={{
             icon: moreIcon,
             label: "매치 관리 메뉴",
