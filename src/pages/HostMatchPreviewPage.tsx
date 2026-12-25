@@ -2,10 +2,13 @@ import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { ApplicantListItem } from "@/components/ApplicantListItem";
 import { Badge } from "@/components/Badge";
+import { DropdownMenu } from "@/components/DropdownMenu";
 import { GoalProgress } from "@/components/GoalProgress";
 import { Header } from "@/components/Header";
 import { IconButton } from "@/components/IconButton";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { CancellationSummary } from "@/components/match-schedule/CancellationSummary";
+import { CancelMatchDialog } from "@/components/match-schedule/CancelMatchDialog";
 import { SnackBar } from "@/components/match-schedule/SnackBar";
 import { ProfileCard } from "@/components/ProfileCard";
 import { Toast } from "@/components/Toast";
@@ -21,10 +24,12 @@ import {
   CONFIRMED_PARTICIPANT_LABEL,
   GENDER_LABELS,
   hasOpenSeat,
+  type HostMatchCancellation,
   type HostMatchManage,
   type HostMatchManageState,
   type HostMatchUser,
   type HostPendingApplication,
+  type MatchCancelReason,
 } from "@/features/match-schedule/hostMatch";
 import { useHorizontalMouseDrag } from "@/hooks/useHorizontalMouseDrag";
 import { mockHostMatches } from "@/mocks/hostMatch";
@@ -53,9 +58,14 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [lastRejected, setLastRejected] =
     useState<HostPendingApplication | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancellation, setCancellation] =
+    useState<HostMatchCancellation | null>(null);
 
   const { match, recruitment } = data;
   const confirmed = match.status === "CONFIRMED";
+  const canceled = cancellation !== null;
   const { pendingApplications, participants } = applyDecisions(
     data,
     acceptedIds,
@@ -86,20 +96,45 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
     );
     setLastRejected(null);
   }
+
+  function cancelMatch(reason: MatchCancelReason, detail: string | null) {
+    setCancellation({ reason, detail, canceledAt: new Date().toISOString() });
+    setCancelOpen(false);
+    setToastMessage(null);
+    setLastRejected(null);
+  }
   return (
     <PageLayout
       header={
-        <Header
-          variant="subpage"
-          title="내가 연 매치"
-          onBack={() => void navigate(-1)}
-          action={{
-            icon: moreIcon,
-            label: "매치 관리 메뉴",
-            disabled: true,
-            onClick: () => {},
-          }}
-        />
+        <div className="relative">
+          <Header
+            variant="subpage"
+            title="내가 연 매치"
+            onBack={() => void navigate(-1)}
+            action={
+              canceled
+                ? undefined
+                : {
+                    icon: moreIcon,
+                    label: "매치 관리 메뉴",
+                    onClick: () => setMenuOpen(true),
+                  }
+            }
+          />
+          <DropdownMenu
+            open={menuOpen}
+            onClose={() => setMenuOpen(false)}
+            label="매치 관리 메뉴"
+            className="top-14 right-6"
+            items={[
+              {
+                label: "매치 취소하기",
+                tone: "danger",
+                onSelect: () => setCancelOpen(true),
+              },
+            ]}
+          />
+        </div>
       }
     >
       <div
@@ -107,9 +142,15 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
       >
         <section className="grid gap-(--spacing-gap-large)">
           <div className="grid justify-items-start gap-(--spacing-gap-medium)">
-            <Badge variant={confirmed ? "blue-inverse" : "brand"} fitContent>
-              {confirmed ? "매치 확정" : "모집중"}
-            </Badge>
+            {canceled ? (
+              <Badge variant="alert" fitContent>
+                취소된 매치
+              </Badge>
+            ) : (
+              <Badge variant={confirmed ? "blue-inverse" : "brand"} fitContent>
+                {confirmed ? "매치 확정" : "모집중"}
+              </Badge>
+            )}
             <div className="flex w-full items-start justify-between gap-(--spacing-gap-medium)">
               <div className="grid min-w-0 gap-(--spacing-gap-micro)">
                 <h2 className="typography-heading-bold m-0">{courtTitle}</h2>
@@ -127,13 +168,17 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
               />
             </div>
           </div>
-          <GoalProgress
-            current={participants.length}
-            goal={recruitment.capacity}
-          />
+          {!canceled && (
+            <GoalProgress
+              current={participants.length}
+              goal={recruitment.capacity}
+            />
+          )}
         </section>
 
-        {!confirmed && (
+        {cancellation && <CancellationSummary cancellation={cancellation} />}
+
+        {!confirmed && !canceled && (
           <section className="grid min-w-0 gap-(--spacing-gap-large)">
             <h2 className="typography-headline-bold m-0">
               새 신청 {pendingApplications.length}
@@ -197,9 +242,10 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
                     host
                       ? { label: "호스트", variant: "brand" }
                       : {
-                          label: confirmed
-                            ? CONFIRMED_PARTICIPANT_LABEL
-                            : ACCEPTED_PARTICIPANT_LABEL,
+                          label:
+                            confirmed || canceled
+                              ? CONFIRMED_PARTICIPANT_LABEL
+                              : ACCEPTED_PARTICIPANT_LABEL,
                           variant: "neutral",
                         }
                   }
@@ -222,6 +268,13 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
           onClose={() => setLastRejected(null)}
         />
       </div>
+      {cancelOpen && (
+        <CancelMatchDialog
+          hasConfirmedGuest={participants.some(({ host }) => !host)}
+          onClose={() => setCancelOpen(false)}
+          onSubmit={cancelMatch}
+        />
+      )}
     </PageLayout>
   );
 }

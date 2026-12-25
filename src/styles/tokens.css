@@ -139,7 +139,7 @@
   --bg-state-pressed: var(--gray-alpha-200);
   --bg-state-disabled: var(--gray-100);
   --bg-system-error: var(--red-50);
-  --bg-system-alert: var(--red-200);
+  --bg-system-alert: var(--red-50);
   --bg-layer-overlay: var(--gray-alpha-300);
 
   --border-neutral-default: var(--gray-200);

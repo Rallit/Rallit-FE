@@ -83,6 +83,11 @@ function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
+export function formatDateTime(iso: string) {
+  const time = toKst(iso);
+  return `${time.month}.${time.day} ${pad(time.hour)}:${pad(time.minute)}`;
+}
+
 export function formatMatchDate(iso: string) {
   const time = toKst(iso);
   return `${time.month}.${time.day}(${time.weekday})`;
