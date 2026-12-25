@@ -306,13 +306,11 @@ export function ActivityAreaPicker({
                   </p>
                 )}
                 {!waitingFavorites && list.status === "error" && (
-                  <div className="p-(--spacing-padding-large)">
-                    <p role="alert" className="typography-body-regular mt-0">
-                      지역을 불러오지 못했어요.
-                    </p>
-                    <button type="button" onClick={loadAreas}>
-                      다시 시도
-                    </button>
+                  <div className="flex h-full flex-col justify-center px-(--spacing-padding-large)">
+                    <MatchLoadError
+                      message="지역을 불러오지 못했어요."
+                      onRetry={loadAreas}
+                    />
                   </div>
                 )}
               </div>
