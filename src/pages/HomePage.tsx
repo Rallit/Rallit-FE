@@ -16,13 +16,13 @@ import {
   filterLabel,
   toMatchListParams,
   withinRange,
-  type ConditionFilter,
   type SavedTime,
 } from "@/features/home/filters";
 import { MatchListSkeleton } from "@/components/home/MatchListSkeleton";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import type { HomeMatch } from "@/features/home/matches";
 import { useMatchList } from "@/hooks/useMatchList";
+import { useRecentConditions } from "@/hooks/useRecentConditions";
 import { useReservableDateRange } from "@/hooks/useReservableDateRange";
 
 // #124의 저장 API 연동까지 마치기 전에는 운영 환경에서 필터를 열 수 없다.
@@ -45,9 +45,8 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const scheduleSheetId = useId();
   const conditionSheetId = useId();
   const [filters, setFilters] = useState(emptyFilters);
+  const recentConditions = useRecentConditions();
   // 저장 API를 연결하기 전까지는 화면에만 두어서, 새로고침하면 사라진다.
-  const [recentConditions, setRecentConditions] =
-    useState<ConditionFilter | null>(null);
   const [savedTimes, setSavedTimes] = useState<SavedTime[]>([]);
   const [favoriteAreaIds, setFavoriteAreaIds] = useState<string[]>([]);
   const [openSheet, setOpenSheet] = useState<"schedule" | "conditions" | null>(
@@ -187,6 +186,7 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
             onClick={(event) => {
               event.currentTarget.focus();
               setOpenSheet("conditions");
+              void recentConditions.load();
             }}
           />
           <FilterChip label="랭킹매치" disabled className={disabledChipStyle} />
@@ -207,15 +207,16 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
           id={conditionSheetId}
           open={openSheet === "conditions"}
           value={filters.conditions}
-          recentValue={recentConditions}
+          recentValue={recentConditions.value}
+          recentMessage={recentConditions.message}
           onApply={(conditions) => {
             setFilters({ ...filters, conditions });
-            // 아무것도 고르지 않고 적용하면 이전 설정을 남겨 둔다.
-            if (countConditions(conditions) > 0) {
-              setRecentConditions(conditions);
-            }
+            recentConditions.save(conditions);
           }}
-          onDismiss={() => setOpenSheet(null)}
+          onDismiss={() => {
+            recentConditions.clearSaveError();
+            setOpenSheet(null);
+          }}
         />
       </div>
       {matches === undefined ? (

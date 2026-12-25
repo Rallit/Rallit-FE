@@ -1,3 +1,4 @@
+import type { RecentConditions } from "@/apis/homeFilters";
 import type { ActivityArea } from "@/apis/locations";
 import type { MatchListParams, MatchType } from "@/apis/matches.types";
 import type { RangeSliderValue } from "@/components/RangeSlider";
@@ -89,6 +90,33 @@ export function countConditions(conditions: ConditionFilter) {
     Number(conditions.sameGenderOnly) +
     Number(isNtrpFiltered(conditions))
   );
+}
+
+// 전체 범위인 NTRP는 조건이 없는 것이므로 null로 저장한다.
+export function toRecentConditions(
+  conditions: ConditionFilter,
+): RecentConditions {
+  const [min, max] = conditions.ntrp;
+  const filtered = isNtrpFiltered(conditions);
+  return {
+    matchTypes: conditions.matchTypes,
+    sameGenderOnly: conditions.sameGenderOnly,
+    minNtrp: filtered ? min : null,
+    maxNtrp: filtered ? max : null,
+  };
+}
+
+export function fromRecentConditions({
+  matchTypes,
+  sameGenderOnly,
+  minNtrp,
+  maxNtrp,
+}: RecentConditions): ConditionFilter {
+  return {
+    matchTypes,
+    sameGenderOnly,
+    ntrp: [minNtrp ?? MIN_NTRP, maxNtrp ?? MAX_NTRP],
+  };
 }
 
 // 목록 조회에 쓰는 값으로 바꾼다. 조건을 걸지 않은 항목은 넣지 않는다.
