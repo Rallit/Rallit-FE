@@ -44,6 +44,10 @@ export type HostMatchManage = {
   participants: HostParticipant[];
 };
 
+export type HostMatchManageState = {
+  matchId: number;
+};
+
 export const GENDER_LABELS: Record<Gender, string> = {
   MALE: "남성",
   FEMALE: "여성",
