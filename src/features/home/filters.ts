@@ -54,6 +54,17 @@ export function isNtrpFiltered({ ntrp: [min, max] }: ConditionFilter) {
   return min > MIN_NTRP || max < MAX_NTRP;
 }
 
+// 선택할 수 있는 범위를 벗어난 날짜를 뺀다. 뺄 날짜가 없으면 그대로 돌려준다.
+export function withinRange(
+  schedule: ScheduleFilter,
+  { min, max }: { min: string; max: string },
+) {
+  const dates = schedule.dates.filter((date) => date >= min && date <= max);
+  return dates.length === schedule.dates.length
+    ? schedule
+    : { ...schedule, dates };
+}
+
 export function toggleDate(dates: string[], date: string) {
   if (dates.includes(date)) return dates.filter((item) => item !== date);
   if (dates.length >= MAX_FILTER_DATES) return dates;

@@ -15,6 +15,7 @@ import {
   emptyFilters,
   filterLabel,
   toMatchListParams,
+  withinRange,
   type ConditionFilter,
   type SavedTime,
 } from "@/features/home/filters";
@@ -22,6 +23,7 @@ import { MatchListSkeleton } from "@/components/home/MatchListSkeleton";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import type { HomeMatch } from "@/features/home/matches";
 import { useMatchList } from "@/hooks/useMatchList";
+import { useReservableDateRange } from "@/hooks/useReservableDateRange";
 
 // #124의 저장 API 연동까지 마치기 전에는 운영 환경에서 필터를 열 수 없다.
 const filtersEnabled = import.meta.env.DEV;
@@ -51,13 +53,16 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
   const [openSheet, setOpenSheet] = useState<"schedule" | "conditions" | null>(
     null,
   );
-  const scheduleCount = countSchedule(filters.schedule);
+  const range = useReservableDateRange();
+  // 적용값은 그대로 두고, 읽을 때 지난 날짜를 뺀다.
+  const schedule = withinRange(filters.schedule, range);
+  const scheduleCount = countSchedule(schedule);
   const areaCount = filters.areas.length;
   const conditionCount = countConditions(filters.conditions);
   const [sortOpen, setSortOpen] = useState(false);
   const { matches, status, hasNext, loadPage, refresh } = useMatchList(
     suppliedMatches,
-    { sort, ...toMatchListParams(filters) },
+    { sort, ...toMatchListParams({ ...filters, schedule }) },
   );
   const sentinel = useRef<HTMLDivElement>(null);
   const autoLoad = status === "success" && hasNext;
@@ -189,13 +194,13 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
         <ScheduleFilterSheet
           id={scheduleSheetId}
           open={openSheet === "schedule"}
-          value={filters.schedule}
+          value={schedule}
           savedTimes={savedTimes}
           onSaveTime={(time) => setSavedTimes((times) => [...times, time])}
           onRemoveTime={(time) =>
             setSavedTimes((times) => times.filter((item) => item !== time))
           }
-          onApply={(schedule) => setFilters({ ...filters, schedule })}
+          onApply={(next) => setFilters({ ...filters, schedule: next })}
           onDismiss={() => setOpenSheet(null)}
         />
         <ConditionFilterSheet

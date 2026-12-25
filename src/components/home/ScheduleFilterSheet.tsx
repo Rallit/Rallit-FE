@@ -1,22 +1,21 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { BottomCTA } from "@/components/BottomCTA";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Calendar } from "@/components/Calendar";
 import { LNB } from "@/components/LNB";
 import { NumberWheel } from "@/components/NumberWheel";
 import { SavedTimeChips } from "@/components/home/SavedTimeChips";
-import {
-  HOUR_MS,
-  getReservableDateRange,
-} from "@/features/court-reservation/form";
+import { getReservableDateRange } from "@/features/court-reservation/form";
 import {
   MAX_FILTER_DATES,
   MAX_SAVED_TIMES,
   toggleDate,
+  withinRange,
   type SavedTime,
   type ScheduleFilter,
 } from "@/features/home/filters";
 import { LAST_HOUR } from "@/features/match/conditions";
+import { useReservableDateRange } from "@/hooks/useReservableDateRange";
 
 const tabs = [
   { value: "date", label: "날짜" },
@@ -67,17 +66,6 @@ export function ScheduleFilterSheet({
   );
 }
 
-// 선택할 수 있는 범위를 벗어난 날짜를 뺀다. 뺄 날짜가 없으면 그대로 돌려준다.
-function withinRange(
-  schedule: ScheduleFilter,
-  { min, max }: ReturnType<typeof getReservableDateRange>,
-) {
-  const dates = schedule.dates.filter((date) => date >= min && date <= max);
-  return dates.length === schedule.dates.length
-    ? schedule
-    : { ...schedule, dates };
-}
-
 // 시트를 열 때마다 새로 만들어지므로, 임시 선택값은 항상 적용값에서 시작한다.
 function ScheduleFilterContent({
   value,
@@ -90,32 +78,13 @@ function ScheduleFilterContent({
   "value" | "savedTimes" | "onSaveTime" | "onRemoveTime" | "onApply"
 >) {
   const tabId = useId();
-  const [range, setRange] = useState(() => getReservableDateRange());
+  const range = useReservableDateRange();
   const [tab, setTab] = useState<(typeof tabs)[number]["value"]>("date");
-  // 적용한 뒤 자정이 지났다면 지난 날짜는 빼고 시작한다.
-  const [draft, setDraft] = useState(() => withinRange(value, range));
+  const [selected, setDraft] = useState(value);
+  // 시트를 열어 둔 채 자정이 지날 수 있어서, 지난 날짜를 뺀 값을 보여 준다.
+  const draft = withinRange(selected, range);
   // 휠은 처음 만들 때만 스크롤 위치를 잡아서, 저장한 시간을 고르면 key를 바꿔 새로 만든다.
   const [wheelVersion, setWheelVersion] = useState(0);
-
-  // 시트를 열어 둔 채 자정이 지날 수 있어서, 정시마다 그리고 화면에 돌아올 때 범위를 갱신한다.
-  useEffect(() => {
-    let timer: number;
-    function sync() {
-      window.clearTimeout(timer);
-      const next = getReservableDateRange();
-      setRange((previous) => (previous.min === next.min ? previous : next));
-      setDraft((previous) => withinRange(previous, next));
-      timer = window.setTimeout(sync, HOUR_MS - (Date.now() % HOUR_MS));
-    }
-    sync();
-    window.addEventListener("focus", sync);
-    document.addEventListener("visibilitychange", sync);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("focus", sync);
-      document.removeEventListener("visibilitychange", sync);
-    };
-  }, []);
 
   const isDraftTime = ({ startHour, endHour }: SavedTime) =>
     startHour === draft.startHour && endHour === draft.endHour;
