@@ -103,7 +103,7 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
       }
     >
       <div
-        className={`grid min-w-0 gap-(--spacing-gap-extra-large) pt-3 ${lastRejected ? "pb-28" : "pb-(--spacing-gap-extra-large)"}`}
+        className={`grid min-w-0 gap-(--spacing-gap-extra-large) pt-3 ${lastRejected ? "pb-40" : "pb-(--spacing-gap-extra-large)"}`}
       >
         <section className="grid gap-(--spacing-gap-large)">
           <div className="grid justify-items-start gap-(--spacing-gap-medium)">
