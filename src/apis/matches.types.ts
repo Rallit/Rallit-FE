@@ -59,6 +59,8 @@ export type MatchDetail = {
   maleRecruitCount: number;
   femaleRecruitCount: number;
   preferredAgeGroups: OnboardingProfile["ageGroup"][];
+  sameGenderOnly: boolean;
+  hostGender: OnboardingProfile["gender"] | null;
   court: MatchCourt;
   host: MatchHost;
 };
