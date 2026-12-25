@@ -1,4 +1,4 @@
-import type { MatchType } from "@/apis/matches.types";
+import type { MatchListItem, MatchType } from "@/apis/matches.types";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -43,6 +43,24 @@ export function formatDeadline(iso: string) {
 
 export function formatMatchTypes(types: readonly MatchType[]) {
   return types.map((type) => matchTypeLabels[type]).join(", ");
+}
+
+export function formatGenderedMatchTypes({
+  matchTypes,
+  sameGenderOnly,
+  hostGender,
+}: Pick<MatchListItem, "matchTypes" | "sameGenderOnly" | "hostGender">) {
+  if (sameGenderOnly !== true) return formatMatchTypes(matchTypes);
+
+  return matchTypes
+    .map((type) => {
+      if (type === "DOUBLES") {
+        if (hostGender === "MALE") return "남자복식";
+        if (hostGender === "FEMALE") return "여자복식";
+      }
+      return formatMatchTypes([type]);
+    })
+    .join(", ");
 }
 
 export function formatNtrpRange(min: number | null, max: number | null) {

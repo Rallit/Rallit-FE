@@ -13,7 +13,7 @@ import {
 } from "@/features/match-detail/copy";
 import {
   formatMatchDate,
-  formatMatchTypes,
+  formatGenderedMatchTypes,
   formatTimeRange,
 } from "@/features/match-detail/format";
 
@@ -71,7 +71,7 @@ export function ApplySheet({ match, onClose, onApplied }: ApplySheetProps) {
               time={formatTimeRange(match.startsAt, match.endsAt)}
               regionLabel="장소"
               region={match.court.name}
-              matchType={formatMatchTypes(match.matchTypes)}
+              matchType={formatGenderedMatchTypes(match)}
             />
             <section className="flex flex-col gap-(--spacing-gap-medium)">
               <h3 className="typography-label-r-medium m-0 text-(color:--fg-neutral-default)">
