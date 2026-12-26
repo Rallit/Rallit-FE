@@ -10,6 +10,9 @@ export function createMockMatchDetail(matchId: number): MatchDetail {
       : matchId === 3
         ? "APPLICATION_REJECTED"
         : null;
+  // 홈 목록 목 데이터(matches.ts)와 같이 2번은 남자, 3·5번은 여자 동성 모집입니다.
+  const hostGender =
+    matchId === 2 ? "MALE" : matchId === 3 || matchId === 5 ? "FEMALE" : null;
 
   return {
     matchId,
@@ -30,6 +33,8 @@ export function createMockMatchDetail(matchId: number): MatchDetail {
     maleRecruitCount: 2,
     femaleRecruitCount: 0,
     preferredAgeGroups: [],
+    sameGenderOnly: hostGender !== null,
+    hostGender,
     court: {
       courtId: 1,
       name: resultFixture

@@ -16,7 +16,7 @@ import {
   formatDeadline,
   formatExperience,
   formatMatchStart,
-  formatMatchTypes,
+  formatGenderedMatchTypes,
   formatNtrpRange,
   formatPrice,
 } from "@/features/match-detail/format";
@@ -199,7 +199,7 @@ export default function MatchDetailPage() {
               {match.court.address}
             </p>
             <div className="typography-label-r-medium flex items-center gap-(--spacing-gap-medium) text-(color:--fg-neutral-secondary)">
-              <span>{formatMatchTypes(match.matchTypes)}</span>
+              <span>{formatGenderedMatchTypes(match)}</span>
               <Divider orientation="vertical" length={16} />
               <span>{formatNtrpRange(match.minNtrp, match.maxNtrp)}</span>
             </div>

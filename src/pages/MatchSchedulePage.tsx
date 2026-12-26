@@ -5,11 +5,8 @@ import { Checkbox } from "@/components/Checkbox";
 import { DaySelector } from "@/components/DaySelector";
 import { FilterChip } from "@/components/FilterChip";
 import { ScheduleMatchCard } from "@/components/match-schedule/ScheduleMatchCard";
-import {
-  HOST_MATCH_PREVIEW_PATH,
-  type HostMatchPreviewSummary,
-} from "@/features/host-match/form";
-import { formatMatchStart } from "@/features/match-detail/format";
+import { HOST_MATCH_PREVIEW_PATH } from "@/features/host-match/form";
+import type { HostMatchManageState } from "@/features/match-schedule/hostMatch";
 import {
   PENDING_STATUS_LABELS,
   SCHEDULE_PENDING_PATH,
@@ -45,7 +42,6 @@ const summaryRows = getPendingSummaryRows(pendingApplications);
 const getDay = (match: ScheduleMatch) => Number(match.startsAt.slice(8, 10));
 
 function ScheduleMatchItem({ match }: { match: ScheduleMatch }) {
-  const confirmed = match.matchStatus === "CONFIRMED";
   const card = <ScheduleMatchCard match={match} />;
 
   if (!match.isHost) return card;
@@ -53,15 +49,7 @@ function ScheduleMatchItem({ match }: { match: ScheduleMatch }) {
   return (
     <Link
       to={HOST_MATCH_PREVIEW_PATH}
-      state={
-        {
-          courtName: match.courtName,
-          dateTimeLabel: formatMatchStart(match.startsAt),
-          current: match.currentParticipantCount,
-          capacity: match.capacity,
-          status: confirmed ? "confirmed" : "recruiting",
-        } satisfies HostMatchPreviewSummary
-      }
+      state={{ matchId: match.matchId } satisfies HostMatchManageState}
       className="block rounded-(--radius-large) text-inherit no-underline"
     >
       {card}

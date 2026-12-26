@@ -16,6 +16,7 @@ type ProfileCardProps = ProfileCardBaseProps &
           onReject: () => void;
           onAccept: () => void;
           disabled?: boolean;
+          acceptDisabled?: boolean;
         };
         singleAction?: never;
       }
@@ -90,7 +91,7 @@ export function ProfileCard({
                 </ActionButton>
                 <ActionButton
                   size="S"
-                  disabled={actions.disabled}
+                  disabled={actions.disabled || actions.acceptDisabled}
                   onClick={actions.onAccept}
                   aria-label={`${name} 신청 수락`}
                   className="flex-1"
