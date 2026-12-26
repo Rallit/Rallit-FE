@@ -4,11 +4,13 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { Calendar } from "@/components/Calendar";
 import { LNB } from "@/components/LNB";
 import { NumberWheel } from "@/components/NumberWheel";
+import { TextButton } from "@/components/TextButton";
 import { SavedTimeChips } from "@/components/home/SavedTimeChips";
 import { getReservableDateRange } from "@/features/court-reservation/form";
 import {
   MAX_FILTER_DATES,
   MAX_SAVED_TIMES,
+  emptySchedule,
   toggleDate,
   withinRange,
   type SavedTime,
@@ -105,8 +107,13 @@ function ScheduleFilterContent({
   const [selected, setDraft] = useState(value);
   // 시트를 열어 둔 채 자정이 지날 수 있어서, 지난 날짜를 뺀 값을 보여 준다.
   const draft = withinRange(selected, range);
-  // 휠은 처음 만들 때만 스크롤 위치를 잡아서, 저장한 시간을 고르면 key를 바꿔 새로 만든다.
+  // 휠은 처음 만들 때만 스크롤 위치를 잡아서, 저장한 시간을 고르거나 초기화하면 key를 바꿔 새로 만든다.
   const [wheelVersion, setWheelVersion] = useState(0);
+
+  function selectTime({ startHour, endHour }: TimeRange) {
+    setDraft((previous) => ({ ...previous, startHour, endHour }));
+    setWheelVersion((version) => version + 1);
+  }
 
   const isDraftTime = ({ startHour, endHour }: TimeRange) =>
     startHour === draft.startHour && endHour === draft.endHour;
@@ -158,11 +165,7 @@ function ScheduleFilterContent({
             <SavedTimeChips
               times={savedTimes}
               isSelected={isDraftTime}
-              onSelect={(time) => {
-                const { startHour, endHour } = time;
-                setDraft((previous) => ({ ...previous, startHour, endHour }));
-                setWheelVersion((version) => version + 1);
-              }}
+              onSelect={selectTime}
               onRemove={onRemoveTime}
             />
             <div
@@ -199,6 +202,18 @@ function ScheduleFilterContent({
                 }
               />
             </div>
+            <div className="flex justify-center">
+              <TextButton
+                label="설정 저장"
+                disabled={!canSaveTime}
+                onClick={() =>
+                  onSaveTime({
+                    startHour: draft.startHour,
+                    endHour: draft.endHour,
+                  })
+                }
+              />
+            </div>
           </div>
         )}
       </div>
@@ -219,13 +234,9 @@ function ScheduleFilterContent({
             primaryAction={{ ...applyAction, children: "적용하기" }}
             secondaryAction={{
               variant: "tertiary",
-              children: "설정 저장",
-              disabled: !canSaveTime,
-              onClick: () =>
-                onSaveTime({
-                  startHour: draft.startHour,
-                  endHour: draft.endHour,
-                }),
+              children: "초기화",
+              // 날짜는 그대로 두고 시간만 전체 범위로 되돌린다.
+              onClick: () => selectTime(emptySchedule),
             }}
           />
         )}

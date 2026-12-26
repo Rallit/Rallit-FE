@@ -4,7 +4,12 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { Checkbox } from "@/components/Checkbox";
 import { RangeSlider } from "@/components/RangeSlider";
 import { SelectionChip } from "@/components/SelectionChip";
-import { toggleMatchType, type ConditionFilter } from "@/features/home/filters";
+import { TextButton } from "@/components/TextButton";
+import {
+  emptyConditions,
+  toggleMatchType,
+  type ConditionFilter,
+} from "@/features/home/filters";
 import {
   MAX_NTRP,
   MIN_NTRP,
@@ -76,6 +81,14 @@ function ConditionFilterContent({
 
   return (
     <>
+      <TextButton
+        label="이전 설정 불러오기"
+        className="ml-(--spacing-padding-large)"
+        disabled={recentValue === null}
+        onClick={() => {
+          if (recentValue) setDraft(recentValue);
+        }}
+      />
       <section className={sectionStyle}>
         <h3 id={typeLabelId} className={titleStyle}>
           희망 매치 유형
@@ -138,17 +151,14 @@ function ConditionFilterContent({
         </p>
         <BottomCTA
           layout="horizontal"
-          primaryAction={{ children: "적용", onClick: () => onApply(draft) }}
+          primaryAction={{
+            children: "적용하기",
+            onClick: () => onApply(draft),
+          }}
           secondaryAction={{
             variant: "tertiary",
-            // 좁은 화면에서도 시안처럼 한 줄로 보이게 한다.
-            children: (
-              <span className="whitespace-nowrap">이전 설정 불러오기</span>
-            ),
-            disabled: recentValue === null,
-            onClick: () => {
-              if (recentValue) setDraft(recentValue);
-            },
+            children: "초기화",
+            onClick: () => setDraft(emptyConditions),
           }}
         />
       </div>
