@@ -36,6 +36,7 @@ export const mockHostMatches: Record<number, HostMatchManage> = {
       capacity: 4,
       male: { recruitCount: 1 },
       female: { recruitCount: 2 },
+      underCapacityFollowUpRequired: false,
     },
     pendingApplications: [
       { applicationId: 301, applicant: createUser(11, "강민서", "MALE") },
@@ -67,6 +68,7 @@ export const mockHostMatches: Record<number, HostMatchManage> = {
       capacity: 4,
       male: { recruitCount: 1 },
       female: { recruitCount: 2 },
+      underCapacityFollowUpRequired: false,
     },
     pendingApplications: [],
     participants: [
@@ -87,5 +89,27 @@ export const mockHostMatches: Record<number, HostMatchManage> = {
         user: createUser(23, "신청자 C", "FEMALE"),
       },
     ],
+  },
+  // 인원 미달 화면 확인용: 호스트만 있어 「확정 참가자 없음」 상태를 볼 수 있습니다.
+  5: {
+    match: {
+      matchId: 5,
+      status: "RECRUITING",
+      matchTypes: ["MIXED_DOUBLES"],
+      startsAt: "2026-11-24T10:00:00+09:00",
+      endsAt: "2026-11-24T12:00:00+09:00",
+      ...court,
+    },
+    recruitment: {
+      capacity: 4,
+      male: { recruitCount: 1 },
+      female: { recruitCount: 2 },
+      underCapacityFollowUpRequired: true,
+    },
+    pendingApplications: [
+      { applicationId: 501, applicant: createUser(31, "신청자 D", "MALE") },
+      { applicationId: 502, applicant: createUser(32, "신청자 E", "FEMALE") },
+    ],
+    participants: [{ host: true, user: host }],
   },
 };

@@ -10,6 +10,20 @@ const COURT = "망원유수지 테니스장";
 
 export const mockScheduleMatches: ScheduleMatch[] = [
   {
+    matchId: 5,
+    isHost: true,
+    matchStatus: "RECRUITING",
+    startsAt: "2026-11-24T10:00:00+09:00",
+    courtName: COURT,
+    matchTypes: ["MIXED_DOUBLES"],
+    participationFee: 20000,
+    currentParticipantCount: 1,
+    capacity: 4,
+    minNtrp: 2.0,
+    maxNtrp: null,
+    daysUntil: 1,
+  },
+  {
     matchId: 1,
     isHost: false,
     matchStatus: "RECRUITING",

@@ -39,10 +39,34 @@ export type HostMatchManage = {
     capacity: number;
     male: { recruitCount: number };
     female: { recruitCount: number };
+    underCapacityFollowUpRequired: boolean;
   };
   pendingApplications: HostPendingApplication[];
   participants: HostParticipant[];
 };
+
+export type MatchCancelReason =
+  | "WEATHER"
+  | "COURT_RESERVATION_CHANGED"
+  | "NOT_ENOUGH_PLAYERS"
+  | "PERSONAL_SCHEDULE_OR_INJURY"
+  | "OTHER";
+
+export type HostMatchCancellation = {
+  reason: MatchCancelReason;
+  detail: string | null;
+  canceledAt: string;
+};
+
+export const CANCEL_REASON_LABELS: Record<MatchCancelReason, string> = {
+  WEATHER: "날씨 문제",
+  COURT_RESERVATION_CHANGED: "코트 예약 취소 또는 변경",
+  NOT_ENOUGH_PLAYERS: "인원 부족",
+  PERSONAL_SCHEDULE_OR_INJURY: "개인 일정 또는 부상",
+  OTHER: "기타(직접 입력)",
+};
+
+export const CANCEL_DETAIL_MAX_LENGTH = 100;
 
 export type HostMatchManageState = {
   matchId: number;

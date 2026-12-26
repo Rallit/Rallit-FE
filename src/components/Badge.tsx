@@ -8,6 +8,8 @@ const styles = {
     "rounded-(--radius-full) bg-(--bg-secondary-default) text-(color:--fg-neutral-inverse)",
   neutral:
     "rounded-(--radius-small) bg-(--bg-neutral-weak) text-(color:--fg-brand-strong)",
+  alert:
+    "rounded-(--radius-small) bg-(--bg-system-alert) text-(color:--fg-accent-assistive)",
 };
 
 type BadgeProps = PropsWithChildren<{
