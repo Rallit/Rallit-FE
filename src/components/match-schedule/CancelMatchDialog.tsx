@@ -129,6 +129,7 @@ export function CancelMatchDialog({
                 <textarea
                   autoFocus
                   aria-label="직접 입력한 취소 사유"
+                  aria-required="true"
                   placeholder="텍스트를 입력하세요"
                   maxLength={CANCEL_DETAIL_MAX_LENGTH}
                   value={detail}

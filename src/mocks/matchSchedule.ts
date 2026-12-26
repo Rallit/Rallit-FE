@@ -9,7 +9,7 @@ import type {
 const COURT = "망원유수지 테니스장";
 
 export const mockScheduleMatches: ScheduleMatch[] = [
-    {
+  {
     matchId: 5,
     isHost: true,
     matchStatus: "RECRUITING",
