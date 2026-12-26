@@ -1,7 +1,9 @@
+import { ApiError } from "@/apis/client";
 import type {
+  HostMatchCancelRequest,
   HostMatchManage,
   HostMatchUser,
-} from "@/features/match-schedule/hostMatch";
+} from "@/apis/hostMatches.types";
 
 function createUser(
   userId: number,
@@ -19,7 +21,20 @@ function createUser(
 }
 
 const host = createUser(1, "호스트 A", "MALE");
-const court = { courtName: "망원유수지 테니스장", courtNumber: "3" };
+const base = {
+  courtName: "망원유수지 테니스장",
+  courtNumber: "3",
+  // 목 날짜가 지나도 수락과 연장을 확인할 수 있게 먼 미래로 둔다.
+  recruitmentDeadline: "2099-12-31T00:00:00Z",
+  cancellation: null,
+};
+
+const seat = (recruitCount: number, occupiedCount = 0) => ({
+  recruitCount,
+  occupiedCount,
+  remainingCount: recruitCount - occupiedCount,
+});
+const appliedAt = "2026-11-22T10:00:00+09:00";
 
 // 매치 ID와 일시는 매치 현황 목 데이터(matchSchedule.ts)의 호스트 매치와 맞춥니다.
 export const mockHostMatches: Record<number, HostMatchManage> = {
@@ -30,19 +45,29 @@ export const mockHostMatches: Record<number, HostMatchManage> = {
       matchTypes: ["MIXED_DOUBLES"],
       startsAt: "2026-11-25T14:00:00+09:00",
       endsAt: "2026-11-25T16:00:00+09:00",
-      ...court,
+      ...base,
     },
     recruitment: {
       capacity: 4,
-      male: { recruitCount: 1 },
-      female: { recruitCount: 2 },
+      currentParticipantCount: 2,
+      male: seat(1),
+      female: seat(2, 1),
       underCapacityFollowUpRequired: false,
     },
     pendingApplications: [
-      { applicationId: 301, applicant: createUser(11, "강민서", "MALE") },
-      { applicationId: 302, applicant: createUser(12, "이윤경", "FEMALE") },
+      {
+        applicationId: 301,
+        appliedAt,
+        applicant: createUser(11, "강민서", "MALE"),
+      },
+      {
+        applicationId: 302,
+        appliedAt,
+        applicant: createUser(12, "이윤경", "FEMALE"),
+      },
       {
         applicationId: 303,
+        appliedAt,
         applicant: createUser(13, "한줄 두줄까지 가능", "FEMALE"),
       },
     ],
@@ -51,6 +76,7 @@ export const mockHostMatches: Record<number, HostMatchManage> = {
       {
         host: false,
         applicationId: 300,
+        status: "CONFIRMED",
         user: createUser(10, "신청자 A", "FEMALE"),
       },
     ],
@@ -62,12 +88,13 @@ export const mockHostMatches: Record<number, HostMatchManage> = {
       matchTypes: ["MIXED_DOUBLES"],
       startsAt: "2026-11-25T18:00:00+09:00",
       endsAt: "2026-11-25T20:00:00+09:00",
-      ...court,
+      ...base,
     },
     recruitment: {
       capacity: 4,
-      male: { recruitCount: 1 },
-      female: { recruitCount: 2 },
+      currentParticipantCount: 4,
+      male: seat(1, 1),
+      female: seat(2, 2),
       underCapacityFollowUpRequired: false,
     },
     pendingApplications: [],
@@ -76,16 +103,19 @@ export const mockHostMatches: Record<number, HostMatchManage> = {
       {
         host: false,
         applicationId: 311,
+        status: "CONFIRMED",
         user: createUser(21, "신청자 A", "MALE"),
       },
       {
         host: false,
         applicationId: 312,
+        status: "CONFIRMED",
         user: createUser(22, "신청자 B", "FEMALE"),
       },
       {
         host: false,
         applicationId: 313,
+        status: "CONFIRMED",
         user: createUser(23, "신청자 C", "FEMALE"),
       },
     ],
@@ -98,18 +128,105 @@ export const mockHostMatches: Record<number, HostMatchManage> = {
       matchTypes: ["MIXED_DOUBLES"],
       startsAt: "2026-11-24T10:00:00+09:00",
       endsAt: "2026-11-24T12:00:00+09:00",
-      ...court,
+      ...base,
     },
     recruitment: {
       capacity: 4,
-      male: { recruitCount: 1 },
-      female: { recruitCount: 2 },
+      currentParticipantCount: 1,
+      male: seat(1),
+      female: seat(2),
       underCapacityFollowUpRequired: true,
     },
     pendingApplications: [
-      { applicationId: 501, applicant: createUser(31, "신청자 D", "MALE") },
-      { applicationId: 502, applicant: createUser(32, "신청자 E", "FEMALE") },
+      {
+        applicationId: 501,
+        appliedAt,
+        applicant: createUser(31, "신청자 D", "MALE"),
+      },
+      {
+        applicationId: 502,
+        appliedAt,
+        applicant: createUser(32, "신청자 E", "FEMALE"),
+      },
     ],
     participants: [{ host: true, user: host }],
   },
 };
+
+function findMatch(matchId: number) {
+  const data = mockHostMatches[matchId];
+  if (!data) {
+    throw new ApiError("api", "매치를 찾을 수 없습니다.", {
+      status: 404,
+      code: "MATCH_NOT_FOUND",
+    });
+  }
+  return data;
+}
+
+function takeApplication(data: HostMatchManage, applicationId: number) {
+  const index = data.pendingApplications.findIndex(
+    (application) => application.applicationId === applicationId,
+  );
+  if (index < 0) {
+    throw new ApiError("api", "처리할 수 없는 신청입니다.", {
+      status: 409,
+      code: "APPLICATION_NOT_PENDING",
+    });
+  }
+  return data.pendingApplications.splice(index, 1)[0];
+}
+
+export function getMockHostMatch(matchId: number) {
+  return structuredClone(findMatch(matchId));
+}
+
+export function acceptMockApplication(matchId: number, applicationId: number) {
+  const data = findMatch(matchId);
+  const { applicant } = takeApplication(data, applicationId);
+  const { recruitment } = data;
+  const seats =
+    applicant.gender === "MALE" ? recruitment.male : recruitment.female;
+
+  seats.occupiedCount += 1;
+  seats.remainingCount -= 1;
+  recruitment.currentParticipantCount += 1;
+  if (!recruitment.male.remainingCount && !recruitment.female.remainingCount) {
+    recruitment.underCapacityFollowUpRequired = false;
+  }
+  data.participants.push({
+    host: false,
+    applicationId,
+    status: "CONFIRMED",
+    user: applicant,
+  });
+}
+
+export function rejectMockApplication(matchId: number, applicationId: number) {
+  takeApplication(findMatch(matchId), applicationId);
+}
+
+export function cancelMockHostMatch(
+  matchId: number,
+  request: HostMatchCancelRequest,
+) {
+  const data = findMatch(matchId);
+  data.match.status = "CANCELED";
+  data.match.cancellation = {
+    ...request,
+    canceledAt: new Date().toISOString(),
+  };
+  data.recruitment.underCapacityFollowUpRequired = false;
+  data.pendingApplications = [];
+}
+
+export function extendMockRecruitment(matchId: number) {
+  findMatch(matchId).recruitment.underCapacityFollowUpRequired = false;
+}
+
+export function confirmMockHostMatch(matchId: number) {
+  const data = findMatch(matchId);
+  data.match.status = "CONFIRMED";
+  data.recruitment.underCapacityFollowUpRequired = false;
+  data.pendingApplications = [];
+}

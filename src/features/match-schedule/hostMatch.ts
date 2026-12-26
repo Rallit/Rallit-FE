@@ -1,6 +1,5 @@
-import type { MatchType } from "@/apis/matches.types";
+import type { MatchStatus, MatchType } from "@/apis/matches.types";
 import type { OnboardingProfile } from "@/apis/onboarding.types";
-import type { ScheduleMatchStatus } from "@/features/match-schedule/schedule";
 
 type Gender = OnboardingProfile["gender"];
 
@@ -28,7 +27,7 @@ export type HostParticipant = {
 export type HostMatchManage = {
   match: {
     matchId: number;
-    status: ScheduleMatchStatus;
+    status: MatchStatus;
     matchTypes: MatchType[];
     startsAt: string;
     endsAt: string;
