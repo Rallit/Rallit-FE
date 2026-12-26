@@ -1,22 +1,24 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { BottomCTA } from "@/components/BottomCTA";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Calendar } from "@/components/Calendar";
 import { LNB } from "@/components/LNB";
 import { NumberWheel } from "@/components/NumberWheel";
+import { TextButton } from "@/components/TextButton";
 import { SavedTimeChips } from "@/components/home/SavedTimeChips";
-import {
-  HOUR_MS,
-  getReservableDateRange,
-} from "@/features/court-reservation/form";
+import { getReservableDateRange } from "@/features/court-reservation/form";
 import {
   MAX_FILTER_DATES,
   MAX_SAVED_TIMES,
+  emptySchedule,
   toggleDate,
+  withinRange,
   type SavedTime,
   type ScheduleFilter,
+  type TimeRange,
 } from "@/features/home/filters";
 import { LAST_HOUR } from "@/features/match/conditions";
+import { useReservableDateRange } from "@/hooks/useReservableDateRange";
 
 const tabs = [
   { value: "date", label: "날짜" },
@@ -28,8 +30,13 @@ type ScheduleFilterSheetProps = {
   open: boolean;
   value: ScheduleFilter;
   savedTimes: readonly SavedTime[];
-  onSaveTime: (time: SavedTime) => void;
+  /** 저장한 시간을 조회, 저장, 삭제하는 중인지 여부 */
+  savedTimesBusy: boolean;
+  /** 저장한 시간의 조회, 저장, 삭제에 실패했을 때의 안내 문구 */
+  savedTimesMessage: string | null;
+  onSaveTime: (time: TimeRange) => void;
   onRemoveTime: (time: SavedTime) => void;
+  onOpenTimeTab: () => void;
   onApply: (value: ScheduleFilter) => void;
   onDismiss: () => void;
 };
@@ -39,8 +46,11 @@ export function ScheduleFilterSheet({
   open,
   value,
   savedTimes,
+  savedTimesBusy,
+  savedTimesMessage,
   onSaveTime,
   onRemoveTime,
+  onOpenTimeTab,
   onApply,
   onDismiss,
 }: ScheduleFilterSheetProps) {
@@ -57,8 +67,11 @@ export function ScheduleFilterSheet({
           <ScheduleFilterContent
             value={value}
             savedTimes={savedTimes}
+            savedTimesBusy={savedTimesBusy}
+            savedTimesMessage={savedTimesMessage}
             onSaveTime={onSaveTime}
             onRemoveTime={onRemoveTime}
+            onOpenTimeTab={onOpenTimeTab}
             onApply={(next) => dismiss(() => onApply(next))}
           />
         )
@@ -67,65 +80,53 @@ export function ScheduleFilterSheet({
   );
 }
 
-// 선택할 수 있는 범위를 벗어난 날짜를 뺀다. 뺄 날짜가 없으면 그대로 돌려준다.
-function withinRange(
-  schedule: ScheduleFilter,
-  { min, max }: ReturnType<typeof getReservableDateRange>,
-) {
-  const dates = schedule.dates.filter((date) => date >= min && date <= max);
-  return dates.length === schedule.dates.length
-    ? schedule
-    : { ...schedule, dates };
-}
-
 // 시트를 열 때마다 새로 만들어지므로, 임시 선택값은 항상 적용값에서 시작한다.
 function ScheduleFilterContent({
   value,
   savedTimes,
+  savedTimesBusy,
+  savedTimesMessage,
   onSaveTime,
   onRemoveTime,
+  onOpenTimeTab,
   onApply,
 }: Pick<
   ScheduleFilterSheetProps,
-  "value" | "savedTimes" | "onSaveTime" | "onRemoveTime" | "onApply"
+  | "value"
+  | "savedTimes"
+  | "savedTimesBusy"
+  | "savedTimesMessage"
+  | "onSaveTime"
+  | "onRemoveTime"
+  | "onOpenTimeTab"
+  | "onApply"
 >) {
   const tabId = useId();
-  const [range, setRange] = useState(() => getReservableDateRange());
+  const range = useReservableDateRange();
   const [tab, setTab] = useState<(typeof tabs)[number]["value"]>("date");
-  // 적용한 뒤 자정이 지났다면 지난 날짜는 빼고 시작한다.
-  const [draft, setDraft] = useState(() => withinRange(value, range));
-  // 휠은 처음 만들 때만 스크롤 위치를 잡아서, 저장한 시간을 고르면 key를 바꿔 새로 만든다.
+  const [selected, setDraft] = useState(value);
+  // 시트를 열어 둔 채 자정이 지날 수 있어서, 지난 날짜를 뺀 값을 보여 준다.
+  const draft = withinRange(selected, range);
+  // 휠은 처음 만들 때만 스크롤 위치를 잡아서, 저장한 시간을 고르거나 초기화하면 key를 바꿔 새로 만든다.
   const [wheelVersion, setWheelVersion] = useState(0);
 
-  // 시트를 열어 둔 채 자정이 지날 수 있어서, 정시마다 그리고 화면에 돌아올 때 범위를 갱신한다.
-  useEffect(() => {
-    let timer: number;
-    function sync() {
-      window.clearTimeout(timer);
-      const next = getReservableDateRange();
-      setRange((previous) => (previous.min === next.min ? previous : next));
-      setDraft((previous) => withinRange(previous, next));
-      timer = window.setTimeout(sync, HOUR_MS - (Date.now() % HOUR_MS));
-    }
-    sync();
-    window.addEventListener("focus", sync);
-    document.addEventListener("visibilitychange", sync);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("focus", sync);
-      document.removeEventListener("visibilitychange", sync);
-    };
-  }, []);
+  function selectTime({ startHour, endHour }: TimeRange) {
+    setDraft((previous) => ({ ...previous, startHour, endHour }));
+    setWheelVersion((version) => version + 1);
+  }
 
-  const isDraftTime = ({ startHour, endHour }: SavedTime) =>
+  const isDraftTime = ({ startHour, endHour }: TimeRange) =>
     startHour === draft.startHour && endHour === draft.endHour;
-  // 이미 저장한 시간이거나 저장 개수를 다 채웠으면 더 저장할 수 없다.
+  // 조회, 저장, 삭제 중이거나, 이미 저장한 시간이거나, 저장 개수를 다 채웠으면 저장할 수 없다.
   const canSaveTime =
-    savedTimes.length < MAX_SAVED_TIMES && !savedTimes.some(isDraftTime);
-  const message =
-    tab === "date" && draft.dates.length >= MAX_FILTER_DATES
+    !savedTimesBusy &&
+    savedTimes.length < MAX_SAVED_TIMES &&
+    !savedTimes.some(isDraftTime);
+  const dateMessage =
+    draft.dates.length >= MAX_FILTER_DATES
       ? `날짜는 최대 ${MAX_FILTER_DATES}개까지 선택할 수 있어요.`
       : null;
+  const message = tab === "date" ? dateMessage : savedTimesMessage;
   const applyAction = {
     // 갱신되기 전에 누를 수도 있어서, 적용할 때 한 번 더 확인한다.
     onClick: () => onApply(withinRange(draft, getReservableDateRange())),
@@ -138,7 +139,10 @@ function ScheduleFilterContent({
         idPrefix={tabId}
         items={tabs}
         value={tab}
-        onChange={setTab}
+        onChange={(next) => {
+          if (next === "time") onOpenTimeTab();
+          setTab(next);
+        }}
       />
       <div
         id={`${tabId}-panel`}
@@ -161,10 +165,7 @@ function ScheduleFilterContent({
             <SavedTimeChips
               times={savedTimes}
               isSelected={isDraftTime}
-              onSelect={(time) => {
-                setDraft((previous) => ({ ...previous, ...time }));
-                setWheelVersion((version) => version + 1);
-              }}
+              onSelect={selectTime}
               onRemove={onRemoveTime}
             />
             <div
@@ -201,6 +202,18 @@ function ScheduleFilterContent({
                 }
               />
             </div>
+            <div className="flex justify-center">
+              <TextButton
+                label="설정 저장"
+                disabled={!canSaveTime}
+                onClick={() =>
+                  onSaveTime({
+                    startHour: draft.startHour,
+                    endHour: draft.endHour,
+                  })
+                }
+              />
+            </div>
           </div>
         )}
       </div>
@@ -221,13 +234,9 @@ function ScheduleFilterContent({
             primaryAction={{ ...applyAction, children: "적용하기" }}
             secondaryAction={{
               variant: "tertiary",
-              children: "설정 저장",
-              disabled: !canSaveTime,
-              onClick: () =>
-                onSaveTime({
-                  startHour: draft.startHour,
-                  endHour: draft.endHour,
-                }),
+              children: "초기화",
+              // 날짜는 그대로 두고 시간만 전체 범위로 되돌린다.
+              onClick: () => selectTime(emptySchedule),
             }}
           />
         )}

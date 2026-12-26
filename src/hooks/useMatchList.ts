@@ -7,16 +7,27 @@ import { authMode } from "@/platform/authConfig.web";
 
 const MAX_PAGE = 10000;
 
+// 정렬과 필터 조건. page와 size는 Hook이 정한다.
+type MatchQuery = Omit<MatchListParams, "page" | "size">;
+
 type ListState = {
-  sort: MatchListParams["sort"];
+  params: MatchQuery;
+  key: string; // 조건이 바뀌었는지 비교하는 값
   items: HomeMatch[];
   page: number | null;
   hasNext: boolean;
   status: "loading" | "success" | "error" | "outOfRange";
 };
 
-function initialState(sort: MatchListParams["sort"]): ListState {
-  return { sort, items: [], page: null, hasNext: false, status: "loading" };
+function initialState(params: MatchQuery): ListState {
+  return {
+    params,
+    key: JSON.stringify(params),
+    items: [],
+    page: null,
+    hasNext: false,
+    status: "loading",
+  };
 }
 
 function appendMatches(current: HomeMatch[], page: MatchListPage) {
@@ -33,16 +44,18 @@ function appendMatches(current: HomeMatch[], page: MatchListPage) {
 
 export function useMatchList(
   suppliedMatches?: readonly HomeMatch[],
-  sort?: MatchListParams["sort"],
+  params: MatchQuery = {},
 ) {
   const enabled = suppliedMatches === undefined;
   const [state, setState] = useState<ListState | null>(() =>
-    enabled ? initialState(sort) : null,
+    enabled ? initialState(params) : null,
   );
+  // params는 렌더링마다 새 객체이므로 내용으로 비교한다.
+  const key = JSON.stringify(params);
 
-  // 데이터 출처나 정렬이 바뀌면 이전 목록과 페이지를 이어받지 않는다.
+  // 데이터 출처나 조회 조건이 바뀌면 이전 목록과 페이지를 이어받지 않는다.
   if (!enabled && state) setState(null);
-  if (enabled && (!state || state.sort !== sort)) setState(initialState(sort));
+  if (enabled && (!state || state.key !== key)) setState(initialState(params));
 
   useEffect(() => {
     if (!state || state.status !== "loading") return;
@@ -57,14 +70,15 @@ export function useMatchList(
         const result =
           import.meta.env.DEV && authMode === "mock"
             ? (await import("@/mocks/matches")).mockMatchListPage
-            : await getMatches({ sort: request.sort, page, size: 20 }, signal);
+            : await getMatches({ ...request.params, page, size: 20 }, signal);
         if (signal.aborted) return;
 
         const items = appendMatches(request.items, result);
         setState((current) =>
           current === request
             ? {
-                sort: request.sort,
+                params: request.params,
+                key: request.key,
                 items,
                 page: result.page,
                 hasNext: result.hasNext,
@@ -105,7 +119,7 @@ export function useMatchList(
   function refresh() {
     setState((current) =>
       current === state && current?.status === "outOfRange"
-        ? initialState(current.sort)
+        ? initialState(current.params)
         : current,
     );
   }

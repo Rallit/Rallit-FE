@@ -4,7 +4,12 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { Checkbox } from "@/components/Checkbox";
 import { RangeSlider } from "@/components/RangeSlider";
 import { SelectionChip } from "@/components/SelectionChip";
-import { toggleMatchType, type ConditionFilter } from "@/features/home/filters";
+import { TextButton } from "@/components/TextButton";
+import {
+  emptyConditions,
+  toggleMatchType,
+  type ConditionFilter,
+} from "@/features/home/filters";
 import {
   MAX_NTRP,
   MIN_NTRP,
@@ -19,6 +24,8 @@ type ConditionFilterSheetProps = {
   value: ConditionFilter;
   /** 마지막으로 적용한 조건. 없으면 null이다. */
   recentValue: ConditionFilter | null;
+  /** 이전 설정의 조회나 저장에 실패했을 때의 안내 문구 */
+  recentMessage: string | null;
   onApply: (value: ConditionFilter) => void;
   onDismiss: () => void;
 };
@@ -28,6 +35,7 @@ export function ConditionFilterSheet({
   open,
   value,
   recentValue,
+  recentMessage,
   onApply,
   onDismiss,
 }: ConditionFilterSheetProps) {
@@ -44,6 +52,7 @@ export function ConditionFilterSheet({
           <ConditionFilterContent
             value={value}
             recentValue={recentValue}
+            recentMessage={recentMessage}
             onApply={(next) => dismiss(() => onApply(next))}
           />
         )
@@ -61,13 +70,25 @@ const titleStyle =
 function ConditionFilterContent({
   value,
   recentValue,
+  recentMessage,
   onApply,
-}: Pick<ConditionFilterSheetProps, "value" | "recentValue" | "onApply">) {
+}: Pick<
+  ConditionFilterSheetProps,
+  "value" | "recentValue" | "recentMessage" | "onApply"
+>) {
   const typeLabelId = useId();
   const [draft, setDraft] = useState(value);
 
   return (
     <>
+      <TextButton
+        label="이전 설정 불러오기"
+        className="ml-(--spacing-padding-large)"
+        disabled={recentValue === null}
+        onClick={() => {
+          if (recentValue) setDraft(recentValue);
+        }}
+      />
       <section className={sectionStyle}>
         <h3 id={typeLabelId} className={titleStyle}>
           희망 매치 유형
@@ -120,20 +141,24 @@ function ConditionFilterContent({
           onChange={(ntrp) => setDraft({ ...draft, ntrp })}
         />
       </section>
-      <div className="pt-(--spacing-padding-large)">
+      <div className="relative pt-(--spacing-padding-large)">
+        {/* 본문과 버튼 간격을 유지하도록, 안내 문구는 그 여백 위에 겹쳐 둔다. */}
+        <p
+          role="status"
+          className="typography-caption-r-regular absolute inset-x-0 -top-0.5 m-0 px-(--spacing-padding-large) text-(color:--fg-neutral-tertiary)"
+        >
+          {recentMessage}
+        </p>
         <BottomCTA
           layout="horizontal"
-          primaryAction={{ children: "적용", onClick: () => onApply(draft) }}
+          primaryAction={{
+            children: "적용하기",
+            onClick: () => onApply(draft),
+          }}
           secondaryAction={{
             variant: "tertiary",
-            // 좁은 화면에서도 시안처럼 한 줄로 보이게 한다.
-            children: (
-              <span className="whitespace-nowrap">이전 설정 불러오기</span>
-            ),
-            disabled: recentValue === null,
-            onClick: () => {
-              if (recentValue) setDraft(recentValue);
-            },
+            children: "초기화",
+            onClick: () => setDraft(emptyConditions),
           }}
         />
       </div>
