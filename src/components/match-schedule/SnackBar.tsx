@@ -4,7 +4,7 @@ import closeIcon from "../../../assets/icons/close.svg";
 
 type SnackBarProps = {
   message: string | null;
-  onUndo: () => void;
+  onUndo?: () => void;
   onClose: () => void;
 };
 
@@ -16,13 +16,15 @@ export function SnackBar({ message, onUndo, onClose }: SnackBarProps) {
           <p className="typography-body-medium m-0 min-w-0 flex-1 wrap-anywhere break-keep text-(color:--fg-neutral-default)">
             {message}
           </p>
-          <ActionButton
-            variant="tertiary"
-            onClick={onUndo}
-            className="shrink-0"
-          >
-            취소
-          </ActionButton>
+          {onUndo && (
+            <ActionButton
+              variant="tertiary"
+              onClick={onUndo}
+              className="shrink-0"
+            >
+              취소
+            </ActionButton>
+          )}
           <div className="-my-(--spacing-padding-medium) flex items-center self-stretch border-0 border-l border-solid border-(--border-neutral-default) pl-(--spacing-gap-medium)">
             <IconButton
               aria-label="알림 닫기"

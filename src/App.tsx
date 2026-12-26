@@ -20,13 +20,13 @@ import PlayersPage from "@/pages/PlayersPage";
 import {
   HOST_MATCH_COMPLETE_PATH,
   HOST_MATCH_NEW_PATH,
-  HOST_MATCH_PREVIEW_PATH,
+  HOST_MATCH_MANAGE_PATH,
 } from "@/features/host-match/form";
 import { ENDED_MATCHES_PATH } from "@/features/home/endedMatches";
 import { SCHEDULE_PENDING_PATH } from "@/features/match-schedule/schedule";
 import HostMatchCompletePage from "@/pages/HostMatchCompletePage";
 import HostMatchNewPage from "@/pages/HostMatchNewPage";
-import HostMatchPreviewPage from "@/pages/HostMatchPreviewPage";
+import HostMatchManagePage from "@/pages/HostMatchManagePage";
 
 function AuthStatusGate() {
   const { authState, retry } = useAuthContext();
@@ -136,8 +136,8 @@ export default function App() {
             element={<HostMatchCompletePage />}
           />
           <Route
-            path={HOST_MATCH_PREVIEW_PATH}
-            element={<HostMatchPreviewPage />}
+            path={HOST_MATCH_MANAGE_PATH}
+            element={<HostMatchManagePage />}
           />
         </Route>
 

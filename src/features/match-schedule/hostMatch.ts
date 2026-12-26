@@ -1,61 +1,13 @@
-import type { MatchStatus, MatchType } from "@/apis/matches.types";
-import type { OnboardingProfile } from "@/apis/onboarding.types";
+import { ApiError } from "@/apis/client";
+import type {
+  HostMatchUser,
+  HostParticipant,
+  MatchCancelReason,
+} from "@/apis/hostMatches.types";
 
-type Gender = OnboardingProfile["gender"];
-
-// GET /api/v1/host/matches/{matchId}/applications 응답 중 화면에서 쓰는 필드
-export type HostMatchUser = {
-  userId: number;
-  nickname: string;
-  profileImageUrl: string | null;
-  gender: Gender;
-  ntrp: number;
-  experienceYears: number | null;
-};
-
-export type HostPendingApplication = {
-  applicationId: number;
-  applicant: HostMatchUser;
-};
-
-export type HostParticipant = {
-  host: boolean;
-  applicationId?: number;
-  user: HostMatchUser;
-};
-
-export type HostMatchManage = {
-  match: {
-    matchId: number;
-    status: MatchStatus;
-    matchTypes: MatchType[];
-    startsAt: string;
-    endsAt: string;
-    courtName: string;
-    courtNumber: string | null;
-  };
-  recruitment: {
-    capacity: number;
-    male: { recruitCount: number };
-    female: { recruitCount: number };
-    underCapacityFollowUpRequired: boolean;
-  };
-  pendingApplications: HostPendingApplication[];
-  participants: HostParticipant[];
-};
-
-export type MatchCancelReason =
-  | "WEATHER"
-  | "COURT_RESERVATION_CHANGED"
-  | "NOT_ENOUGH_PLAYERS"
-  | "PERSONAL_SCHEDULE_OR_INJURY"
-  | "OTHER";
-
-export type HostMatchCancellation = {
-  reason: MatchCancelReason;
-  detail: string | null;
-  canceledAt: string;
-};
+export function getHostMatchPath(matchId: number) {
+  return `/host/matches/${matchId}`;
+}
 
 export const CANCEL_REASON_LABELS: Record<MatchCancelReason, string> = {
   WEATHER: "날씨 문제",
@@ -67,55 +19,32 @@ export const CANCEL_REASON_LABELS: Record<MatchCancelReason, string> = {
 
 export const CANCEL_DETAIL_MAX_LENGTH = 100;
 
-export type HostMatchManageState = {
-  matchId: number;
-};
-
-export const GENDER_LABELS: Record<Gender, string> = {
+export const GENDER_LABELS: Record<HostMatchUser["gender"], string> = {
   MALE: "남성",
   FEMALE: "여성",
 };
 
-// 임시: BE는 수락 즉시 확정이라 「입금 대기」 상태가 아직 없습니다.
-// 12/23 회의록의 참가 확정 흐름이 구현되면 응답 값으로 바꿉니다.
-export const ACCEPTED_PARTICIPANT_LABEL = "입금 대기 중";
-export const CONFIRMED_PARTICIPANT_LABEL = "참가자";
-
-// 수락한 신청은 참가자 뒤에 수락한 순서로 붙이고, 거절한 신청은 목록에서 뺍니다.
-export function applyDecisions(
-  data: HostMatchManage,
-  acceptedIds: readonly number[],
-  rejectedIds: readonly number[],
-) {
-  const accepted = acceptedIds.flatMap((id) => {
-    const application = data.pendingApplications.find(
-      ({ applicationId }) => applicationId === id,
-    );
-    return application
-      ? [{ host: false, applicationId: id, user: application.applicant }]
-      : [];
-  });
-
-  return {
-    pendingApplications: data.pendingApplications.filter(
-      ({ applicationId }) =>
-        !acceptedIds.includes(applicationId) &&
-        !rejectedIds.includes(applicationId),
-    ),
-    participants: [...data.participants, ...accepted],
-  };
+export function getParticipantLabel({ status }: HostParticipant) {
+  return status === "PAYMENT_PENDING" ? "입금 대기 중" : "참가자";
 }
 
-// 남녀 자리는 따로 셉니다. 호스트는 모집 인원에 포함되지 않습니다.
-export function hasOpenSeat(
-  recruitment: HostMatchManage["recruitment"],
-  participants: readonly HostParticipant[],
-  gender: Gender,
-) {
-  const occupied = participants.filter(
-    ({ host, user }) => !host && user.gender === gender,
-  ).length;
-  const seats = gender === "MALE" ? recruitment.male : recruitment.female;
+// 임시 문구: 실패 안내는 디자인 확정 전이다.
+const ACTION_ERROR_MESSAGES: Record<string, string> = {
+  SEAT_UNAVAILABLE: "남은 자리가 없어요",
+  APPLICATION_NOT_PENDING: "이미 처리된 신청이에요",
+  APPLICATION_NOT_FOUND: "이미 처리된 신청이에요",
+  MATCH_NOT_RECRUITING: "모집 중인 매치가 아니에요",
+  MATCH_RECRUITMENT_CLOSED: "모집이 마감됐어요",
+  MATCH_NOT_UNDER_CAPACITY: "매치 상태가 바뀌었어요",
+  MATCH_NO_PARTICIPANTS: "수락한 참가자가 없어요",
+  MATCH_NOT_CANCELABLE: "이미 취소됐거나 끝난 매치예요",
+  MATCH_CANCEL_CLOSED: "경기가 시작돼 취소할 수 없어요",
+};
 
-  return occupied < seats.recruitCount;
+export function getActionErrorMessage(error: unknown) {
+  const code = error instanceof ApiError ? error.code : undefined;
+  return (
+    (code && ACTION_ERROR_MESSAGES[code]) ??
+    "처리하지 못했어요. 다시 시도해주세요"
+  );
 }

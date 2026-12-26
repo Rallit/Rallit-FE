@@ -1,8 +1,6 @@
+import type { HostMatchCancellation } from "@/apis/hostMatches.types";
 import { formatDateTime } from "@/features/match-detail/format";
-import {
-  CANCEL_REASON_LABELS,
-  type HostMatchCancellation,
-} from "@/features/match-schedule/hostMatch";
+import { CANCEL_REASON_LABELS } from "@/features/match-schedule/hostMatch";
 import warningIcon from "../../../assets/icons/warning-round.svg";
 
 type CancellationSummaryProps = {

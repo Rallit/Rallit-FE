@@ -37,7 +37,7 @@ const seat = (recruitCount: number, occupiedCount = 0) => ({
 const appliedAt = "2026-11-22T10:00:00+09:00";
 
 // 매치 ID와 일시는 매치 현황 목 데이터(matchSchedule.ts)의 호스트 매치와 맞춥니다.
-export const mockHostMatches: Record<number, HostMatchManage> = {
+const mockHostMatches: Record<number, HostMatchManage> = {
   2: {
     match: {
       matchId: 2,

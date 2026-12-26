@@ -5,8 +5,7 @@ import { Checkbox } from "@/components/Checkbox";
 import { DaySelector } from "@/components/DaySelector";
 import { FilterChip } from "@/components/FilterChip";
 import { ScheduleMatchCard } from "@/components/match-schedule/ScheduleMatchCard";
-import { HOST_MATCH_PREVIEW_PATH } from "@/features/host-match/form";
-import type { HostMatchManageState } from "@/features/match-schedule/hostMatch";
+import { getHostMatchPath } from "@/features/match-schedule/hostMatch";
 import {
   PENDING_STATUS_LABELS,
   SCHEDULE_PENDING_PATH,
@@ -22,6 +21,7 @@ import {
   mockPendingApplications,
   mockScheduleMatches,
 } from "@/mocks/matchSchedule";
+import { authMode } from "@/platform/authConfig.web";
 
 const mockWeekdays = ["월", "화", "수", "목", "금", "토", "일"];
 const mockDays = mockWeekdays.map((weekday, index) => {
@@ -44,12 +44,12 @@ const getDay = (match: ScheduleMatch) => Number(match.startsAt.slice(8, 10));
 function ScheduleMatchItem({ match }: { match: ScheduleMatch }) {
   const card = <ScheduleMatchCard match={match} />;
 
-  if (!match.isHost) return card;
+  // 임시: 목록이 목 데이터인 동안 실제 서버의 다른 매치가 열리지 않도록 목 모드에서만 연결한다.
+  if (!match.isHost || authMode !== "mock") return card;
 
   return (
     <Link
-      to={HOST_MATCH_PREVIEW_PATH}
-      state={{ matchId: match.matchId } satisfies HostMatchManageState}
+      to={getHostMatchPath(match.matchId)}
       className="block rounded-(--radius-large) text-inherit no-underline"
     >
       {card}

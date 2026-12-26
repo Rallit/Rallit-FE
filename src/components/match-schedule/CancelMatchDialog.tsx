@@ -1,10 +1,10 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import type { MatchCancelReason } from "@/apis/hostMatches.types";
 import { ActionButton } from "@/components/ActionButton";
 import { Select } from "@/components/Select";
 import {
   CANCEL_DETAIL_MAX_LENGTH,
   CANCEL_REASON_LABELS,
-  type MatchCancelReason,
 } from "@/features/match-schedule/hostMatch";
 
 const REASONS = Object.keys(CANCEL_REASON_LABELS) as MatchCancelReason[];
@@ -12,6 +12,8 @@ const REASONS = Object.keys(CANCEL_REASON_LABELS) as MatchCancelReason[];
 type CancelMatchDialogProps = {
   hasConfirmedGuest: boolean;
   initialReason?: MatchCancelReason;
+  submitting: boolean;
+  errorMessage: string | null;
   onClose: () => void;
   onSubmit: (reason: MatchCancelReason, detail: string | null) => void;
 };
@@ -19,6 +21,8 @@ type CancelMatchDialogProps = {
 export function CancelMatchDialog({
   hasConfirmedGuest,
   initialReason,
+  submitting,
+  errorMessage,
   onClose,
   onSubmit,
 }: CancelMatchDialogProps) {
@@ -31,7 +35,8 @@ export function CancelMatchDialog({
   const [menuOpen, setMenuOpen] = useState(false);
 
   const other = reason === "OTHER";
-  const canSubmit = reason !== null && (!other || detail.trim() !== "");
+  const canSubmit =
+    !submitting && reason !== null && (!other || detail.trim() !== "");
   const reasonLabel = reason ? CANCEL_REASON_LABELS[reason] : undefined;
 
   useLayoutEffect(() => {
@@ -153,6 +158,14 @@ export function CancelMatchDialog({
               ? "한 번 취소한 매치는 복구할 수 없고,\n확정된 참가자 모두에게 취소 사유가 안내돼요."
               : "한 번 취소한 매치는 복구할 수 없어요."}
           </p>
+          {errorMessage && (
+            <p
+              role="alert"
+              className="typography-caption-r-regular m-0 text-center break-keep text-(color:--fg-system-error)"
+            >
+              {errorMessage}
+            </p>
+          )}
         </div>
 
         <div className="flex gap-(--spacing-gap-small) px-(--spacing-padding-large) py-(--spacing-padding-extra-large)">
@@ -163,6 +176,7 @@ export function CancelMatchDialog({
             size="M"
             fullWidth
             disabled={!canSubmit}
+            aria-busy={submitting}
             className="whitespace-nowrap"
             onClick={() => {
               if (reason) onSubmit(reason, other ? detail.trim() : null);
