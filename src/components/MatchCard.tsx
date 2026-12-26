@@ -5,34 +5,42 @@ import { Divider } from "./Divider";
 import { Profile } from "./Profile";
 import { useSignedImage } from "@/hooks/useSignedImage";
 
+type Recruitment = {
+  price: number;
+  participantCount: number;
+  capacity: number;
+};
+
 type MatchCardProps = {
   dateLabel: string;
   courtName: string;
   matchType: string;
   skillLevel: string;
-  price: number;
-  participantCount: number;
-  capacity: number;
   courtImage?: string;
   courtImagePath?: string | null;
 } & (
-  | {
+  | (Recruitment & {
       variant: "vertical";
       href: string;
       tags: readonly string[];
       participants?: readonly { id: string; image?: string | null }[];
-    }
-  | {
+    })
+  | (Recruitment & {
       variant: "list";
       href?: string;
       recruitmentLabel: string;
       region: string;
       regionMatches?: boolean;
-    }
-  | {
+    })
+  | (Recruitment & {
       variant: "home-list";
       href?: string;
       recruitmentLabel: string;
+    })
+  | {
+      variant: "ended-list";
+      href?: string;
+      remaining: { label: string; urgent: boolean };
     }
 );
 
@@ -42,6 +50,8 @@ const cardStyles = {
   vertical: "max-w-72 shadow-[0_2px_30px_var(--gray-alpha-200)]",
   list: "grid-cols-[min(148px,48%)_minmax(0,1fr)] gap-(--spacing-gap-medium) p-(--spacing-padding-large)",
   "home-list":
+    "grid-cols-[112px_minmax(0,1fr)] gap-(--spacing-gap-medium) p-(--spacing-padding-small)",
+  "ended-list":
     "grid-cols-[112px_minmax(0,1fr)] gap-(--spacing-gap-medium) p-(--spacing-padding-small)",
 };
 
@@ -55,25 +65,27 @@ const priceStyles = {
 export function MatchCard(props: MatchCardProps) {
   const { variant, href, dateLabel, courtName, matchType, skillLevel } = props;
   const vertical = variant === "vertical";
-  const homeList = variant === "home-list";
+  const compact = variant === "home-list" || variant === "ended-list";
   const signedImage = useSignedImage(props.courtImagePath);
   const courtImage = signedImage.url ?? props.courtImage;
   const handleImageError = signedImage.url
     ? signedImage.handleError
     : undefined;
-  const participantCount = `${props.participantCount}/${props.capacity}`;
-  const price = (
+  const participantCount =
+    props.variant !== "ended-list" &&
+    `${props.participantCount}/${props.capacity}`;
+  const price = props.variant !== "ended-list" && (
     <span
-      className={`relative max-w-full rounded-(--radius-small) bg-(--bg-layer-overlay) py-(--spacing-padding-micro) text-center text-(color:--fg-neutral-inverse) wrap-anywhere ${priceStyles[variant]}`}
+      className={`relative max-w-full rounded-(--radius-small) bg-(--bg-layer-overlay) py-(--spacing-padding-micro) text-center text-(color:--fg-neutral-inverse) wrap-anywhere ${priceStyles[props.variant]}`}
     >
       {priceFormat.format(props.price)}원
     </span>
   );
   const requirements = (
     <div
-      className={`typography-label-r-medium flex items-center gap-y-(--spacing-gap-micro) ${homeList ? "wrap-anywhere break-keep" : "flex-wrap"} ${vertical ? "gap-x-(--spacing-gap-medium) text-(color:--fg-neutral-secondary)" : "gap-x-(--spacing-gap-micro) text-(color:--fg-neutral-tertiary)"}`}
+      className={`typography-label-r-medium flex items-center gap-y-(--spacing-gap-micro) ${compact ? "wrap-anywhere break-keep" : "flex-wrap"} ${vertical ? "gap-x-(--spacing-gap-medium) text-(color:--fg-neutral-secondary)" : "gap-x-(--spacing-gap-micro) text-(color:--fg-neutral-tertiary)"}`}
     >
-      <span className={homeList ? "max-w-1/2 shrink-0" : undefined}>
+      <span className={compact ? "max-w-1/2 shrink-0" : undefined}>
         {matchType}
       </span>
       <Divider orientation="vertical" length={16} />
@@ -127,16 +139,16 @@ export function MatchCard(props: MatchCardProps) {
       ) : (
         <>
           <div
-            className={`relative box-border flex items-end justify-end overflow-hidden bg-(--bg-neutral-weak) ${homeList ? "h-28 self-center rounded-(--radius-small) p-(--spacing-padding-micro)" : "h-32 rounded-(--radius-medium) p-(--spacing-padding-small)"}`}
+            className={`relative box-border flex items-end justify-end overflow-hidden bg-(--bg-neutral-weak) ${compact ? "h-28 self-center rounded-(--radius-small) p-(--spacing-padding-micro)" : "h-32 rounded-(--radius-medium) p-(--spacing-padding-small)"}`}
           >
             {courtImage && (
               <img
-                key={homeList ? courtImage : undefined}
+                key={compact ? courtImage : undefined}
                 src={courtImage}
                 alt=""
                 onError={
                   handleImageError ??
-                  (homeList
+                  (compact
                     ? (event) => {
                         event.currentTarget.hidden = true;
                       }
@@ -150,9 +162,18 @@ export function MatchCard(props: MatchCardProps) {
           <div className="flex min-w-0 flex-col justify-between gap-(--spacing-gap-small)">
             <div className="grid gap-(--spacing-gap-small)">
               <div className="flex flex-wrap gap-(--spacing-gap-micro)">
-                <Badge fitContent={homeList}>
-                  {props.recruitmentLabel} {participantCount}
-                </Badge>
+                {props.variant === "ended-list" ? (
+                  <Badge
+                    variant={props.remaining.urgent ? "alert" : "brand"}
+                    fitContent
+                  >
+                    {props.remaining.label}
+                  </Badge>
+                ) : (
+                  <Badge fitContent={compact}>
+                    {props.recruitmentLabel} {participantCount}
+                  </Badge>
+                )}
                 {variant === "list" && (
                   <Badge variant={props.regionMatches ? "brand" : "blue"}>
                     {props.region}
@@ -160,7 +181,7 @@ export function MatchCard(props: MatchCardProps) {
                 )}
               </div>
               <div
-                className={`grid wrap-anywhere ${homeList ? "break-keep" : "gap-(--spacing-gap-micro)"}`}
+                className={`grid wrap-anywhere ${compact ? "break-keep" : "gap-(--spacing-gap-micro)"}`}
               >
                 <p className="typography-label-l-bold m-0">{dateLabel}</p>
                 <h3 className="typography-label-r-medium m-0">{courtName}</h3>
