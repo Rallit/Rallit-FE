@@ -26,8 +26,6 @@ import { useRecentConditions } from "@/hooks/useRecentConditions";
 import { useReservableDateRange } from "@/hooks/useReservableDateRange";
 import { useSavedTimes } from "@/hooks/useSavedTimes";
 
-// #124의 저장 API 연동까지 마치기 전에는 운영 환경에서 필터를 열 수 없다.
-const filtersEnabled = import.meta.env.DEV;
 const disabledChipStyle = "disabled:bg-(--bg-state-disabled)";
 
 type HomePageProps = {
@@ -142,8 +140,6 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
           <FilterChip
             label={filterLabel("일시", scheduleCount)}
             selected={scheduleCount > 0}
-            disabled={!filtersEnabled}
-            className={disabledChipStyle}
             aria-haspopup="dialog"
             aria-controls={scheduleSheetId}
             aria-expanded={openSheet === "schedule"}
@@ -158,8 +154,6 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
             chip={{
               label: filterLabel("지역", areaCount),
               selected: areaCount > 0,
-              disabled: !filtersEnabled,
-              className: disabledChipStyle,
             }}
             title="주 활동지역"
             maxAreas={MAX_FILTER_AREAS}
@@ -181,8 +175,6 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
           <FilterChip
             label={filterLabel("조건", conditionCount)}
             selected={conditionCount > 0}
-            disabled={!filtersEnabled}
-            className={disabledChipStyle}
             aria-haspopup="dialog"
             aria-controls={conditionSheetId}
             aria-expanded={openSheet === "conditions"}
