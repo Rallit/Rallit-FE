@@ -39,6 +39,7 @@ export type HostMatchManage = {
     capacity: number;
     male: { recruitCount: number };
     female: { recruitCount: number };
+    underCapacityFollowUpRequired: boolean;
   };
   pendingApplications: HostPendingApplication[];
   participants: HostParticipant[];

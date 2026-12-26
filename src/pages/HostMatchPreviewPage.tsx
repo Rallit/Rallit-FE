@@ -10,6 +10,10 @@ import { PageLayout } from "@/components/layout/PageLayout";
 import { CancellationSummary } from "@/components/match-schedule/CancellationSummary";
 import { CancelMatchDialog } from "@/components/match-schedule/CancelMatchDialog";
 import { SnackBar } from "@/components/match-schedule/SnackBar";
+import {
+  type FollowUpChoice,
+  UnderCapacityCard,
+} from "@/components/match-schedule/UnderCapacityCard";
 import { ProfileCard } from "@/components/ProfileCard";
 import { Toast } from "@/components/Toast";
 import {
@@ -59,18 +63,30 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
   const [lastRejected, setLastRejected] =
     useState<HostPendingApplication | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelDialog, setCancelDialog] = useState<{
+    initialReason?: MatchCancelReason;
+  } | null>(null);
   const [cancellation, setCancellation] =
     useState<HostMatchCancellation | null>(null);
+  const [followUp, setFollowUp] = useState<Exclude<
+    FollowUpChoice,
+    "CANCEL"
+  > | null>(null);
 
   const { match, recruitment } = data;
-  const confirmed = match.status === "CONFIRMED";
+  const confirmed = match.status === "CONFIRMED" || followUp === "CONFIRM";
   const canceled = cancellation !== null;
   const { pendingApplications, participants } = applyDecisions(
     data,
     acceptedIds,
     rejectedIds,
   );
+  const hasConfirmedGuest = participants.some(({ host }) => !host);
+  const showFollowUp =
+    recruitment.underCapacityFollowUpRequired &&
+    followUp === null &&
+    !canceled &&
+    participants.length < recruitment.capacity;
   const courtTitle = match.courtNumber
     ? `${match.courtName} ${match.courtNumber}번 코트`
     : match.courtName;
@@ -99,9 +115,21 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
 
   function cancelMatch(reason: MatchCancelReason, detail: string | null) {
     setCancellation({ reason, detail, canceledAt: new Date().toISOString() });
-    setCancelOpen(false);
+    setCancelDialog(null);
     setToastMessage(null);
     setLastRejected(null);
+  }
+
+  function decideFollowUp(choice: FollowUpChoice) {
+    if (choice === "CANCEL") {
+      setCancelDialog({ initialReason: "NOT_ENOUGH_PLAYERS" });
+      return;
+    }
+    if (choice === "CONFIRM") {
+      setToastMessage(null);
+      setLastRejected(null);
+    }
+    setFollowUp(choice);
   }
   return (
     <PageLayout
@@ -130,7 +158,7 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
               {
                 label: "매치 취소하기",
                 tone: "danger",
-                onSelect: () => setCancelOpen(true),
+                onSelect: () => setCancelDialog({}),
               },
             ]}
           />
@@ -145,6 +173,10 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
             {canceled ? (
               <Badge variant="alert" fitContent>
                 취소된 매치
+              </Badge>
+            ) : showFollowUp ? (
+              <Badge variant="neutral" fitContent>
+                인원 미달
               </Badge>
             ) : (
               <Badge variant={confirmed ? "blue-inverse" : "brand"} fitContent>
@@ -172,9 +204,17 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
             <GoalProgress
               current={participants.length}
               goal={recruitment.capacity}
+              tone={showFollowUp ? "danger" : "default"}
             />
           )}
         </section>
+
+        {showFollowUp && (
+          <UnderCapacityCard
+            hasConfirmedGuest={hasConfirmedGuest}
+            onDecide={decideFollowUp}
+          />
+        )}
 
         {cancellation && <CancellationSummary cancellation={cancellation} />}
 
@@ -268,10 +308,11 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
           onClose={() => setLastRejected(null)}
         />
       </div>
-      {cancelOpen && (
+      {cancelDialog && (
         <CancelMatchDialog
-          hasConfirmedGuest={participants.some(({ host }) => !host)}
-          onClose={() => setCancelOpen(false)}
+          hasConfirmedGuest={hasConfirmedGuest}
+          initialReason={cancelDialog.initialReason}
+          onClose={() => setCancelDialog(null)}
           onSubmit={cancelMatch}
         />
       )}
