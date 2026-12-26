@@ -15,6 +15,7 @@ import OnboardingPage from "@/pages/OnboardingPage";
 import MatchDetailPage from "@/pages/MatchDetailPage";
 import NotificationsPage from "@/pages/NotificationsPage";
 import PendingApplicationsPage from "@/pages/PendingApplicationsPage";
+import PlayersPage from "@/pages/PlayersPage";
 import {
   HOST_MATCH_COMPLETE_PATH,
   HOST_MATCH_NEW_PATH,
@@ -116,10 +117,7 @@ export default function App() {
               index
               element={authState.status === "authenticated" && <HomePage />}
             />
-            <Route
-              path="players"
-              element={<MainTabPlaceholder title="플레이어" />}
-            />
+            <Route path="players" element={<PlayersPage />} />
             <Route path="schedule" element={<MatchSchedulePage />} />
             <Route path="my" element={<MainTabPlaceholder title="마이" />} />
           </Route>
