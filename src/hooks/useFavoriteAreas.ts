@@ -8,6 +8,9 @@ function withFavorite(ids: string[], id: string, favorite: boolean) {
   return favorite ? [...ids, id] : ids.filter((item) => item !== id);
 }
 
+// 홈에 다시 들어와도 변경 순서가 이어지도록 훅 밖에 둔다.
+let changeQueue = Promise.resolve();
+
 export function useFavoriteAreas() {
   const [ids, setIds] = useState<string[]>([]);
   const [status, setStatus] = useState<FavoriteStatus>("idle");
@@ -18,8 +21,6 @@ export function useFavoriteAreas() {
   const confirmed = useRef(new Set<string>());
   // 지역별로 마지막에 보낸 변경의 번호
   const latestChanges = useRef(new Map<string, number>());
-  // 변경 요청은 누른 순서대로 하나씩 보낸다.
-  const changeQueue = useRef(Promise.resolve());
 
   // 홈을 벗어나면 진행 중인 조회를 취소한다. 추가와 해제 요청은 취소하지 않는다.
   useEffect(
@@ -37,6 +38,8 @@ export function useFavoriteAreas() {
     request.current = controller;
     setStatus("loading");
     try {
+      await changeQueue;
+      if (controller.signal.aborted) return;
       const codes = await getFavoriteAreaCodes(controller.signal);
       if (controller.signal.aborted) return;
       loaded.current = true;
@@ -57,7 +60,7 @@ export function useFavoriteAreas() {
     latestChanges.current.set(id, changeId);
     setChangeFailed(false);
     setIds((current) => withFavorite(current, id, favorite));
-    changeQueue.current = changeQueue.current.then(async () => {
+    changeQueue = changeQueue.then(async () => {
       try {
         await setFavoriteArea(id, favorite);
         if (favorite) confirmed.current.add(id);

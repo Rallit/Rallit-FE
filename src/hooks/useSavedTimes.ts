@@ -21,8 +21,8 @@ export function useSavedTimes() {
   const [changeError, setChangeError] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
   const loaded = useRef(false);
-  // 삭제 요청 중인 항목이 조회 결과에 다시 나타나지 않게 한다.
-  const removingIds = useRef(new Set<number>());
+  // 삭제한 항목이 늦게 온 조회 결과로 되살아나지 않게 한다.
+  const removedIds = useRef(new Set<number>());
 
   function cancel() {
     request.current?.abort();
@@ -44,7 +44,7 @@ export function useSavedTimes() {
       if (controller.signal.aborted) return;
       loaded.current = true;
       setTimes(
-        saved.filter(({ id }) => !removingIds.current.has(id)).map(toSavedTime),
+        saved.filter(({ id }) => !removedIds.current.has(id)).map(toSavedTime),
       );
     } catch {
       if (!controller.signal.aborted) setLoadFailed(true);
@@ -93,7 +93,7 @@ export function useSavedTimes() {
 
   // 누르면 바로 지우고, 실패하면 되돌린다.
   async function remove(time: SavedTime) {
-    removingIds.current.add(time.id);
+    removedIds.current.add(time.id);
     setChangeError(null);
     setTimes((current) => current.filter(({ id }) => id !== time.id));
     try {
@@ -102,6 +102,7 @@ export function useSavedTimes() {
       // 이미 삭제된 항목이면 성공한 것으로 본다.
       if (error instanceof ApiError && error.code === "SAVED_TIME_NOT_FOUND")
         return;
+      removedIds.current.delete(time.id);
       // 목록은 저장한 순서이고 id도 그 순서로 커진다.
       setTimes((current) =>
         [...current.filter(({ id }) => id !== time.id), time].sort(
@@ -109,8 +110,6 @@ export function useSavedTimes() {
         ),
       );
       setChangeError("시간을 삭제하지 못했어요.");
-    } finally {
-      removingIds.current.delete(time.id);
     }
   }
 

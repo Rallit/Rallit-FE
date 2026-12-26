@@ -7,6 +7,9 @@ import {
   type ConditionFilter,
 } from "@/features/home/filters";
 
+// 홈에 다시 들어와도 저장 순서가 이어지도록 훅 밖에 둔다.
+let saveQueue = Promise.resolve();
+
 export function useRecentConditions() {
   // 저장한 조건이 없거나 아직 불러오지 않았으면 null이다.
   const [value, setValue] = useState<ConditionFilter | null>(null);
@@ -16,8 +19,6 @@ export function useRecentConditions() {
   const loaded = useRef(false);
   // 서버에 저장된 것으로 확인한 값. undefined는 아직 모른다는 뜻이다.
   const confirmed = useRef<ConditionFilter | null | undefined>(undefined);
-  // 저장 요청은 적용한 순서대로 하나씩 보낸다.
-  const saveQueue = useRef(Promise.resolve());
   const latestSaveId = useRef(0);
 
   function cancel() {
@@ -35,6 +36,8 @@ export function useRecentConditions() {
     request.current = controller;
     setLoadFailed(false);
     try {
+      await saveQueue;
+      if (controller.signal.aborted) return;
       const recent = fromRecentConditions(
         await getRecentConditions(controller.signal),
       );
@@ -59,7 +62,7 @@ export function useRecentConditions() {
     setLoadFailed(false);
     setSaveFailed(false);
     setValue(conditions);
-    saveQueue.current = saveQueue.current.then(async () => {
+    saveQueue = saveQueue.then(async () => {
       try {
         await saveRecentConditions(toRecentConditions(conditions));
         confirmed.current = conditions;
