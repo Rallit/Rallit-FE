@@ -7,6 +7,7 @@ import { FilterChip } from "@/components/FilterChip";
 import { IconButton } from "@/components/IconButton";
 import { MatchCard } from "@/components/MatchCard";
 import { ConditionFilterSheet } from "@/components/home/ConditionFilterSheet";
+import { EndedMatchBanner } from "@/components/home/EndedMatchBanner";
 import { ScheduleFilterSheet } from "@/components/home/ScheduleFilterSheet";
 import {
   MAX_FILTER_AREAS,
@@ -95,6 +96,7 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
       aria-labelledby="match-list-title"
       className="flex flex-col gap-(--spacing-gap-medium) pt-4 pb-20"
     >
+      <EndedMatchBanner />
       <div className="flex flex-col gap-(--spacing-gap-small)">
         <h2
           id="match-list-title"
