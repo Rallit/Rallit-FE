@@ -16,6 +16,7 @@ export function useSavedTimes() {
   const [times, setTimes] = useState<SavedTime[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [removingCount, setRemovingCount] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
   // 저장이나 삭제에 실패했을 때의 안내 문구
   const [changeError, setChangeError] = useState<string | null>(null);
@@ -94,6 +95,7 @@ export function useSavedTimes() {
   // 누르면 바로 지우고, 실패하면 되돌린다.
   async function remove(time: SavedTime) {
     removedIds.current.add(time.id);
+    setRemovingCount((count) => count + 1);
     setChangeError(null);
     setTimes((current) => current.filter(({ id }) => id !== time.id));
     try {
@@ -110,6 +112,8 @@ export function useSavedTimes() {
         ),
       );
       setChangeError("시간을 삭제하지 못했어요.");
+    } finally {
+      setRemovingCount((count) => count - 1);
     }
   }
 
@@ -123,7 +127,7 @@ export function useSavedTimes() {
 
   return {
     times,
-    busy: loading || saving,
+    busy: loading || saving || removingCount > 0,
     message,
     load,
     save,

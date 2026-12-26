@@ -30,7 +30,7 @@ type ScheduleFilterSheetProps = {
   open: boolean;
   value: ScheduleFilter;
   savedTimes: readonly SavedTime[];
-  /** 저장한 시간을 조회하거나 저장하는 중인지 여부 */
+  /** 저장한 시간을 조회, 저장, 삭제하는 중인지 여부 */
   savedTimesBusy: boolean;
   /** 저장한 시간의 조회, 저장, 삭제에 실패했을 때의 안내 문구 */
   savedTimesMessage: string | null;
@@ -117,7 +117,7 @@ function ScheduleFilterContent({
 
   const isDraftTime = ({ startHour, endHour }: TimeRange) =>
     startHour === draft.startHour && endHour === draft.endHour;
-  // 조회나 저장 중이거나, 이미 저장한 시간이거나, 저장 개수를 다 채웠으면 저장할 수 없다.
+  // 조회, 저장, 삭제 중이거나, 이미 저장한 시간이거나, 저장 개수를 다 채웠으면 저장할 수 없다.
   const canSaveTime =
     !savedTimesBusy &&
     savedTimes.length < MAX_SAVED_TIMES &&
