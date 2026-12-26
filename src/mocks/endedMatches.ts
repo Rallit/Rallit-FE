@@ -25,8 +25,11 @@ const samples = [
   },
 ];
 
+// 홈과 목록이 같은 마감 시각을 보도록 한 번만 만든다.
+let cached: EndedMatch[] | undefined;
+
 export function createMockEndedMatches(now: Date): EndedMatch[] {
-  return samples.map(({ remainingMs, ...match }, index) => {
+  return (cached ??= samples.map(({ remainingMs, ...match }, index) => {
     const deadline = now.getTime() + remainingMs;
     const start = deadline - 74 * HOUR_MS;
 
@@ -39,5 +42,5 @@ export function createMockEndedMatches(now: Date): EndedMatch[] {
       courtImagePath: null,
       resultDeadlineAt: new Date(deadline).toISOString(),
     };
-  });
+  }));
 }
