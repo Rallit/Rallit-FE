@@ -101,7 +101,7 @@ export default function PendingApplicationsPage() {
               count={mockEndedApplications.length}
             />
             <div className="grid gap-(--spacing-gap-micro)">
-              <ul className="m-0 grid list-none rounded-(--radius-large) bg-(--bg-neutral-default) px-(--spacing-padding-large) py-(--spacing-padding-medium)">
+              <ul className="m-0 grid list-none gap-(--spacing-gap-micro) rounded-(--radius-large) bg-(--bg-neutral-default) px-(--spacing-padding-large) py-(--spacing-padding-medium)">
                 {mockEndedApplications.map((application) => (
                   <li
                     key={application.applicationId}

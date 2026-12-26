@@ -200,7 +200,7 @@ function HostMatchManageView({ data }: { data: HostMatchManage }) {
               />
             </div>
           </div>
-          {!canceled && (
+          {!confirmed && !canceled && (
             <GoalProgress
               current={participants.length}
               goal={recruitment.capacity}

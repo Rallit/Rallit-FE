@@ -163,6 +163,7 @@ export function CancelMatchDialog({
             size="M"
             fullWidth
             disabled={!canSubmit}
+            className="whitespace-nowrap"
             onClick={() => {
               if (reason) onSubmit(reason, other ? detail.trim() : null);
             }}

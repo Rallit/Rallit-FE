@@ -29,7 +29,7 @@ export function UnderCapacityCard({
           <br />
           어떻게 할까요?
         </h2>
-        <p className="typography-body-medium m-0 text-(color:--fg-neutral-tertiary)">
+        <p className="typography-body-medium m-0 break-keep text-(color:--fg-neutral-tertiary)">
           별도 선택이 없으면 모집이 자동 연장됩니다
         </p>
       </div>

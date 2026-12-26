@@ -13,7 +13,7 @@ export function SnackBar({ message, onUndo, onClose }: SnackBarProps) {
     <div role="status" className="flex w-full justify-center">
       {message && (
         <div className="pointer-events-auto box-border flex w-full max-w-[340px] items-center gap-(--spacing-gap-medium) rounded-(--radius-large) bg-(--bg-neutral-default) px-(--spacing-padding-large) py-(--spacing-padding-medium) shadow-[0_2px_30px_var(--gray-alpha-200)]">
-          <p className="typography-body-medium m-0 min-w-0 flex-1 wrap-anywhere text-(color:--fg-neutral-default)">
+          <p className="typography-body-medium m-0 min-w-0 flex-1 wrap-anywhere break-keep text-(color:--fg-neutral-default)">
             {message}
           </p>
           <ActionButton
