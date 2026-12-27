@@ -49,34 +49,47 @@ export function useNotifications(query: NotificationQuery) {
     }
 
     async function load() {
-      try {
-        const result = await getNotifications(
-          state.query,
-          state.nextPage,
-          signal,
-        );
-        if (signal.aborted) return;
+      // 재조회할 때는 보고 있던 페이지까지 모두 받은 뒤 목록을 한 번에 바꿉니다.
+      const refreshing = state.status === "refreshing";
+      let page = refreshing ? 0 : state.nextPage;
+      let items = page === 0 ? [] : state.items;
+      let hasNext: boolean;
 
-        const previous = state.nextPage === 0 ? [] : state.items;
-        // 조회하는 사이 새 알림이 오면 다음 페이지에 같은 알림이 다시 올 수 있습니다.
-        const ids = new Set(previous.map((item) => item.notificationId));
-        const added = result.items
-          .filter((item) => !ids.has(item.notificationId))
-          .map((item) =>
-            readIds.current.has(item.notificationId)
-              ? { ...item, read: true }
-              : item,
-          );
+      try {
+        do {
+          const result = await getNotifications(state.query, page, signal);
+          if (signal.aborted) return;
+
+          // 조회하는 사이 새 알림이 오면 다음 페이지에 같은 알림이 다시 올 수 있습니다.
+          const ids = new Set(items.map((item) => item.notificationId));
+          const added = result.items
+            .filter((item) => !ids.has(item.notificationId))
+            .map((item) =>
+              readIds.current.has(item.notificationId)
+                ? { ...item, read: true }
+                : item,
+            );
+          items = [...items, ...added];
+          hasNext = result.hasNext;
+          page += 1;
+        } while (hasNext && page < state.nextPage);
+
         finish({
           ...state,
-          items: [...previous, ...added],
+          items,
           now: new Date(),
-          nextPage: state.nextPage + 1,
-          hasNext: result.hasNext,
+          nextPage: page,
+          hasNext,
           status: "success",
         });
       } catch {
-        if (!signal.aborted) finish({ ...state, status: "error" });
+        if (signal.aborted) return;
+        // 재조회에 실패하면 다시 시도할 때도 첫 페이지부터 조회합니다.
+        finish({
+          ...state,
+          nextPage: refreshing ? 0 : state.nextPage,
+          status: "error",
+        });
       }
     }
 
@@ -122,7 +135,6 @@ export function useNotifications(query: NotificationQuery) {
       current.query.unreadOnly
         ? {
             ...current,
-            nextPage: 0,
             status: current.items.length > 0 ? "refreshing" : "loading",
           }
         : current,
