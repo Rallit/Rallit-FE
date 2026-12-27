@@ -35,6 +35,12 @@
   }
 }
 
+@keyframes full-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 :root {
   color-scheme: light;
   color: var(--fg-neutral-default);

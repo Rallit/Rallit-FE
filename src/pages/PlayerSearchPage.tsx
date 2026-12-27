@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import type { Player, RecentPlayer } from "@/apis/players.types";
 import { FilterChip } from "@/components/FilterChip";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { ProposalSheet } from "@/components/players/ProposalSheet";
 import { ProfileCard } from "@/components/ProfileCard";
+import { Toast } from "@/components/Toast";
 import { formatExperience } from "@/features/match-detail/format";
 import {
   createPlayerFilter,
@@ -35,7 +37,11 @@ function getDetails({ experienceYears, ntrp }: Player) {
 
 type PlayerCardProps<T extends Player> = { player: T; badge?: string };
 
-function RecentPlayerCard({ player, badge }: PlayerCardProps<RecentPlayer>) {
+function RecentPlayerCard({
+  player,
+  badge,
+  onPropose,
+}: PlayerCardProps<RecentPlayer> & { onPropose: () => void }) {
   const image = useSignedImage(player.profileImageUrl);
 
   return (
@@ -44,8 +50,7 @@ function RecentPlayerCard({ player, badge }: PlayerCardProps<RecentPlayer>) {
       imageSrc={image.url ?? profilePlaceholder}
       badge={badge}
       details={getDetails(player)}
-      // 제안 화면(PLY-02-02)이 생기면 연결합니다.
-      singleAction={{ onClick: () => {}, disabled: true }}
+      singleAction={{ onClick: onPropose }}
     />
   );
 }
@@ -90,6 +95,10 @@ export default function PlayerSearchPage() {
   const profile =
     authState.status === "authenticated" ? authState.user.profile : null;
   const [selectedChips, setSelectedChips] = useState<RecommendChip[]>([]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [toast, setToast] = useState<string | null>(null);
+  // 제안 화면은 주소의 proposal 값으로 열어, 기기의 뒤로 가기로도 닫힙니다.
+  const recipientId = Number(searchParams.get("proposal"));
   const recentPlayers = useRecentPlayers();
   const { players, hasNext, status, loadMore } = usePlayers(
     createPlayerFilter(selectedChips, profile),
@@ -98,10 +107,10 @@ export default function PlayerSearchPage() {
   const autoLoad = status === "success" && hasNext;
   const sentinel = useInfiniteScroll(autoLoad, loadMore);
 
-  const goBack = () => {
+  const goBack = (fallback: string) => {
     const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
     if (historyIndex) void navigate(-1);
-    else void navigate("/players");
+    else void navigate(fallback, { replace: true });
   };
 
   const toggleChip = (chip: RecommendChip) =>
@@ -115,7 +124,11 @@ export default function PlayerSearchPage() {
     <PageLayout
       background="weak"
       header={
-        <Header variant="subpage" title="플레이어 찾기" onBack={goBack} />
+        <Header
+          variant="subpage"
+          title="플레이어 찾기"
+          onBack={() => goBack("/players")}
+        />
       }
     >
       <div className="grid gap-10 pt-5 pb-12">
@@ -147,6 +160,9 @@ export default function PlayerSearchPage() {
                   <RecentPlayerCard
                     player={player}
                     badge={getPlayerBadge(player, profile)}
+                    onPropose={() =>
+                      setSearchParams({ proposal: String(player.userId) })
+                    }
                   />
                 </div>
               ))}
@@ -213,6 +229,20 @@ export default function PlayerSearchPage() {
           )}
         </section>
       </div>
+
+      {Number.isSafeInteger(recipientId) && recipientId > 0 && (
+        <ProposalSheet
+          key={recipientId}
+          userId={recipientId}
+          onClose={() => goBack("/players/search")}
+          onSent={(nickname) => setToast(`${nickname}님에게 경기를 제안했어요`)}
+        />
+      )}
+      <Toast
+        message={toast}
+        onDismiss={() => setToast(null)}
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--unit-16)+env(safe-area-inset-bottom,0px))] z-20 mx-auto box-border flex max-w-[480px] justify-center px-(--unit-16)"
+      />
     </PageLayout>
   );
 }

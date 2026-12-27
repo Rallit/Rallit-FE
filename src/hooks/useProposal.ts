@@ -1,0 +1,80 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getPlayerProfile } from "@/apis/players";
+import type { PlayerProfile } from "@/apis/players.types";
+import { getProposableMatches, sendProposal } from "@/apis/proposals";
+import {
+  getProposalErrorMessage,
+  toProposalMatches,
+} from "@/features/players/proposal";
+
+type ProposalState =
+  | { status: "loading" | "error" }
+  | {
+      status: "success";
+      player: PlayerProfile;
+      matches: ReturnType<typeof toProposalMatches>;
+    };
+
+export function useProposal(userId: number) {
+  const [state, setState] = useState<ProposalState>({ status: "loading" });
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const request = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (state.status !== "loading") return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    Promise.all([
+      getPlayerProfile(userId, signal),
+      getProposableMatches(signal),
+    ])
+      .then(([player, matches]) => {
+        if (signal.aborted) return;
+        setState({
+          status: "success",
+          player,
+          matches: toProposalMatches(matches),
+        });
+      })
+      .catch(() => {
+        if (!signal.aborted) setState({ status: "error" });
+      });
+
+    return () => controller.abort();
+  }, [state.status, userId]);
+
+  useEffect(() => () => request.current?.abort(), []);
+
+  const retry = useCallback(() => setState({ status: "loading" }), []);
+  const clearSendError = useCallback(() => setSendError(null), []);
+
+  // 보냈으면 true를 돌려줍니다. 보내는 중에 화면을 닫으면 결과를 쓰지 않습니다.
+  async function send(matchId: number) {
+    // 화면이 갱신되기 전에 연달아 눌러도 한 번만 보냅니다.
+    if (request.current) return false;
+
+    const controller = new AbortController();
+    request.current = controller;
+    setSending(true);
+    setSendError(null);
+    try {
+      await sendProposal(
+        { recipientUserId: userId, matchId },
+        controller.signal,
+      );
+      return !controller.signal.aborted;
+    } catch (error) {
+      if (!controller.signal.aborted)
+        setSendError(getProposalErrorMessage(error));
+      return false;
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setSending(false);
+    }
+  }
+
+  return { state, retry, sending, sendError, clearSendError, send };
+}

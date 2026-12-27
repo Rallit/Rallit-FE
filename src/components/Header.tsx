@@ -17,6 +17,7 @@ type HeaderProps =
       variant: "subpage";
       title?: string;
       tone?: "inverse" | "strong";
+      closeButton?: boolean;
       onBack: MouseEventHandler<HTMLButtonElement>;
       action?: {
         icon: string;
@@ -95,8 +96,8 @@ export function Header(props: HeaderProps) {
   return (
     <header className="box-border grid h-14 w-full grid-cols-[24px_minmax(0,1fr)_24px] items-center px-(--spacing-padding-large)">
       <IconButton
-        aria-label="뒤로 가기"
-        icon={backIcon}
+        aria-label={props.closeButton ? "닫기" : "뒤로 가기"}
+        icon={props.closeButton ? sheetCloseIcon : backIcon}
         iconColor={
           props.tone === "inverse" ? "var(--fg-neutral-inverse)" : undefined
         }

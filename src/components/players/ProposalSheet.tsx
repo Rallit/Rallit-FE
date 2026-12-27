@@ -1,0 +1,176 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import type { PlayerProfile } from "@/apis/players.types";
+import { Badge } from "@/components/Badge";
+import { BottomCTA } from "@/components/BottomCTA";
+import { Divider } from "@/components/Divider";
+import { Header } from "@/components/Header";
+import { MatchListSkeleton } from "@/components/home/MatchListSkeleton";
+import { MatchLoadError } from "@/components/home/MatchLoadError";
+import { MatchCard } from "@/components/MatchCard";
+import { Profile } from "@/components/Profile";
+import { SelectionChip } from "@/components/SelectionChip";
+import {
+  formatPlayerProfile,
+  formatPlayerSkill,
+} from "@/features/players/proposal";
+import { useProposal } from "@/hooks/useProposal";
+import { useSignedImage } from "@/hooks/useSignedImage";
+import profilePlaceholder from "../../../assets/images/host-applicant-placeholder.png";
+
+function RecipientSummary({ player }: { player: PlayerProfile }) {
+  const image = useSignedImage(player.profileImageUrl);
+
+  return (
+    <div className="flex items-center gap-(--spacing-gap-medium) p-(--spacing-padding-large)">
+      <Profile src={image.url ?? profilePlaceholder} size="S" />
+      <div className="grid min-w-0 gap-(--spacing-gap-micro)">
+        <div className="flex items-center gap-(--spacing-gap-small)">
+          <h2 className="typography-heading-bold m-0 min-w-0 truncate text-(color:--fg-neutral-default)">
+            {player.nickname}
+          </h2>
+          {player.proposalAvailable && <Badge fitContent>초대 환영</Badge>}
+        </div>
+        <p className="typography-label-r-medium m-0 flex flex-wrap items-center gap-x-(--spacing-gap-small) text-(color:--fg-neutral-secondary)">
+          <span>{formatPlayerSkill(player)}</span>
+          <Divider orientation="vertical" length={16} />
+          <span>{formatPlayerProfile(player)}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+type ProposalSheetProps = {
+  userId: number;
+  onClose: () => void;
+  onSent: (nickname: string) => void;
+};
+
+export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closed = useRef(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const { state, retry, sending, sendError, clearSendError, send } =
+    useProposal(userId);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+
+  // 닫기를 빠르게 두 번 눌러도 이전 화면으로 한 번만 돌아갑니다.
+  const close = () => {
+    if (closed.current) return;
+    closed.current = true;
+    onClose();
+  };
+
+  const submit = async () => {
+    if (state.status !== "success" || selectedId === null) return;
+    if (!(await send(selectedId))) return;
+    onSent(state.player.nickname);
+    close();
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      data-bottom-sheet
+      aria-label="매치 제안"
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+      className="fixed inset-0 m-0 mx-auto box-border h-dvh max-h-none w-full max-w-[480px] flex-col border-0 bg-(--bg-neutral-default) p-0 pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)] text-(color:--fg-neutral-default) open:flex backdrop:bg-transparent motion-safe:animate-[full-sheet-up_240ms_ease-out]"
+    >
+      <div className="shrink-0 pt-[env(safe-area-inset-top,0px)]">
+        <Header
+          variant="subpage"
+          title="매치 제안"
+          closeButton
+          onBack={close}
+        />
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-(--unit-16) pt-5 pb-(--spacing-padding-large)">
+        {state.status === "loading" && (
+          <MatchListSkeleton label="제안할 매치를 불러오는 중이에요." />
+        )}
+        {state.status === "error" && (
+          <MatchLoadError
+            message="제안할 매치를 불러오지 못했어요."
+            onRetry={retry}
+          />
+        )}
+        {state.status === "success" && (
+          <>
+            <RecipientSummary player={state.player} />
+            <section className="mt-8 grid gap-(--spacing-gap-medium)">
+              <h2 className="typography-label-r-medium m-0 text-(color:--fg-neutral-secondary)">
+                어떤 경기로 제안할까요?
+              </h2>
+              <div className="flex flex-wrap gap-(--spacing-gap-small)">
+                <SelectionChip label="내가 연 매치에서 고르기" selected />
+                {/* 새로 입력(PLY-02-03) 화면이 생기면 연결합니다. */}
+                <SelectionChip label="새로 입력" disabled />
+              </div>
+            </section>
+            {state.matches.length === 0 ? (
+              <p className="typography-body-regular m-0 mt-6 py-6 text-center text-(color:--fg-neutral-tertiary)">
+                모집 중인 매치가 없어요
+              </p>
+            ) : (
+              <ul
+                role="radiogroup"
+                aria-label="제안할 매치"
+                className="m-0 mt-6 grid list-none gap-(--spacing-gap-medium) p-0"
+              >
+                {state.matches.map(({ matchId, card }) => (
+                  <li
+                    key={matchId}
+                    role="presentation"
+                    className={`relative box-border rounded-(--radius-large) border border-solid has-focus-visible:outline-2 has-focus-visible:outline-(--border-brand-focus) ${matchId === selectedId ? "border-(--border-brand-focus)" : "border-(--border-neutral-weak)"}`}
+                  >
+                    <MatchCard variant="home-list" {...card} />
+                    <input
+                      type="radio"
+                      name="proposal-match"
+                      aria-label={`${card.dateLabel} ${card.courtName}`}
+                      checked={matchId === selectedId}
+                      disabled={sending}
+                      onChange={() => {
+                        setSelectedId(matchId);
+                        clearSendError();
+                      }}
+                      className="absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-(--radius-large) outline-none disabled:cursor-default"
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="shrink-0 pt-(--spacing-padding-medium) pb-[max(var(--spacing-padding-large),env(safe-area-inset-bottom,0px))]">
+        {sendError && (
+          <p
+            role="alert"
+            className="typography-caption-r-regular m-0 px-(--spacing-padding-large) pb-(--spacing-gap-small) text-center break-keep text-(color:--fg-system-error)"
+          >
+            {sendError}
+          </p>
+        )}
+        <BottomCTA
+          primaryAction={{
+            children: "제안 보내기",
+            disabled: selectedId === null || sending,
+            "aria-busy": sending,
+            onClick: () => void submit(),
+          }}
+        />
+      </div>
+    </dialog>
+  );
+}
