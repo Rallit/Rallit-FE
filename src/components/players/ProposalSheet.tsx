@@ -56,8 +56,15 @@ export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
   const closed = useRef(false);
   const [mode, setMode] = useState<"hosted" | "new">("hosted");
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const { state, retry, sending, sendError, clearSendError, send } =
-    useProposal(userId);
+  const {
+    state,
+    retry,
+    sending,
+    sendError,
+    setSendError,
+    clearSendError,
+    send,
+  } = useProposal(userId);
   const newProposal = useNewProposal(clearSendError);
   const ready = mode === "new" ? newProposal.ready : selectedId !== null;
 
@@ -180,20 +187,27 @@ export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
                 aria-label="제안할 매치"
                 className="m-0 mt-6 grid list-none gap-(--spacing-gap-medium) p-0"
               >
-                {state.matches.map(({ matchId, card }) => (
+                {state.matches.map(({ matchId, card, blockedMessage }) => (
                   <li
                     key={matchId}
                     role="presentation"
                     className={`relative box-border rounded-(--radius-large) border border-solid has-focus-visible:outline-2 has-focus-visible:outline-(--border-brand-focus) ${matchId === selectedId ? "border-(--border-brand-focus)" : "border-(--border-neutral-weak)"}`}
                   >
-                    <MatchCard variant="home-list" {...card} />
+                    <div className={blockedMessage && "opacity-30"}>
+                      <MatchCard variant="home-list" {...card} />
+                    </div>
                     <input
                       type="radio"
                       name="proposal-match"
                       aria-label={`${card.dateLabel} ${card.courtName}`}
                       checked={matchId === selectedId}
+                      aria-disabled={blockedMessage !== undefined}
                       disabled={sending}
                       onChange={() => {
+                        if (blockedMessage) {
+                          setSendError(blockedMessage);
+                          return;
+                        }
                         setSelectedId(matchId);
                         clearSendError();
                       }}

@@ -1,7 +1,22 @@
 import type { MatchListItem } from "@/apis/matches.types";
+import type { SentProposal } from "@/apis/proposals.types";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
+
+// 은구에게는 답을 기다리는 제안이, 백핸드연습에게는 거절된 제안이 있습니다.
+export const mockSentProposals: SentProposal[] = [
+  {
+    proposalStatus: "PENDING",
+    recipient: { userId: 11 },
+    match: { matchId: 201 },
+  },
+  {
+    proposalStatus: "REJECTED",
+    recipient: { userId: 13 },
+    match: { matchId: 202 },
+  },
+];
 
 // 시작 시각이 지나지 않도록 조회할 때마다 오늘을 기준으로 만듭니다.
 export function createMockProposableMatches(): MatchListItem[] {

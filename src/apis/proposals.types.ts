@@ -27,3 +27,9 @@ export type Proposal = {
   proposalId: number;
   matchId: number;
 };
+
+export type SentProposal = {
+  proposalStatus: "PENDING" | "ACCEPTED" | "REJECTED" | "EXPIRED";
+  recipient: { userId: number };
+  match: { matchId: number };
+};

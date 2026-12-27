@@ -1,6 +1,7 @@
 import { ApiError } from "@/apis/client";
 import type { MatchListItem } from "@/apis/matches.types";
 import type { PlayerProfile } from "@/apis/players.types";
+import type { SentProposal } from "@/apis/proposals.types";
 import { toHomeMatch } from "@/features/home/matches";
 import { formatExperience } from "@/features/match-detail/format";
 import { GENDER_LABELS } from "@/features/match-schedule/hostMatch";
@@ -22,13 +23,25 @@ export function formatPlayerProfile({ gender, ageGroup }: PlayerProfile) {
   return `${GENDER_LABELS[gender]}, ${AGE_GROUP_LABELS[ageGroup]}`;
 }
 
-// 자리가 모두 찬 매치는 제안할 수 없어 뺍니다.
-export function toProposalMatches(matches: readonly MatchListItem[]) {
+// 자리가 모두 찬 매치는 빼고, 이 플레이어에게 다시 제안할 수 없는 매치에는 이유를 붙입니다.
+export function toProposalMatches(
+  matches: readonly MatchListItem[],
+  sentProposals: readonly SentProposal[],
+  userId: number,
+) {
+  const blockedMessages = new Map<number, string>();
+  for (const { proposalStatus, recipient, match } of sentProposals) {
+    const message = BLOCKED_MESSAGES[proposalStatus];
+    if (message && recipient.userId === userId)
+      blockedMessages.set(match.matchId, message);
+  }
+
   return matches
     .filter((match) => match.currentParticipantCount < match.capacity)
     .map((match) => ({
       matchId: match.matchId,
       card: { ...toHomeMatch(match), region: match.areaName ?? undefined },
+      blockedMessage: blockedMessages.get(match.matchId),
     }));
 }
 
@@ -57,12 +70,22 @@ const PROPOSAL_ERROR_MESSAGES: Record<string, string> = {
   COURT_UNSUPPORTED_AREA: "아직 서비스하지 않는 지역의 코트예요.",
 };
 
+// 만료됐거나 수락된 뒤 취소된 제안은 다시 보낼 수 있어 막지 않습니다.
+const BLOCKED_MESSAGES: Partial<
+  Record<SentProposal["proposalStatus"], string>
+> = {
+  PENDING: PROPOSAL_ERROR_MESSAGES.PROPOSAL_DUPLICATED,
+  REJECTED: PROPOSAL_ERROR_MESSAGES.PROPOSAL_REJECTED,
+};
+
 // 내가 연 매치가 화면의 목록과 달라져 다시 불러와야 하는 이유입니다.
 const MATCHES_CHANGED_CODES = [
   "MATCH_NOT_RECRUITING",
   "MATCH_RECRUITMENT_CLOSED",
   "MATCH_NOT_FOUND",
   "MATCH_DUPLICATED",
+  "PROPOSAL_DUPLICATED",
+  "PROPOSAL_REJECTED",
 ];
 
 export function getProposalFailure(error: unknown) {

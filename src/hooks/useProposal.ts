@@ -3,6 +3,7 @@ import { getPlayerProfile } from "@/apis/players";
 import type { PlayerProfile } from "@/apis/players.types";
 import {
   getProposableMatches,
+  getSentProposals,
   sendNewMatchProposal,
   sendProposal,
 } from "@/apis/proposals";
@@ -35,13 +36,15 @@ export function useProposal(userId: number) {
     Promise.all([
       getPlayerProfile(userId, signal),
       getProposableMatches(signal),
+      // 못 불러와도 제안은 할 수 있고, 보낼 수 없는 매치는 서버가 알려 줍니다.
+      getSentProposals(signal).catch(() => []),
     ])
-      .then(([player, matches]) => {
+      .then(([player, matches, sentProposals]) => {
         if (signal.aborted) return;
         setState({
           status: "success",
           player,
-          matches: toProposalMatches(matches),
+          matches: toProposalMatches(matches, sentProposals, userId),
         });
       })
       .catch(() => {
@@ -86,5 +89,13 @@ export function useProposal(userId: number) {
     }
   }
 
-  return { state, retry, sending, sendError, clearSendError, send };
+  return {
+    state,
+    retry,
+    sending,
+    sendError,
+    setSendError,
+    clearSendError,
+    send,
+  };
 }

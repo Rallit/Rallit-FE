@@ -5,11 +5,12 @@ import type {
   NewProposal,
   Proposal,
   ProposalRequest,
+  SentProposal,
 } from "@/apis/proposals.types";
 import { authMode } from "@/platform/authConfig.web";
 import { requestWithAuth } from "@/services/authSession";
 
-// 서버가 한 번에 주는 최대 개수입니다. 모집 중인 내 매치만 나와서 한 페이지면 충분합니다.
+// 서버가 한 번에 주는 최대 개수입니다. 두 목록 모두 첫 페이지만 조회합니다.
 const MAX_PAGE_SIZE = 50;
 
 // 내가 연 매치 중 아직 모집 중인 매치를 시작이 빠른 순으로 조회합니다.
@@ -30,6 +31,29 @@ export async function getProposableMatches(
     throw new ApiError(
       "protocol",
       "내가 연 매치 목록 응답 형식이 올바르지 않습니다.",
+    );
+  }
+  return result.items;
+}
+
+// 내가 보낸 제안을 최신순으로 조회합니다.
+export async function getSentProposals(
+  signal: AbortSignal,
+): Promise<SentProposal[]> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { mockSentProposals } = await import("@/mocks/proposals");
+    signal.throwIfAborted();
+    return mockSentProposals;
+  }
+
+  const result = await requestWithAuth<{ items: SentProposal[] }>(
+    `/api/v1/users/me/proposals/sent?page=0&size=${MAX_PAGE_SIZE}`,
+    { signal },
+  );
+  if (!Array.isArray(result?.items)) {
+    throw new ApiError(
+      "protocol",
+      "보낸 제안 목록 응답 형식이 올바르지 않습니다.",
     );
   }
   return result.items;
