@@ -16,6 +16,7 @@ import OnboardingPage from "@/pages/OnboardingPage";
 import MatchDetailPage from "@/pages/MatchDetailPage";
 import NotificationsPage from "@/pages/NotificationsPage";
 import PendingApplicationsPage from "@/pages/PendingApplicationsPage";
+import PlayerSearchPage from "@/pages/PlayerSearchPage";
 import PlayersPage from "@/pages/PlayersPage";
 import {
   HOST_MATCH_COMPLETE_PATH,
@@ -123,6 +124,7 @@ export default function App() {
             <Route path="schedule" element={<MatchSchedulePage />} />
             <Route path="my" element={<MainTabPlaceholder title="마이" />} />
           </Route>
+          <Route path="/players/search" element={<PlayerSearchPage />} />
           <Route path="/matches/:matchId" element={<MatchDetailPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path={ENDED_MATCHES_PATH} element={<EndedMatchesPage />} />
