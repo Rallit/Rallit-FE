@@ -1,0 +1,71 @@
+import { ApiError } from "@/apis/client";
+import type {
+  PlayerFilter,
+  PlayerListPage,
+  RecentPlayer,
+} from "@/apis/players.types";
+import { authMode } from "@/platform/authConfig.web";
+import { requestWithAuth } from "@/services/authSession";
+
+const PAGE_SIZE = 20;
+
+export async function getPlayers(
+  filter: PlayerFilter,
+  page: number,
+  signal: AbortSignal,
+): Promise<PlayerListPage> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { createMockPlayerPage } = await import("@/mocks/players");
+    signal.throwIfAborted();
+    return createMockPlayerPage(filter, page);
+  }
+
+  const query = new URLSearchParams({
+    page: String(page),
+    size: String(PAGE_SIZE),
+  });
+  if (filter.minNtrp !== undefined)
+    query.set("minNtrp", String(filter.minNtrp));
+  if (filter.maxNtrp !== undefined)
+    query.set("maxNtrp", String(filter.maxNtrp));
+  filter.areaCodes?.forEach((code) => query.append("areaCodes", code));
+  filter.timeSlots?.forEach((slot) => query.append("timeSlots", slot));
+
+  const result = await requestWithAuth<PlayerListPage>(
+    `/api/v1/users/players?${query}`,
+    { signal },
+  );
+  if (
+    !Array.isArray(result?.items) ||
+    result.page !== page ||
+    typeof result.hasNext !== "boolean"
+  ) {
+    throw new ApiError(
+      "protocol",
+      "플레이어 목록 응답 형식이 올바르지 않습니다.",
+    );
+  }
+  return result;
+}
+
+export async function getRecentPlayers(
+  signal: AbortSignal,
+): Promise<RecentPlayer[]> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { mockRecentPlayers } = await import("@/mocks/players");
+    signal.throwIfAborted();
+    return mockRecentPlayers;
+  }
+
+  const result = await requestWithAuth<RecentPlayer[]>(
+    "/api/v1/users/players/recent",
+    { signal },
+  );
+  if (!Array.isArray(result)) {
+    throw new ApiError(
+      "protocol",
+      "최근 함께한 사람 응답 형식이 올바르지 않습니다.",
+    );
+  }
+  return result;
+}
