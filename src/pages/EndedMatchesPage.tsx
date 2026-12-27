@@ -1,0 +1,47 @@
+import { useNavigate } from "react-router";
+import { Header } from "@/components/Header";
+import { MatchCard } from "@/components/MatchCard";
+import { PageLayout } from "@/components/layout/PageLayout";
+import { remainingBadge } from "@/features/home/endedMatches";
+import { useEndedMatches } from "@/hooks/useEndedMatches";
+
+export default function EndedMatchesPage() {
+  const navigate = useNavigate();
+  const { matches, now } = useEndedMatches();
+
+  const goBack = () => {
+    const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
+    if (historyIndex) void navigate(-1);
+    else void navigate("/");
+  };
+
+  return (
+    <PageLayout
+      background="weak"
+      header={<Header variant="subpage" title="종료 매치" onBack={goBack} />}
+    >
+      {matches?.length === 0 && (
+        <p className="typography-body-regular m-0 py-6 text-center text-(color:--fg-neutral-tertiary)">
+          결과를 입력할 매치가 없어요
+        </p>
+      )}
+      {matches && matches.length > 0 && (
+        <ul className="m-0 flex list-none flex-col gap-(--spacing-gap-small) px-0 pt-4 pb-12">
+          {matches.map(({ id, resultDeadlineAt, ...card }) => {
+            // 지난 경기는 훅에서 이미 빠져 있다.
+            const remaining = remainingBadge(resultDeadlineAt, now)!;
+            return (
+              <li key={id}>
+                <MatchCard
+                  variant="ended-list"
+                  remaining={remaining}
+                  {...card}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </PageLayout>
+  );
+}
