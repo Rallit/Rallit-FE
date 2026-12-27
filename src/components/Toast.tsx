@@ -39,7 +39,7 @@ export function Toast({
       {message && (
         <div className="box-border inline-flex min-h-12 w-fit max-w-full items-center gap-(--spacing-gap-small) rounded-(--radius-full) bg-(--bg-neutral-default) pr-(--spacing-padding-large) pl-(--spacing-padding-medium) shadow-[0_2px_30px_var(--gray-alpha-200)]">
           <img src={icon} alt="" className="block shrink-0" />
-          <span className="typography-body-medium min-w-0 py-(--spacing-padding-medium) break-keep text-(color:--fg-neutral-default)">
+          <span className="typography-body-medium min-w-0 py-(--spacing-padding-medium) wrap-anywhere break-keep text-(color:--fg-neutral-default)">
             {message}
           </span>
           {action && (

@@ -21,6 +21,9 @@ type ProposalState =
       matches: ReturnType<typeof toProposalMatches>;
     };
 
+type SendResult =
+  { sent: true } | { sent: false; message?: string; matchesChanged?: boolean };
+
 export function useProposal(userId: number) {
   const [state, setState] = useState<ProposalState>({ status: "loading" });
   const [sending, setSending] = useState(false);
@@ -60,9 +63,9 @@ export function useProposal(userId: number) {
   // 보내는 중에 뒤로 가도 서버는 제안을 처리하므로, 취소하지 않고 결과를 돌려줍니다.
   async function send(
     target: { matchId: number } | NewProposal,
-  ): Promise<"sent" | "failed" | "matches-changed"> {
+  ): Promise<SendResult> {
     // 화면이 갱신되기 전에 연달아 눌러도 한 번만 보냅니다.
-    if (locked.current) return "failed";
+    if (locked.current) return { sent: false };
 
     locked.current = true;
     setSending(true);
@@ -74,11 +77,11 @@ export function useProposal(userId: number) {
           matchId: target.matchId,
         });
       else await sendNewMatchProposal(userId, target);
-      return "sent";
+      return { sent: true };
     } catch (error) {
-      const { message, matchesChanged } = getProposalFailure(error);
-      setSendError(message);
-      return matchesChanged ? "matches-changed" : "failed";
+      const failure = getProposalFailure(error);
+      setSendError(failure.message);
+      return { sent: false, ...failure };
     } finally {
       locked.current = false;
       setSending(false);

@@ -20,6 +20,7 @@ import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { usePlayers } from "@/hooks/usePlayers";
 import { useRecentPlayers } from "@/hooks/useRecentPlayers";
 import { useSignedImage } from "@/hooks/useSignedImage";
+import warningIcon from "../../assets/icons/toast-warning-round.svg";
 import profilePlaceholder from "../../assets/images/host-applicant-placeholder.png";
 
 const chips: { value: RecommendChip; label: string }[] = [
@@ -96,7 +97,10 @@ export default function PlayerSearchPage() {
     authState.status === "authenticated" ? authState.user.profile : null;
   const [selectedChips, setSelectedChips] = useState<RecommendChip[]>([]);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    icon?: string;
+  } | null>(null);
   // 제안 화면은 주소의 proposal 값으로 열어, 기기의 뒤로 가기로도 닫힙니다.
   const recipientId = Number(searchParams.get("proposal"));
   const recentPlayers = useRecentPlayers();
@@ -235,11 +239,17 @@ export default function PlayerSearchPage() {
           key={recipientId}
           userId={recipientId}
           onClose={() => goBack("/players/search")}
-          onSent={(nickname) => setToast(`${nickname}님에게 경기를 제안했어요`)}
+          onSent={(nickname) =>
+            setToast({ message: `${nickname}님에게 경기를 제안했어요` })
+          }
+          onFailedAfterClose={(message) =>
+            setToast({ message, icon: warningIcon })
+          }
         />
       )}
       <Toast
-        message={toast}
+        message={toast?.message ?? null}
+        icon={toast?.icon}
         onDismiss={() => setToast(null)}
         className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--unit-16)+env(safe-area-inset-bottom,0px))] z-20 mx-auto box-border flex max-w-[480px] justify-center px-(--unit-16)"
       />

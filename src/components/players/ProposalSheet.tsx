@@ -49,9 +49,15 @@ type ProposalSheetProps = {
   userId: number;
   onClose: () => void;
   onSent: (nickname: string) => void;
+  onFailedAfterClose: (message: string) => void;
 };
 
-export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
+export function ProposalSheet({
+  userId,
+  onClose,
+  onSent,
+  onFailedAfterClose,
+}: ProposalSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closed = useRef(false);
   const [mode, setMode] = useState<"hosted" | "new">("hosted");
@@ -104,10 +110,15 @@ export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
         : selectedId !== null && { matchId: selectedId };
     if (!target) return;
     const result = await send(target);
-    if (result !== "sent") {
+    if (!result.sent) {
+      // 보내는 중에 뒤로 가서 이 화면이 닫혔으면 이전 화면에서 알려 줍니다.
+      if (closed.current) {
+        if (result.message) onFailedAfterClose(result.message);
+        return;
+      }
       // 보내는 사이 지난 예약 시간이 있으면 표시합니다.
       newProposal.refresh();
-      if (result === "matches-changed") {
+      if (result.matchesChanged) {
         setSelectedId(null);
         retry();
       }
