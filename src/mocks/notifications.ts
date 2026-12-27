@@ -1,112 +1,160 @@
-import type { NotificationItem } from "@/features/notifications/types";
+import type {
+  NotificationItem,
+  NotificationPage,
+  NotificationQuery,
+} from "@/apis/notifications.types";
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
+const PAGE_SIZE = 5;
+
+type MockNotification = Omit<
+  NotificationItem,
+  "profileImageUrl" | "matchId" | "applicationId" | "proposalId"
+>;
 
 // 현재 시각 기준 오프셋으로 만들어, 언제 열어도 모든 구간이 표시되게 합니다.
-export function createMockNotifications(now: Date): NotificationItem[] {
+function createMockNotifications(now: Date): MockNotification[] {
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
 
   return [
     {
-      id: "n1",
-      category: "participating",
+      notificationId: 1,
+      type: "APPLICATION_ACCEPTED",
+      category: "PARTICIPATING",
       title: "호스트가 신청을 수락했어요",
-      description: "12.23(수) 14시 · 반포종합운동장 테니스장",
+      body: "12.23(수) 14시 · 반포종합운동장 테니스장",
       createdAt: ago(20 * 1000),
-      isRead: false,
-      profile: false,
+      read: false,
     },
     {
-      id: "n2",
-      category: "recommended",
+      notificationId: 2,
+      type: "MATCH_RECOMMENDED",
+      category: "RECOMMENDED",
       title: "새 매치 추천이 있어요",
-      description: "12.24(목) 10시 · 장충 테니스장 · NTRP 3.0 이상",
+      body: "12.24(목) 10시 · 장충 테니스장 · NTRP 3.0 이상",
       createdAt: ago(10 * MINUTE_MS),
-      isRead: false,
-      profile: true,
+      read: false,
     },
     {
-      id: "n3",
-      category: "participating",
+      notificationId: 3,
+      type: "MATCH_REMINDER",
+      category: "PARTICIPATING",
       title: "내일 10시",
-      description: "장충 테니스장",
+      body: "장충 테니스장",
       createdAt: ago(3 * HOUR_MS),
-      isRead: true,
-      profile: true,
+      read: true,
     },
     {
-      id: "n4",
-      category: "hosting",
+      notificationId: 4,
+      type: "APPLICATION_RECEIVED",
+      category: "HOSTING",
       title: "00님이 매치를 신청했어요",
-      description: "12.23(수) 14시 · 반포종합운동장 테니스장",
+      body: "12.23(수) 14시 · 반포종합운동장 테니스장",
       createdAt: ago(1 * DAY_MS),
-      isRead: false,
-      profile: true,
+      read: false,
     },
     {
-      id: "n5",
-      category: "participating",
+      notificationId: 5,
+      type: "MATCH_CONFIRMED",
+      category: "PARTICIPATING",
       title: "매치가 확정됐어요",
-      description: "12.22(화) 19시 · 반포종합운동장 테니스장",
+      body: "12.22(화) 19시 · 반포종합운동장 테니스장",
       createdAt: ago(2 * DAY_MS),
-      isRead: true,
-      profile: false,
+      read: true,
     },
     {
-      id: "n6",
-      category: "hosting",
+      notificationId: 6,
+      type: "MATCH_UNDER_CAPACITY",
+      category: "HOSTING",
       title: "인원이 안 찼어요",
-      description: "12.21(월) 10시 · 장충 테니스장",
+      body: "12.21(월) 10시 · 장충 테니스장",
       createdAt: ago(6 * DAY_MS),
-      isRead: true,
-      profile: false,
+      read: true,
     },
     {
-      id: "n7",
-      category: "participating",
+      notificationId: 7,
+      type: "MATCH_CONFIRMED",
+      category: "PARTICIPATING",
       title: "매치가 확정됐어요",
-      description: "12.20(일) 15시 · 반포종합운동장 테니스장",
+      body: "12.20(일) 15시 · 반포종합운동장 테니스장",
       createdAt: ago(7 * DAY_MS),
-      isRead: true,
-      profile: false,
+      read: true,
     },
     {
-      id: "n8",
-      category: "hosting",
+      notificationId: 8,
+      type: "APPLICATION_RECEIVED",
+      category: "HOSTING",
       title: "00님이 매치를 신청했어요",
-      description: "12.18(금) 14시 · 장충 테니스장",
+      body: "12.18(금) 14시 · 장충 테니스장",
       createdAt: ago(13 * DAY_MS),
-      isRead: false,
-      profile: true,
+      read: false,
     },
     {
-      id: "n9",
-      category: "recommended",
+      notificationId: 9,
+      type: "MATCH_RECOMMENDED",
+      category: "RECOMMENDED",
       title: "새 매치 추천이 있어요",
-      description: "12.15(화) 10시 · 반포종합운동장 테니스장",
+      body: "12.15(화) 10시 · 반포종합운동장 테니스장",
       createdAt: ago(14 * DAY_MS),
-      isRead: true,
-      profile: true,
+      read: true,
     },
     {
-      id: "n10",
-      category: "participating",
+      notificationId: 10,
+      type: "MATCH_CANCELED",
+      category: "PARTICIPATING",
       title: "매치가 취소됐어요",
-      description: "12.10(목) 14시 · 장충 테니스장",
+      body: "12.10(목) 14시 · 장충 테니스장",
       createdAt: ago(21 * DAY_MS),
-      isRead: true,
-      profile: false,
+      read: true,
     },
     {
-      id: "n11",
-      category: "hosting",
+      notificationId: 11,
+      type: "APPLICATION_RECEIVED",
+      category: "HOSTING",
       title: "00님이 매치를 신청했어요",
-      description: "12.01(화) 19시 · 반포종합운동장 테니스장",
+      body: "12.01(화) 19시 · 반포종합운동장 테니스장",
       createdAt: ago(28 * DAY_MS),
-      isRead: true,
-      profile: true,
+      read: true,
     },
   ];
+}
+
+let notifications: NotificationItem[] | undefined;
+
+function getMockNotifications() {
+  notifications ??= createMockNotifications(new Date()).map((item) => ({
+    ...item,
+    profileImageUrl: null,
+    matchId: 1,
+    applicationId: null,
+    proposalId: null,
+  }));
+  return notifications;
+}
+
+export function createMockNotificationPage(
+  { category, unreadOnly }: NotificationQuery,
+  page: number,
+): NotificationPage {
+  const matched = getMockNotifications().filter(
+    (item) =>
+      (!category || item.category === category) && (!unreadOnly || !item.read),
+  );
+  const start = page * PAGE_SIZE;
+
+  return {
+    items: matched.slice(start, start + PAGE_SIZE),
+    page,
+    size: PAGE_SIZE,
+    hasNext: start + PAGE_SIZE < matched.length,
+    totalElements: matched.length,
+  };
+}
+
+export function readMockNotification(notificationId: number) {
+  notifications = getMockNotifications().map((item) =>
+    item.notificationId === notificationId ? { ...item, read: true } : item,
+  );
 }

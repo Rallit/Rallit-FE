@@ -1,48 +1,152 @@
-import { useEffect, useState } from "react";
-import type { NotificationItem } from "@/features/notifications/types";
-import { authMode } from "@/platform/authConfig.web";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getNotifications, readNotification } from "@/apis/notifications";
+import type {
+  NotificationItem,
+  NotificationQuery,
+} from "@/apis/notifications.types";
 
-type LoadedNotifications = {
+type NotificationsState = {
+  query: NotificationQuery;
+  key: string;
   items: NotificationItem[];
   // 알림을 불러온 시점. 구간과 시간 표기를 이 시각 기준으로 계산합니다.
   now: Date;
+  nextPage: number;
+  hasNext: boolean;
+  // refreshing은 지금 목록을 보여 주면서 첫 페이지부터 다시 조회하는 상태입니다.
+  status: "loading" | "refreshing" | "success" | "error";
 };
 
-// 알림 API가 아직 없어서, 목 모드에서만 목 알림을 보여 줍니다.
-// 그 외 환경(dev·운영)은 실제 API·DB를 쓰므로 빈 목록을 돌려줍니다.
-export function useNotifications() {
-  const [{ items, now }, setLoaded] = useState<LoadedNotifications>(() => ({
+function initialState(query: NotificationQuery): NotificationsState {
+  return {
+    query,
+    key: JSON.stringify(query),
     items: [],
     now: new Date(),
-  }));
+    nextPage: 0,
+    hasNext: false,
+    status: "loading",
+  };
+}
+
+export function useNotifications(query: NotificationQuery) {
+  const [state, setState] = useState(() => initialState(query));
+  // 읽음 저장이 끝나기 전에 다시 조회해도 안 읽은 알림으로 돌아가지 않게 합니다.
+  const readIds = useRef(new Set<number>());
+
+  // 필터가 바뀌면 이전 목록을 비우고 첫 페이지부터 다시 조회합니다.
+  if (state.key !== JSON.stringify(query)) setState(initialState(query));
 
   useEffect(() => {
-    if (import.meta.env.DEV && authMode === "mock") {
-      let cancelled = false;
-      void import("@/mocks/notifications").then(
-        ({ createMockNotifications }) => {
-          if (cancelled) return;
-          const loadedAt = new Date();
-          setLoaded({
-            items: createMockNotifications(loadedAt),
-            now: loadedAt,
-          });
-        },
-      );
-      return () => {
-        cancelled = true;
-      };
+    if (state.status !== "loading" && state.status !== "refreshing") return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    // 응답과 동시에 읽음 표시나 필터가 바뀌었으면 결과를 버립니다. 바뀐 상태로 다시 조회합니다.
+    function finish(next: NotificationsState) {
+      setState((current) => (current === state ? next : current));
     }
+
+    async function load() {
+      // 재조회할 때는 보고 있던 페이지까지 모두 받은 뒤 목록을 한 번에 바꿉니다.
+      const refreshing = state.status === "refreshing";
+      let page = refreshing ? 0 : state.nextPage;
+      let items = page === 0 ? [] : state.items;
+      let hasNext: boolean;
+
+      try {
+        do {
+          const result = await getNotifications(state.query, page, signal);
+          if (signal.aborted) return;
+
+          // 조회하는 사이 새 알림이 오면 다음 페이지에 같은 알림이 다시 올 수 있습니다.
+          const ids = new Set(items.map((item) => item.notificationId));
+          const added = result.items
+            .filter((item) => !ids.has(item.notificationId))
+            .map((item) =>
+              readIds.current.has(item.notificationId)
+                ? { ...item, read: true }
+                : item,
+            );
+          items = [...items, ...added];
+          hasNext = result.hasNext;
+          page += 1;
+        } while (hasNext && page < state.nextPage);
+
+        finish({
+          ...state,
+          items,
+          now: new Date(),
+          nextPage: page,
+          hasNext,
+          status: "success",
+        });
+      } catch {
+        if (signal.aborted) return;
+        // 재조회에 실패하면 다시 시도할 때도 첫 페이지부터 조회합니다.
+        finish({
+          ...state,
+          nextPage: refreshing ? 0 : state.nextPage,
+          status: "error",
+        });
+      }
+    }
+
+    void load();
+    return () => controller.abort();
+  }, [state]);
+
+  // 다음 페이지를 조회하거나, 실패한 조회를 다시 시도합니다.
+  const loadMore = useCallback(() => {
+    setState((current) =>
+      current.status === "error" ||
+      (current.status === "success" && current.hasNext)
+        ? { ...current, status: "loading" }
+        : current,
+    );
   }, []);
 
-  const markAsRead = (id: string) => {
-    setLoaded((current) => ({
+  function setRead(notificationId: number, read: boolean) {
+    if (read) readIds.current.add(notificationId);
+    else readIds.current.delete(notificationId);
+
+    setState((current) => ({
       ...current,
       items: current.items.map((item) =>
-        item.id === id ? { ...item, isRead: true } : item,
+        item.notificationId === notificationId ? { ...item, read } : item,
       ),
     }));
-  };
+  }
 
-  return { items, now, markAsRead };
+  async function markAsRead({ notificationId, read }: NotificationItem) {
+    // 화면이 갱신되기 전에 연달아 눌러도 한 번만 저장합니다.
+    if (read || readIds.current.has(notificationId)) return;
+
+    setRead(notificationId, true);
+    try {
+      await readNotification(notificationId);
+    } catch {
+      setRead(notificationId, false);
+    }
+    // 읽은 알림이 목록에서 빠지면 다음 페이지가 밀리므로 첫 페이지부터 다시 조회합니다.
+    // 실패로 받아도 서버에는 저장됐을 수 있어 결과와 관계없이 조회합니다.
+    setState((current) =>
+      current.query.unreadOnly
+        ? {
+            ...current,
+            status: current.items.length > 0 ? "refreshing" : "loading",
+          }
+        : current,
+    );
+  }
+
+  return {
+    items: state.items,
+    now: state.now,
+    hasNext: state.hasNext,
+    status: state.status,
+    loadMore,
+    markAsRead,
+  };
 }

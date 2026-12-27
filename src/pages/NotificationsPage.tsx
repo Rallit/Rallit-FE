@@ -1,39 +1,78 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import type {
+  NotificationCategory,
+  NotificationItem,
+} from "@/apis/notifications.types";
 import { Checkbox } from "@/components/Checkbox";
 import { FilterChip } from "@/components/FilterChip";
 import { Header } from "@/components/Header";
 import { Notification } from "@/components/Notification";
+import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { NotificationListSkeleton } from "@/components/notifications/NotificationListSkeleton";
 import { groupNotifications } from "@/features/notifications/grouping";
-import type { NotificationCategory } from "@/features/notifications/types";
 import { useHorizontalMouseDrag } from "@/hooks/useHorizontalMouseDrag";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useSignedImage } from "@/hooks/useSignedImage";
+import profilePlaceholder from "../../assets/images/host-applicant-placeholder.png";
 
 type CategoryFilter = "all" | NotificationCategory;
 
 const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
   { value: "all", label: "전체보기" },
-  { value: "participating", label: "참가 매치" },
-  { value: "hosting", label: "내가 연 매치" },
-  { value: "recommended", label: "추천 매치" },
+  { value: "PARTICIPATING", label: "참가 매치" },
+  { value: "HOSTING", label: "내가 연 매치" },
+  { value: "RECOMMENDED", label: "추천 매치" },
 ];
+
+type NotificationListItemProps = {
+  item: NotificationItem;
+  timeLabel: string;
+  onClick: () => void;
+};
+
+function NotificationListItem({
+  item,
+  timeLabel,
+  onClick,
+}: NotificationListItemProps) {
+  const image = useSignedImage(item.profileImageUrl);
+
+  return (
+    <Notification
+      title={item.title}
+      description={item.body}
+      time={timeLabel}
+      imageSrc={image.url ?? profilePlaceholder}
+      isNew={!item.read}
+      onClick={onClick}
+    />
+  );
+}
 
 export default function NotificationsPage() {
   const navigate = useNavigate();
   const mouseDrag = useHorizontalMouseDrag();
-  const { items, now, markAsRead } = useNotifications();
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const { items, now, hasNext, status, loadMore, markAsRead } =
+    useNotifications({
+      category: category === "all" ? undefined : category,
+      unreadOnly,
+    });
+  const autoLoad = status === "success" && hasNext;
+  const sentinel = useInfiniteScroll(autoLoad, loadMore);
 
   const groups = groupNotifications(
-    items.filter(
-      (item) =>
-        (category === "all" || item.category === category) &&
-        (!unreadOnly || !item.isRead),
-    ),
+    items.filter((item) => !unreadOnly || !item.read),
     now,
   );
+  const isEmpty =
+    groups.length === 0 &&
+    !hasNext &&
+    (status === "success" || status === "refreshing");
 
   const goBack = () => {
     const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
@@ -71,46 +110,51 @@ export default function NotificationsPage() {
           읽지않음
         </label>
       </div>
-      {groups.length === 0 ? (
+      {isEmpty && (
         <p
           role="status"
           className="typography-body-regular m-0 pt-[184px] text-center text-(color:--fg-neutral-tertiary)"
         >
           도착한 알림이 없어요.
         </p>
-      ) : (
-        <div className="mt-(--spacing-padding-medium) grid gap-8 pb-8">
-          {groups.map((group) => (
-            <section
-              key={group.section}
-              aria-labelledby={`notification-section-${group.section}`}
-              className="grid gap-(--spacing-gap-small)"
-            >
-              <h2
-                id={`notification-section-${group.section}`}
-                className="typography-label-r-regular m-0 text-(color:--fg-neutral-tertiary)"
-              >
-                {group.label}
-              </h2>
-              <ul className="-mx-(--unit-16) my-0 list-none p-0">
-                {group.items.map((item) => (
-                  <li key={item.id}>
-                    <Notification
-                      title={item.title}
-                      description={item.description}
-                      time={item.timeLabel}
-                      profile={item.profile}
-                      imageSrc={item.imageSrc}
-                      isNew={!item.isRead}
-                      onClick={() => markAsRead(item.id)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
       )}
+      <div className="mt-(--spacing-padding-medium) grid grid-cols-1 gap-8 pb-8">
+        {groups.map((group) => (
+          <section
+            key={group.section}
+            aria-labelledby={`notification-section-${group.section}`}
+            className="grid grid-cols-1 gap-(--spacing-gap-small)"
+          >
+            <h2
+              id={`notification-section-${group.section}`}
+              className="typography-label-r-regular m-0 text-(color:--fg-neutral-tertiary)"
+            >
+              {group.label}
+            </h2>
+            <ul className="-mx-(--unit-16) my-0 list-none p-0">
+              {group.items.map((item) => (
+                <li key={item.notificationId}>
+                  <NotificationListItem
+                    item={item}
+                    timeLabel={item.timeLabel}
+                    onClick={() => void markAsRead(item)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        {status === "loading" && (
+          <NotificationListSkeleton count={groups.length === 0 ? 5 : 1} />
+        )}
+        {status === "error" && (
+          <MatchLoadError
+            message="알림을 불러오지 못했어요."
+            onRetry={loadMore}
+          />
+        )}
+        {autoLoad && <div ref={sentinel} aria-hidden="true" className="h-px" />}
+      </div>
     </PageLayout>
   );
 }
