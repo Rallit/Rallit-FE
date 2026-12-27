@@ -37,6 +37,7 @@ type MatchCardProps = {
       href?: string;
       recruitmentLabel: string;
       region?: string;
+      ranked?: boolean;
     })
   | {
       variant: "ended-list";
@@ -173,6 +174,11 @@ export function MatchCard(props: MatchCardProps) {
                 ) : (
                   <Badge fitContent={compact}>
                     {props.recruitmentLabel} {participantCount}
+                  </Badge>
+                )}
+                {props.variant === "home-list" && props.ranked && (
+                  <Badge variant="blue" fitContent>
+                    랭킹
                   </Badge>
                 )}
                 {props.variant === "home-list" && props.region && (
