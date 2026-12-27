@@ -61,10 +61,8 @@ export async function getSentProposals(
 
 export async function sendProposal(
   request: ProposalRequest,
-  signal: AbortSignal,
 ): Promise<Proposal> {
   if (import.meta.env.DEV && authMode === "mock") {
-    signal.throwIfAborted();
     return {
       proposalId: 1,
       matchId: "matchId" in request ? request.matchId : 204,
@@ -74,7 +72,6 @@ export async function sendProposal(
   const proposal = await requestWithAuth<Proposal>("/api/v1/proposals", {
     method: "POST",
     json: request,
-    signal,
   });
   if (
     !Number.isSafeInteger(proposal?.proposalId) ||
@@ -90,20 +87,16 @@ export async function sendProposal(
 export async function sendNewMatchProposal(
   recipientUserId: number,
   { court, match, message }: NewProposal,
-  signal: AbortSignal,
 ): Promise<Proposal> {
   // 목 모드는 코트 등록을 지원하지 않아 등록 없이 보냅니다.
   const { courtId } =
     import.meta.env.DEV && authMode === "mock"
       ? { courtId: 1 }
-      : await registerCourt(court, signal);
+      : await registerCourt(court);
 
-  return sendProposal(
-    {
-      recipientUserId,
-      newMatch: { ...match, reservation: { ...match.reservation, courtId } },
-      message,
-    },
-    signal,
-  );
+  return sendProposal({
+    recipientUserId,
+    newMatch: { ...match, reservation: { ...match.reservation, courtId } },
+    message,
+  });
 }

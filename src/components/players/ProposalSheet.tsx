@@ -70,8 +70,13 @@ export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
+    closed.current = false;
     dialog?.showModal();
-    return () => dialog?.close();
+    return () => {
+      // 기기의 뒤로 가기로 닫혔을 때 한 번 더 돌아가지 않게 합니다.
+      closed.current = true;
+      dialog?.close();
+    };
   }, []);
 
   // 닫기를 빠르게 두 번 눌러도 이전 화면으로 한 번만 돌아갑니다.
