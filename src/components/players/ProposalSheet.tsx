@@ -72,7 +72,15 @@ export function ProposalSheet({
     send,
   } = useProposal(userId);
   const newProposal = useNewProposal(clearSendError);
-  const ready = mode === "new" ? newProposal.ready : selectedId !== null;
+  const playerRecruitCount =
+    state.status === "success" && state.player.gender === "MALE"
+      ? newProposal.draft.maleRecruitCount
+      : newProposal.draft.femaleRecruitCount;
+  // 상대 성별의 자리가 없으면 서버가 거절해서, 새로 입력할 때 미리 막습니다.
+  const ready =
+    mode === "new"
+      ? newProposal.ready && playerRecruitCount > 0
+      : selectedId !== null;
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
