@@ -173,6 +173,9 @@ function HostMatchManageView({
   }
 
   async function cancelMatch(reason: MatchCancelReason, detail: string | null) {
+    setCancelDialog(
+      (dialog) => dialog && { ...dialog, errorMessage: undefined },
+    );
     const result = await run(() =>
       cancelHostMatch(match.matchId, { reason, detail }),
     );
