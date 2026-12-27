@@ -34,6 +34,7 @@ const items = formats.map((format, index): MatchListItem => ({
   maxNtrp: null,
   currentParticipantCount: 2,
   capacity: 4,
+  ranked: index === 0,
 }));
 
 export const mockMatchListPage: MatchListPage = {

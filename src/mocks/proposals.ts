@@ -43,6 +43,7 @@ export function createMockProposableMatches(): MatchListItem[] {
       capacity: 4,
       sameGenderOnly: false,
       hostGender: null,
+      ranked: false,
     };
   });
 }
