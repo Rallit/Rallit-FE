@@ -8,6 +8,9 @@ import { requestWithAuth } from "@/services/authSession";
 
 const hostMatchPath = (matchId: number) => `/api/v1/host/matches/${matchId}`;
 
+// 응답이 없으면 처리 중 상태가 풀리지 않으므로 시간 제한을 둔다.
+export const hostMatchTimeout = () => AbortSignal.timeout(10_000);
+
 export async function getHostMatch(
   matchId: number,
   signal?: AbortSignal,
@@ -45,7 +48,7 @@ export async function acceptApplication(
 
   await requestWithAuth(
     `${hostMatchPath(matchId)}/applications/${applicationId}/accept`,
-    { method: "POST", expectResult: false },
+    { method: "POST", signal: hostMatchTimeout(), expectResult: false },
   );
 }
 
@@ -60,7 +63,7 @@ export async function rejectApplication(
 
   await requestWithAuth(
     `${hostMatchPath(matchId)}/applications/${applicationId}/reject`,
-    { method: "POST", expectResult: false },
+    { method: "POST", signal: hostMatchTimeout(), expectResult: false },
   );
 }
 
@@ -76,6 +79,7 @@ export async function cancelHostMatch(
   await requestWithAuth(`${hostMatchPath(matchId)}/cancel`, {
     method: "POST",
     json: request,
+    signal: hostMatchTimeout(),
     expectResult: false,
   });
 }
@@ -88,6 +92,7 @@ export async function extendRecruitment(matchId: number): Promise<void> {
 
   await requestWithAuth(`${hostMatchPath(matchId)}/extend-recruitment`, {
     method: "POST",
+    signal: hostMatchTimeout(),
     expectResult: false,
   });
 }
@@ -100,6 +105,7 @@ export async function confirmHostMatch(matchId: number): Promise<void> {
 
   await requestWithAuth(`${hostMatchPath(matchId)}/confirm`, {
     method: "POST",
+    signal: hostMatchTimeout(),
     expectResult: false,
   });
 }

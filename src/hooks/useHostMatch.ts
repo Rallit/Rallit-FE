@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getHostMatch } from "@/apis/hostMatches";
+import { getHostMatch, hostMatchTimeout } from "@/apis/hostMatches";
 import type { HostMatchManage } from "@/apis/hostMatches.types";
 
 type LoadState =
@@ -57,7 +57,7 @@ export function useHostMatch(matchId: number) {
 
     // 실패로 보여도 서버에는 반영됐을 수 있어 항상 다시 조회한다.
     try {
-      setState(toSuccess(await getHostMatch(matchId)));
+      setState(toSuccess(await getHostMatch(matchId, hostMatchTimeout())));
     } catch (error) {
       if (result.ok) setState({ status: "error", error });
     }
