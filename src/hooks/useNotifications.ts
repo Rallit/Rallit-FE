@@ -110,12 +110,16 @@ export function useNotifications(query: NotificationQuery) {
       await readNotification(notificationId);
     } catch {
       setRead(notificationId, false);
-      return;
     }
     // 읽은 알림이 목록에서 빠지면 다음 페이지가 밀리므로 첫 페이지부터 다시 조회합니다.
+    // 실패로 받아도 서버에는 저장됐을 수 있어 결과와 관계없이 조회합니다.
     setState((current) =>
-      current.query.unreadOnly && current.items.length > 0
-        ? { ...current, nextPage: 0, status: "refreshing" }
+      current.query.unreadOnly
+        ? {
+            ...current,
+            nextPage: 0,
+            status: current.items.length > 0 ? "refreshing" : "loading",
+          }
         : current,
     );
   }
