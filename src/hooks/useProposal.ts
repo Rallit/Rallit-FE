@@ -3,7 +3,7 @@ import { getPlayerProfile } from "@/apis/players";
 import type { PlayerProfile } from "@/apis/players.types";
 import { getProposableMatches, sendProposal } from "@/apis/proposals";
 import {
-  getProposalErrorMessage,
+  getProposalFailure,
   toProposalMatches,
 } from "@/features/players/proposal";
 
@@ -51,10 +51,12 @@ export function useProposal(userId: number) {
   const retry = useCallback(() => setState({ status: "loading" }), []);
   const clearSendError = useCallback(() => setSendError(null), []);
 
-  // 보냈으면 true를 돌려줍니다. 보내는 중에 화면을 닫으면 결과를 쓰지 않습니다.
-  async function send(matchId: number) {
+  // 결과를 돌려줍니다. 보내는 중에 화면을 닫으면 결과를 쓰지 않습니다.
+  async function send(
+    matchId: number,
+  ): Promise<"sent" | "failed" | "match-closed"> {
     // 화면이 갱신되기 전에 연달아 눌러도 한 번만 보냅니다.
-    if (request.current) return false;
+    if (request.current) return "failed";
 
     const controller = new AbortController();
     request.current = controller;
@@ -65,11 +67,12 @@ export function useProposal(userId: number) {
         { recipientUserId: userId, matchId },
         controller.signal,
       );
-      return !controller.signal.aborted;
+      return controller.signal.aborted ? "failed" : "sent";
     } catch (error) {
-      if (!controller.signal.aborted)
-        setSendError(getProposalErrorMessage(error));
-      return false;
+      if (controller.signal.aborted) return "failed";
+      const { message, matchClosed } = getProposalFailure(error);
+      setSendError(message);
+      return matchClosed ? "match-closed" : "failed";
     } finally {
       request.current = null;
       if (!controller.signal.aborted) setSending(false);

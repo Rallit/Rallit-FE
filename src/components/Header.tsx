@@ -102,11 +102,11 @@ export function Header(props: HeaderProps) {
           props.tone === "inverse" ? "var(--fg-neutral-inverse)" : undefined
         }
         onClick={props.onBack}
-        className="-ml-2.5"
+        className={`row-start-1 -ml-2.5 ${props.closeButton ? "col-start-3" : ""}`}
       />
       {props.title && (
         <h1
-          className={`typography-headline-bold m-0 truncate px-(--spacing-gap-medium) text-center ${titleColor}`}
+          className={`typography-headline-bold col-start-2 row-start-1 m-0 truncate px-(--spacing-gap-medium) text-center ${titleColor}`}
         >
           {props.title}
         </h1>

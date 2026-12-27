@@ -32,27 +32,33 @@ export function toProposalMatches(matches: readonly MatchListItem[]) {
     }));
 }
 
-// 서버가 제안을 거절한 이유별 안내입니다.
 const PROPOSAL_ERROR_MESSAGES: Record<string, string> = {
   RECIPIENT_NOT_ACCEPTING_PROPOSALS:
-    "지금은 경기 제안을 받지 않는 플레이어예요.",
+    "현재 매치 제안을 받을 수 없는 플레이어예요.",
   RECIPIENT_ALREADY_APPLIED:
-    "이미 이 매치에 신청했거나 참가 중인 플레이어예요.",
-  PROPOSAL_DUPLICATED: "이미 이 매치로 제안한 플레이어예요.",
-  PROPOSAL_REJECTED:
-    "이 매치 제안을 거절한 플레이어예요. 다른 매치로 제안해 주세요.",
-  GENDER_NOT_RECRUITED: "이 매치에서 모집하는 성별이 아니에요.",
-  RECRUITMENT_FULL: "해당 성별의 모집 인원이 모두 찼어요.",
-  MATCH_NOT_RECRUITING: "모집 중인 매치가 아니에요.",
-  MATCH_RECRUITMENT_CLOSED: "모집 기한이 지난 매치예요.",
-  USER_NOT_FOUND: "플레이어를 찾을 수 없어요.",
-  MATCH_NOT_FOUND: "매치를 찾을 수 없어요.",
+    "이미 해당 매치에 신청했거나 참여 중인 플레이어예요.",
+  PROPOSAL_DUPLICATED: "이미 제안을 보낸 매치예요.",
+  PROPOSAL_REJECTED: "해당 매치로는 다시 제안할 수 없어요.",
+  GENDER_NOT_RECRUITED: "매치의 모집 조건과 맞지 않는 플레이어예요.",
+  RECRUITMENT_FULL: "해당 모집 인원이 모두 찼어요.",
+  MATCH_NOT_RECRUITING: "모집이 종료된 매치예요.",
+  MATCH_RECRUITMENT_CLOSED: "모집이 종료된 매치예요.",
+  USER_NOT_FOUND: "더 이상 제안할 수 없는 플레이어예요.",
+  MATCH_NOT_FOUND: "더 이상 이용할 수 없는 매치예요.",
 };
 
-export function getProposalErrorMessage(error: unknown) {
-  const code = error instanceof ApiError ? error.code : undefined;
-  return (
-    PROPOSAL_ERROR_MESSAGES[code ?? ""] ??
-    "제안을 보내지 못했어요. 다시 시도해 주세요."
-  );
+const CLOSED_MATCH_CODES = [
+  "MATCH_NOT_RECRUITING",
+  "MATCH_RECRUITMENT_CLOSED",
+  "MATCH_NOT_FOUND",
+];
+
+export function getProposalFailure(error: unknown) {
+  const code = (error instanceof ApiError && error.code) || "";
+  return {
+    message:
+      PROPOSAL_ERROR_MESSAGES[code] ??
+      "제안 전송 여부를 확인하지 못했어요. 다시 확인해 주세요.",
+    matchClosed: CLOSED_MATCH_CODES.includes(code),
+  };
 }

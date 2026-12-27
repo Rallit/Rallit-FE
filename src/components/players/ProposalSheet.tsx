@@ -9,12 +9,15 @@ import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { MatchCard } from "@/components/MatchCard";
 import { Profile } from "@/components/Profile";
 import { SelectionChip } from "@/components/SelectionChip";
+import { Toast } from "@/components/Toast";
 import {
   formatPlayerProfile,
   formatPlayerSkill,
 } from "@/features/players/proposal";
 import { useProposal } from "@/hooks/useProposal";
 import { useSignedImage } from "@/hooks/useSignedImage";
+import noCalendarIcon from "../../../assets/icons/no-calendar.svg";
+import warningIcon from "../../../assets/icons/toast-warning-round.svg";
 import profilePlaceholder from "../../../assets/images/host-applicant-placeholder.png";
 
 function RecipientSummary({ player }: { player: PlayerProfile }) {
@@ -68,7 +71,12 @@ export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
 
   const submit = async () => {
     if (state.status !== "success" || selectedId === null) return;
-    if (!(await send(selectedId))) return;
+    const result = await send(selectedId);
+    if (result === "match-closed") {
+      setSelectedId(null);
+      retry();
+    }
+    if (result !== "sent") return;
     onSent(state.player.nickname);
     close();
   };
@@ -117,9 +125,17 @@ export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
               </div>
             </section>
             {state.matches.length === 0 ? (
-              <p className="typography-body-regular m-0 mt-6 py-6 text-center text-(color:--fg-neutral-tertiary)">
-                모집 중인 매치가 없어요
-              </p>
+              <div className="mt-[136px] grid justify-items-center gap-(--spacing-gap-medium) text-center">
+                <img src={noCalendarIcon} alt="" className="block" />
+                <div className="grid gap-(--spacing-gap-micro)">
+                  <p className="typography-body-medium m-0 text-(color:--fg-neutral-default)">
+                    모집 중인 매치가 없어요
+                  </p>
+                  <p className="typography-caption-r-medium m-0 break-keep text-(color:--fg-neutral-tertiary)">
+                    새로운 매치를 입력하고 플레이어에게 제안해 보세요
+                  </p>
+                </div>
+              </div>
             ) : (
               <ul
                 role="radiogroup"
@@ -153,15 +169,13 @@ export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
         )}
       </div>
 
-      <div className="shrink-0 pt-(--spacing-padding-medium) pb-[max(var(--spacing-padding-large),env(safe-area-inset-bottom,0px))]">
-        {sendError && (
-          <p
-            role="alert"
-            className="typography-caption-r-regular m-0 px-(--spacing-padding-large) pb-(--spacing-gap-small) text-center break-keep text-(color:--fg-system-error)"
-          >
-            {sendError}
-          </p>
-        )}
+      <div className="relative shrink-0 pt-(--spacing-padding-medium) pb-[max(var(--spacing-padding-large),env(safe-area-inset-bottom,0px))]">
+        <Toast
+          message={sendError}
+          icon={warningIcon}
+          onDismiss={clearSendError}
+          className="pointer-events-none absolute inset-x-0 bottom-full flex justify-center px-(--unit-16)"
+        />
         <BottomCTA
           primaryAction={{
             children: "제안 보내기",
