@@ -127,7 +127,7 @@ export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
         event.preventDefault();
         dismiss();
       }}
-      className="fixed inset-0 m-0 mx-auto box-border h-dvh max-h-none w-full max-w-[480px] flex-col border-0 bg-(--bg-neutral-default) p-0 pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)] text-(color:--fg-neutral-default) open:flex backdrop:bg-transparent motion-safe:animate-[full-sheet-up_240ms_ease-out]"
+      className="fixed inset-0 m-0 mx-auto box-border h-dvh max-h-none w-full max-w-[480px] flex-col border-0 bg-(--bg-neutral-default) p-0 pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)] text-(color:--fg-neutral-default) open:flex backdrop:bg-transparent "
     >
       <div className="shrink-0 pt-[env(safe-area-inset-top,0px)]">
         <Header
