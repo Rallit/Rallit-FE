@@ -14,8 +14,10 @@ import {
   formatPlayerProfile,
   formatPlayerSkill,
 } from "@/features/players/proposal";
+import { useNewProposal } from "@/hooks/useNewProposal";
 import { useProposal } from "@/hooks/useProposal";
 import { useSignedImage } from "@/hooks/useSignedImage";
+import { NewProposalForm } from "./NewProposalForm";
 import noCalendarIcon from "../../../assets/icons/no-calendar.svg";
 import warningIcon from "../../../assets/icons/toast-warning-round.svg";
 import profilePlaceholder from "../../../assets/images/host-applicant-placeholder.png";
@@ -52,9 +54,12 @@ type ProposalSheetProps = {
 export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closed = useRef(false);
+  const [mode, setMode] = useState<"hosted" | "new">("hosted");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const { state, retry, sending, sendError, clearSendError, send } =
     useProposal(userId);
+  const newProposal = useNewProposal(clearSendError);
+  const ready = mode === "new" ? newProposal.ready : selectedId !== null;
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -69,14 +74,33 @@ export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
     onClose();
   };
 
+  // 새로 입력하면 매치가 바로 열려서, 보내는 동안에는 닫지 못하게 합니다.
+  const dismiss = () => {
+    if (!sending) close();
+  };
+
+  const changeMode = (next: "hosted" | "new") => {
+    clearSendError();
+    setMode(next);
+  };
+
   const submit = async () => {
-    if (state.status !== "success" || selectedId === null) return;
-    const result = await send(selectedId);
-    if (result === "match-closed") {
-      setSelectedId(null);
-      retry();
+    if (state.status !== "success") return;
+    const target =
+      mode === "new"
+        ? newProposal.create()
+        : selectedId !== null && { matchId: selectedId };
+    if (!target) return;
+    const result = await send(target);
+    if (result !== "sent") {
+      // 보내는 사이 지난 예약 시간이 있으면 표시합니다.
+      newProposal.refresh();
+      if (result === "matches-changed") {
+        setSelectedId(null);
+        retry();
+      }
+      return;
     }
-    if (result !== "sent") return;
     onSent(state.player.nickname);
     close();
   };
@@ -87,8 +111,9 @@ export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
       data-bottom-sheet
       aria-label="매치 제안"
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
-        close();
+        dismiss();
       }}
       className="fixed inset-0 m-0 mx-auto box-border h-dvh max-h-none w-full max-w-[480px] flex-col border-0 bg-(--bg-neutral-default) p-0 pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)] text-(color:--fg-neutral-default) open:flex backdrop:bg-transparent motion-safe:animate-[full-sheet-up_240ms_ease-out]"
     >
@@ -97,7 +122,7 @@ export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
           variant="subpage"
           title="매치 제안"
           closeButton
-          onBack={close}
+          onBack={dismiss}
         />
       </div>
 
@@ -119,12 +144,25 @@ export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
                 어떤 경기로 제안할까요?
               </h2>
               <div className="flex flex-wrap gap-(--spacing-gap-small)">
-                <SelectionChip label="내가 연 매치에서 고르기" selected />
-                {/* 새로 입력(PLY-02-03) 화면이 생기면 연결합니다. */}
-                <SelectionChip label="새로 입력" disabled />
+                <SelectionChip
+                  label="내가 연 매치에서 고르기"
+                  selected={mode === "hosted"}
+                  disabled={sending}
+                  onClick={() => changeMode("hosted")}
+                />
+                <SelectionChip
+                  label="새로 입력"
+                  selected={mode === "new"}
+                  disabled={sending}
+                  onClick={() => changeMode("new")}
+                />
               </div>
             </section>
-            {state.matches.length === 0 ? (
+            {mode === "new" ? (
+              <div inert={sending}>
+                <NewProposalForm form={newProposal} />
+              </div>
+            ) : state.matches.length === 0 ? (
               <div className="mt-[136px] grid justify-items-center gap-(--spacing-gap-medium) text-center">
                 <img src={noCalendarIcon} alt="" className="block" />
                 <div className="grid gap-(--spacing-gap-micro)">
@@ -179,7 +217,7 @@ export function ProposalSheet({ userId, onClose, onSent }: ProposalSheetProps) {
         <BottomCTA
           primaryAction={{
             children: "제안 보내기",
-            disabled: selectedId === null || sending,
+            disabled: state.status !== "success" || !ready || sending,
             "aria-busy": sending,
             onClick: () => void submit(),
           }}

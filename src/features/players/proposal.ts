@@ -45,12 +45,24 @@ const PROPOSAL_ERROR_MESSAGES: Record<string, string> = {
   MATCH_RECRUITMENT_CLOSED: "모집이 종료된 매치예요.",
   USER_NOT_FOUND: "더 이상 제안할 수 없는 플레이어예요.",
   MATCH_NOT_FOUND: "더 이상 이용할 수 없는 매치예요.",
+  MATCH_DUPLICATED:
+    "같은 시간에 이미 연 매치가 있어요. 내가 연 매치에서 골라 주세요.",
+  MATCH_START_TOO_SOON: "예약 일시가 지났어요. 다시 선택해 주세요.",
+  MATCH_INVALID_SCHEDULE: "예약 일시를 확인해 주세요.",
+  MATCH_RESERVATION_DATE_OUT_OF_RANGE: "예약 일시를 확인해 주세요.",
+  MATCH_INVALID_RECRUIT_COUNT: "모집 인원을 확인해 주세요.",
+  MATCH_TYPE_GENDER_CONFLICT: "경기 방식과 모집 인원을 확인해 주세요.",
+  COURT_PLACE_NOT_VERIFIED: "코트를 확인할 수 없어요. 다시 검색해 주세요.",
+  COURT_NOT_FOUND: "코트를 확인할 수 없어요. 다시 검색해 주세요.",
+  COURT_UNSUPPORTED_AREA: "아직 서비스하지 않는 지역의 코트예요.",
 };
 
-const CLOSED_MATCH_CODES = [
+// 내가 연 매치가 화면의 목록과 달라져 다시 불러와야 하는 이유입니다.
+const MATCHES_CHANGED_CODES = [
   "MATCH_NOT_RECRUITING",
   "MATCH_RECRUITMENT_CLOSED",
   "MATCH_NOT_FOUND",
+  "MATCH_DUPLICATED",
 ];
 
 export function getProposalFailure(error: unknown) {
@@ -59,6 +71,6 @@ export function getProposalFailure(error: unknown) {
     message:
       PROPOSAL_ERROR_MESSAGES[code] ??
       "제안 전송 여부를 확인하지 못했어요. 다시 확인해 주세요.",
-    matchClosed: CLOSED_MATCH_CODES.includes(code),
+    matchesChanged: MATCHES_CHANGED_CODES.includes(code),
   };
 }

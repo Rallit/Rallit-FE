@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getPlayerProfile } from "@/apis/players";
 import type { PlayerProfile } from "@/apis/players.types";
-import { getProposableMatches, sendProposal } from "@/apis/proposals";
+import {
+  getProposableMatches,
+  sendNewMatchProposal,
+  sendProposal,
+} from "@/apis/proposals";
+import type { NewProposal } from "@/apis/proposals.types";
 import {
   getProposalFailure,
   toProposalMatches,
@@ -53,8 +58,8 @@ export function useProposal(userId: number) {
 
   // 결과를 돌려줍니다. 보내는 중에 화면을 닫으면 결과를 쓰지 않습니다.
   async function send(
-    matchId: number,
-  ): Promise<"sent" | "failed" | "match-closed"> {
+    target: { matchId: number } | NewProposal,
+  ): Promise<"sent" | "failed" | "matches-changed"> {
     // 화면이 갱신되기 전에 연달아 눌러도 한 번만 보냅니다.
     if (request.current) return "failed";
 
@@ -63,16 +68,18 @@ export function useProposal(userId: number) {
     setSending(true);
     setSendError(null);
     try {
-      await sendProposal(
-        { recipientUserId: userId, matchId },
-        controller.signal,
-      );
+      if ("matchId" in target)
+        await sendProposal(
+          { recipientUserId: userId, matchId: target.matchId },
+          controller.signal,
+        );
+      else await sendNewMatchProposal(userId, target, controller.signal);
       return controller.signal.aborted ? "failed" : "sent";
     } catch (error) {
       if (controller.signal.aborted) return "failed";
-      const { message, matchClosed } = getProposalFailure(error);
+      const { message, matchesChanged } = getProposalFailure(error);
       setSendError(message);
-      return matchClosed ? "match-closed" : "failed";
+      return matchesChanged ? "matches-changed" : "failed";
     } finally {
       request.current = null;
       if (!controller.signal.aborted) setSending(false);

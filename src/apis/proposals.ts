@@ -1,6 +1,11 @@
 import { ApiError } from "@/apis/client";
+import { registerCourt } from "@/apis/courts";
 import type { MatchListItem, MatchListPage } from "@/apis/matches.types";
-import type { Proposal, ProposalRequest } from "@/apis/proposals.types";
+import type {
+  NewProposal,
+  Proposal,
+  ProposalRequest,
+} from "@/apis/proposals.types";
 import { authMode } from "@/platform/authConfig.web";
 import { requestWithAuth } from "@/services/authSession";
 
@@ -36,7 +41,10 @@ export async function sendProposal(
 ): Promise<Proposal> {
   if (import.meta.env.DEV && authMode === "mock") {
     signal.throwIfAborted();
-    return { proposalId: 1, matchId: request.matchId };
+    return {
+      proposalId: 1,
+      matchId: "matchId" in request ? request.matchId : 204,
+    };
   }
 
   const proposal = await requestWithAuth<Proposal>("/api/v1/proposals", {
@@ -46,9 +54,32 @@ export async function sendProposal(
   });
   if (
     !Number.isSafeInteger(proposal?.proposalId) ||
-    proposal.matchId !== request.matchId
+    !Number.isSafeInteger(proposal.matchId) ||
+    ("matchId" in request && proposal.matchId !== request.matchId)
   ) {
     throw new ApiError("protocol", "경기 제안 응답을 확인하지 못했습니다.");
   }
   return proposal;
+}
+
+// 새로 입력한 경기는 코트를 먼저 등록한 뒤 제안합니다. 제안과 함께 매치가 열립니다.
+export async function sendNewMatchProposal(
+  recipientUserId: number,
+  { court, match, message }: NewProposal,
+  signal: AbortSignal,
+): Promise<Proposal> {
+  // 목 모드는 코트 등록을 지원하지 않아 등록 없이 보냅니다.
+  const { courtId } =
+    import.meta.env.DEV && authMode === "mock"
+      ? { courtId: 1 }
+      : await registerCourt(court, signal);
+
+  return sendProposal(
+    {
+      recipientUserId,
+      newMatch: { ...match, reservation: { ...match.reservation, courtId } },
+      message,
+    },
+    signal,
+  );
 }
