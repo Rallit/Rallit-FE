@@ -12,14 +12,20 @@ const CHOICES: { value: FollowUpChoice; label: string }[] = [
 
 type UnderCapacityCardProps = {
   hasConfirmedGuest: boolean;
+  canExtend: boolean;
+  disabled: boolean;
   onDecide: (choice: FollowUpChoice) => void;
 };
 
 export function UnderCapacityCard({
   hasConfirmedGuest,
+  canExtend,
+  disabled,
   onDecide,
 }: UnderCapacityCardProps) {
-  const [choice, setChoice] = useState<FollowUpChoice>("EXTEND");
+  const [choice, setChoice] = useState<FollowUpChoice>(
+    canExtend ? "EXTEND" : hasConfirmedGuest ? "CONFIRM" : "CANCEL",
+  );
 
   return (
     <section className="grid gap-(--spacing-gap-medium) rounded-(--radius-large) bg-(--bg-neutral-default) px-(--spacing-padding-large-plus) py-(--spacing-padding-extra-large) shadow-[0_2px_30px_var(--gray-alpha-200)]">
@@ -39,7 +45,10 @@ export function UnderCapacityCard({
             key={value}
             label={label}
             selected={choice === value}
-            disabled={value === "CONFIRM" && !hasConfirmedGuest}
+            disabled={
+              (value === "CONFIRM" && !hasConfirmedGuest) ||
+              (value === "EXTEND" && !canExtend)
+            }
             onClick={() => setChoice(value)}
           />
         ))}
@@ -48,6 +57,7 @@ export function UnderCapacityCard({
         variant="tertiary"
         size="M"
         fullWidth
+        disabled={disabled}
         onClick={() => onDecide(choice)}
       >
         결정

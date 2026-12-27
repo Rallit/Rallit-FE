@@ -9,7 +9,7 @@ import {
 
 export const HOST_MATCH_NEW_PATH = "/host/matches/new";
 export const HOST_MATCH_COMPLETE_PATH = "/host/matches/complete";
-export const HOST_MATCH_PREVIEW_PATH = "/host/matches/preview";
+export const HOST_MATCH_MANAGE_PATH = "/host/matches/:matchId";
 
 export const MAX_RECRUIT_COUNT = 5;
 const MAX_PARTICIPATION_FEE = 2_147_483_647;
