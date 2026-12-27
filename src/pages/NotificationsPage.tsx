@@ -118,12 +118,12 @@ export default function NotificationsPage() {
           도착한 알림이 없어요.
         </p>
       )}
-      <div className="mt-(--spacing-padding-medium) grid gap-8 pb-8">
+      <div className="mt-(--spacing-padding-medium) grid grid-cols-1 gap-8 pb-8">
         {groups.map((group) => (
           <section
             key={group.section}
             aria-labelledby={`notification-section-${group.section}`}
-            className="grid gap-(--spacing-gap-small)"
+            className="grid grid-cols-1 gap-(--spacing-gap-small)"
           >
             <h2
               id={`notification-section-${group.section}`}
