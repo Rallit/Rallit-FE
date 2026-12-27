@@ -2,6 +2,7 @@ import type {
   Player,
   PlayerFilter,
   PlayerListPage,
+  PlayerProfile,
   RecentPlayer,
 } from "@/apis/players.types";
 
@@ -70,5 +71,20 @@ export function createMockPlayerPage(
     size: PAGE_SIZE,
     hasNext: start + PAGE_SIZE < matched.length,
     totalElements: matched.length,
+  };
+}
+
+export function createMockPlayerProfile(userId: number): PlayerProfile {
+  const player =
+    [...mockRecentPlayers, ...mockPlayers].find(
+      (candidate) => candidate.userId === userId,
+    ) ?? mockPlayers[0];
+
+  return {
+    proposalAvailable: true,
+    ...player,
+    userId,
+    gender: "FEMALE",
+    ageGroup: "TWENTIES",
   };
 }

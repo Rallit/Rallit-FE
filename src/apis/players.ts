@@ -2,6 +2,7 @@ import { ApiError } from "@/apis/client";
 import type {
   PlayerFilter,
   PlayerListPage,
+  PlayerProfile,
   RecentPlayer,
 } from "@/apis/players.types";
 import { authMode } from "@/platform/authConfig.web";
@@ -68,4 +69,27 @@ export async function getRecentPlayers(
     );
   }
   return result;
+}
+
+export async function getPlayerProfile(
+  userId: number,
+  signal: AbortSignal,
+): Promise<PlayerProfile> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { createMockPlayerProfile } = await import("@/mocks/players");
+    signal.throwIfAborted();
+    return createMockPlayerProfile(userId);
+  }
+
+  const profile = await requestWithAuth<PlayerProfile>(
+    `/api/v1/users/${userId}/profile`,
+    { signal },
+  );
+  if (profile?.userId !== userId) {
+    throw new ApiError(
+      "protocol",
+      "플레이어 프로필 응답 형식이 올바르지 않습니다.",
+    );
+  }
+  return profile;
 }

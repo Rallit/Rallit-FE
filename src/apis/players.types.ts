@@ -14,6 +14,9 @@ export type RecentPlayer = Player & {
   proposalAvailable: boolean;
 };
 
+export type PlayerProfile = RecentPlayer &
+  Pick<OnboardingProfile, "gender" | "ageGroup">;
+
 export type PlayerFilter = {
   minNtrp?: number;
   maxNtrp?: number;
