@@ -43,6 +43,11 @@ export function useNotifications(query: NotificationQuery) {
     const controller = new AbortController();
     const { signal } = controller;
 
+    // 응답과 동시에 읽음 표시나 필터가 바뀌었으면 결과를 버립니다. 바뀐 상태로 다시 조회합니다.
+    function finish(next: NotificationsState) {
+      setState((current) => (current === state ? next : current));
+    }
+
     async function load() {
       try {
         const result = await getNotifications(
@@ -62,7 +67,7 @@ export function useNotifications(query: NotificationQuery) {
               ? { ...item, read: true }
               : item,
           );
-        setState({
+        finish({
           ...state,
           items: [...previous, ...added],
           now: new Date(),
@@ -71,7 +76,7 @@ export function useNotifications(query: NotificationQuery) {
           status: "success",
         });
       } catch {
-        if (!signal.aborted) setState({ ...state, status: "error" });
+        if (!signal.aborted) finish({ ...state, status: "error" });
       }
     }
 
