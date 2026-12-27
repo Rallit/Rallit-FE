@@ -6,35 +6,33 @@ import { Header } from "@/components/Header";
 import { Notification } from "@/components/Notification";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { groupNotifications } from "@/features/notifications/grouping";
-import type { NotificationCategory } from "@/features/notifications/types";
 import { useHorizontalMouseDrag } from "@/hooks/useHorizontalMouseDrag";
 import { useNotifications } from "@/hooks/useNotifications";
+import type { NotificationCategory } from "@/apis/notifications.types";
 
 type CategoryFilter = "all" | NotificationCategory;
 
 const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
   { value: "all", label: "전체보기" },
-  { value: "participating", label: "참가 매치" },
-  { value: "hosting", label: "내가 연 매치" },
-  { value: "recommended", label: "추천 매치" },
+  { value: "PARTICIPATING", label: "참가 매치" },
+  { value: "HOSTING", label: "내가 연 매치" },
+  { value: "RECOMMENDED", label: "추천 매치" },
 ];
 
 export default function NotificationsPage() {
   const navigate = useNavigate();
   const mouseDrag = useHorizontalMouseDrag();
-  const { items, now, markAsRead } = useNotifications();
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const { items, now, markAsRead } = useNotifications({
+    category: category === "all" ? undefined : category,
+    unreadOnly,
+  });
 
   const groups = groupNotifications(
-    items.filter(
-      (item) =>
-        (category === "all" || item.category === category) &&
-        (!unreadOnly || !item.isRead),
-    ),
+    items.filter((item) => !unreadOnly || !item.read),
     now,
   );
-
   const goBack = () => {
     const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
     if (historyIndex) void navigate(-1);
@@ -94,15 +92,13 @@ export default function NotificationsPage() {
               </h2>
               <ul className="-mx-(--unit-16) my-0 list-none p-0">
                 {group.items.map((item) => (
-                  <li key={item.id}>
+                  <li key={item.notificationId}>
                     <Notification
                       title={item.title}
-                      description={item.description}
+                      description={item.body}
                       time={item.timeLabel}
-                      profile={item.profile}
-                      imageSrc={item.imageSrc}
-                      isNew={!item.isRead}
-                      onClick={() => markAsRead(item.id)}
+                      isNew={!item.read}
+                      onClick={() => void markAsRead(item)}
                     />
                   </li>
                 ))}

@@ -1,6 +1,6 @@
+import type { NotificationItem } from "@/apis/notifications.types";
 import type {
   NotificationGroup,
-  NotificationItem,
   NotificationRow,
   NotificationSection,
 } from "./types";
