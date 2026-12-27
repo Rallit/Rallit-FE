@@ -8,6 +8,12 @@ type MyProfile = OnboardingProfile | null | undefined;
 const MIN_NTRP = 1;
 const MAX_NTRP = 4;
 const NTRP_RANGE = 0.5;
+const TIME_SLOT_LABELS: Record<Player["preferredTimeSlots"][number], string> = {
+  WEEKDAY_MORNING: "평일 오전",
+  WEEKDAY_AFTERNOON: "평일 오후",
+  WEEKEND_MORNING: "주말 오전",
+  WEEKEND_AFTERNOON: "주말 오후",
+};
 
 export function createPlayerFilter(
   chips: readonly RecommendChip[],
@@ -40,7 +46,5 @@ export function getPlayerBadge(player: Player, profile: MyProfile) {
     profile.preferredTimeSlots.includes(slot),
   );
   if (slots.length === 0) return undefined;
-  return slots.some((slot) => slot.endsWith("MORNING"))
-    ? "오전 선호"
-    : "오후 선호";
+  return slots.length === 1 ? TIME_SLOT_LABELS[slots[0]] : "시간 맞음";
 }
