@@ -6,7 +6,9 @@ type ProfileCardBaseProps = {
   name: string;
   imageSrc?: string | null;
   badge?: string;
+  badgeVariant?: "blue" | "neutral";
   details: readonly { label: string; value: string }[];
+  fullWidth?: boolean;
 };
 
 type ProfileCardProps = ProfileCardBaseProps &
@@ -34,7 +36,9 @@ export function ProfileCard({
   name,
   imageSrc,
   badge,
+  badgeVariant = "blue",
   details,
+  fullWidth = false,
   actions,
   singleAction,
 }: ProfileCardProps) {
@@ -43,7 +47,7 @@ export function ProfileCard({
     <>
       <div className="flex items-start justify-between">
         <Profile src={imageSrc} size="S" />
-        {badge && <Badge variant="blue">{badge}</Badge>}
+        {badge && <Badge variant={badgeVariant}>{badge}</Badge>}
       </div>
       <p className="typography-label-r-medium m-0 line-clamp-2 break-keep text-(color:--fg-neutral-default)">
         {name}
@@ -68,7 +72,7 @@ export function ProfileCard({
 
   return (
     <article
-      className={`box-border flex w-[152px] shrink-0 flex-col rounded-(--radius-medium) border border-solid border-(--border-neutral-default) bg-(--bg-neutral-default) p-(--spacing-padding-large) ${hasAction ? "h-[218px] justify-between" : "h-[174px] gap-(--spacing-gap-small)"}`}
+      className={`box-border flex flex-col rounded-(--radius-medium) border border-solid border-(--border-neutral-weak) bg-(--bg-neutral-default) p-(--spacing-padding-large) ${fullWidth ? "w-full" : "w-[152px] shrink-0"} ${hasAction ? "h-[218px] justify-between" : "h-[174px] gap-(--spacing-gap-small)"}`}
     >
       {hasAction ? (
         <>
@@ -103,11 +107,13 @@ export function ProfileCard({
               singleAction && (
                 <ActionButton
                   size="S"
-                  fullWidth // ← 108번 줄 자리에 이 줄을 넣기
+                  fullWidth
                   disabled={singleAction.disabled}
                   onClick={singleAction.onClick}
                   aria-label={`${name} ${singleAction.label ?? "제안"}`}
-                ></ActionButton>
+                >
+                  {singleAction.label ?? "제안"}
+                </ActionButton>
               )
             )}
           </div>

@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router";
 import forwardIcon from "../../assets/icons/forward.svg";
 import proposalReceivedIcon from "../../assets/icons/proposal-received.svg";
 import proposalSentIcon from "../../assets/icons/proposal-sent.svg";
@@ -11,6 +12,7 @@ const proposalCards = [
 ];
 
 export default function PlayersPage() {
+  const navigate = useNavigate();
   return (
     <div
       id="players-panel"
@@ -18,11 +20,10 @@ export default function PlayersPage() {
       aria-labelledby="players-tab-social"
       className="grid gap-(--spacing-gap-large) pt-3 pb-12"
     >
-      {/* 플레이어 찾기(PLY-02-01) 화면이 생기면 연결합니다. */}
       <button
         type="button"
-        disabled
-        className="relative box-border flex h-[195px] w-full appearance-none flex-col items-start gap-(--spacing-gap-micro) overflow-hidden rounded-(--radius-medium) border-0 bg-[linear-gradient(var(--bg-primary-default),var(--bg-neutral-default))] p-(--spacing-padding-large) text-start"
+        onClick={() => void navigate("/players/search")}
+        className="relative box-border flex h-[195px] w-full cursor-pointer appearance-none flex-col items-start gap-(--spacing-gap-micro) overflow-hidden rounded-(--radius-medium) border-0 bg-[linear-gradient(var(--bg-primary-default),var(--bg-neutral-default))] p-(--spacing-padding-large) text-start"
       >
         <span className="typography-heading-bold text-(color:--fg-neutral-default)">
           플레이어 찾기

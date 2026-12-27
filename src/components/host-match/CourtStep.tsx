@@ -43,6 +43,8 @@ type CourtStepProps = CourtReservationFormProps & {
   onEvidenceChange: (file: File | null) => void;
   mode: ReservationInputMode | null;
   onModeChange: (mode: ReservationInputMode) => void;
+  label?: string;
+  className?: string;
 };
 
 export function CourtStep({
@@ -52,6 +54,8 @@ export function CourtStep({
   scanMessage,
   evidence,
   onEvidenceChange,
+  label,
+  className = "mt-(--spacing-gap-large) pb-(--spacing-padding-large)",
   ...reservation
 }: CourtStepProps) {
   const status = mode === "scan" && evidence ? scanStatus : "idle";
@@ -59,24 +63,31 @@ export function CourtStep({
     mode === "manual" || status === "completed" || status === "failed";
 
   return (
-    <div className="mt-(--spacing-gap-large) grid gap-(--spacing-gap-extra-large) pb-(--spacing-padding-large)">
-      <div
-        role="group"
-        aria-label="예약 정보 입력 방식"
-        className="flex gap-(--spacing-gap-small)"
-      >
-        <SelectionChip
-          className="min-w-31"
-          label="예약 내역 스캔"
-          selected={mode === "scan"}
-          onClick={() => onModeChange("scan")}
-        />
-        <SelectionChip
-          className="min-w-30"
-          label="직접 입력하기"
-          selected={mode === "manual"}
-          onClick={() => onModeChange("manual")}
-        />
+    <div className={`grid gap-(--spacing-gap-extra-large) ${className}`}>
+      <div className="grid gap-(--spacing-gap-medium)">
+        {label && (
+          <h2 className="typography-label-r-medium m-0 text-(color:--fg-neutral-secondary)">
+            {label}
+          </h2>
+        )}
+        <div
+          role="group"
+          aria-label="예약 정보 입력 방식"
+          className="flex gap-(--spacing-gap-small)"
+        >
+          <SelectionChip
+            className="min-w-31"
+            label="예약 내역 스캔"
+            selected={mode === "scan"}
+            onClick={() => onModeChange("scan")}
+          />
+          <SelectionChip
+            className="min-w-30"
+            label="직접 입력하기"
+            selected={mode === "manual"}
+            onClick={() => onModeChange("manual")}
+          />
+        </div>
       </div>
       {mode === "scan" && (
         <div

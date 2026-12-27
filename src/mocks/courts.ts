@@ -21,7 +21,7 @@ const courts: CourtPlace[] = [
   "방배",
   "용산",
 ].map((name, index) => ({
-  kakaoPlaceId: `mock-court-${index + 1}`,
+  kakaoPlaceId: String(index + 1),
   name: `${name} 테니스장`,
   address:
     index < 3 ? "서초구 서초중앙로5길 12" : `서울시 테스트로 ${index + 1}`,
