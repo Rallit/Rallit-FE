@@ -6,6 +6,7 @@ import { RangeSlider } from "@/components/RangeSlider";
 import { SelectionChip } from "@/components/SelectionChip";
 import { TextInputField } from "@/components/TextInputField";
 import {
+  FEE_CAPTION,
   MAX_RECRUIT_COUNT,
   formatFee,
   toFeeDigits,
@@ -193,6 +194,7 @@ export function MatchInfoStep({
           id={feeInputId}
           inputMode="numeric"
           placeholder="참가비를 입력해주세요"
+          caption={FEE_CAPTION}
           value={formatFee(value.fee)}
           onChange={(event) =>
             onChange({ ...value, fee: toFeeDigits(event.currentTarget.value) })

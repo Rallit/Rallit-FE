@@ -5,6 +5,7 @@ import { NumberStepper } from "@/components/NumberStepper";
 import { SelectionChip } from "@/components/SelectionChip";
 import { TextInputField } from "@/components/TextInputField";
 import {
+  FEE_CAPTION,
   formatFee,
   MAX_RECRUIT_COUNT,
   toFeeDigits,
@@ -118,6 +119,7 @@ export function NewProposalForm({ form }: NewProposalFormProps) {
           id={feeId}
           inputMode="numeric"
           placeholder="참가비를 입력해주세요"
+          caption={FEE_CAPTION}
           value={fee && !feeFocused ? `${fee}원` : fee}
           onFocus={() => setFeeFocused(true)}
           onBlur={() => setFeeFocused(false)}
