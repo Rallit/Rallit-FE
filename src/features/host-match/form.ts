@@ -14,7 +14,6 @@ export const HOST_MATCH_MANAGE_PATH = "/host/matches/:matchId";
 export const MAX_RECRUIT_COUNT = 5;
 const MIN_PARTICIPATION_FEE = 1_000;
 const MAX_PARTICIPATION_FEE = 2_147_483_647;
-export const FEE_CAPTION = "1,000원 이상 입력해주세요";
 
 export type HostMatchCompleteSummary = {
   matchId: number;
