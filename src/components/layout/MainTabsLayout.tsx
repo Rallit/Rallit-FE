@@ -70,11 +70,3 @@ export function MainTabsLayout() {
     </PageLayout>
   );
 }
-
-export function MainTabPlaceholder({ title }: { title: string }) {
-  return (
-    <h1 className="typography-heading-bold m-0 pt-4 text-(color:--fg-neutral-default)">
-      {title}
-    </h1>
-  );
-}

@@ -74,7 +74,33 @@ export function createMockPlayerPage(
   };
 }
 
+// 목 로그인 계정(userId 1)의 프로필입니다.
+function createMockMyProfile(): PlayerProfile {
+  // 서울 날짜 기준 8일 전입니다(+9시간).
+  const eightDaysAgo = Date.now() - (8 * 24 - 9) * 60 * 60 * 1000;
+
+  return {
+    userId: 1,
+    nickname: "테니스곰123",
+    profileImageUrl: null,
+    experienceYears: 3,
+    ntrp: "2.0",
+    activityAreas: [
+      { code: "11440", name: "마포구" },
+      { code: "11410", name: "서대문구" },
+      { code: "11305", name: "강북구" },
+    ],
+    preferredTimeSlots: ["WEEKDAY_MORNING"],
+    preferredMatchTypes: ["RALLY", "DOUBLES"],
+    recentMatchDate: new Date(eightDaysAgo).toISOString().slice(0, 10),
+    proposalAvailable: true,
+    gender: "FEMALE",
+    ageGroup: "TWENTIES",
+  };
+}
+
 export function createMockPlayerProfile(userId: number): PlayerProfile {
+  if (userId === 1) return createMockMyProfile();
   const player =
     [...mockRecentPlayers, ...mockPlayers].find(
       (candidate) => candidate.userId === userId,
@@ -84,6 +110,8 @@ export function createMockPlayerProfile(userId: number): PlayerProfile {
     proposalAvailable: true,
     ...player,
     userId,
+    preferredMatchTypes: ["DOUBLES"],
+    recentMatchDate: null,
     gender: "FEMALE",
     ageGroup: "TWENTIES",
   };

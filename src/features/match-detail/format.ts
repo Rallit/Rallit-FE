@@ -3,7 +3,7 @@ import type { MatchListItem, MatchType } from "@/apis/matches.types";
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
-const matchTypeLabels: Record<MatchType, string> = {
+export const matchTypeLabels: Record<MatchType, string> = {
   SINGLES: "단식",
   RALLY: "랠리",
   DOUBLES: "복식",
