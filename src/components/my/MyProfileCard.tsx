@@ -37,7 +37,11 @@ export function MyProfileCard({ profile }: { profile: PlayerProfile }) {
       className="flex flex-col gap-(--spacing-gap-medium) rounded-(--radius-large) bg-(--bg-neutral-default) p-(--spacing-padding-large)"
     >
       <div className="flex items-center gap-(--spacing-gap-medium)">
-        <Profile src={image.url ?? profilePlaceholder} size="M" />
+        <Profile
+          src={image.url ?? profilePlaceholder}
+          size="M"
+          onError={image.handleError}
+        />
         <div className="flex min-w-0 flex-col gap-(--spacing-gap-micro)">
           <div className="flex items-center gap-(--spacing-gap-small)">
             <h2 className="typography-heading-bold m-0 min-w-0 truncate text-(color:--fg-neutral-default)">
