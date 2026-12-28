@@ -37,6 +37,7 @@ const ACTION_ERROR_MESSAGES: Record<string, string> = {
   SEAT_UNAVAILABLE: "남은 자리가 없어요",
   APPLICATION_NOT_PENDING: "이미 처리된 신청이에요",
   APPLICATION_NOT_FOUND: "이미 처리된 신청이에요",
+  APPLICATION_NOT_REJECTED: "이미 처리된 신청이에요",
   ACCEPT_DUE_PASSED: "수락 기한이 지난 신청이에요",
   MATCH_NOT_RECRUITING: "모집 중인 매치가 아니에요",
   MATCH_RECRUITMENT_CLOSED: "모집이 마감됐어요",

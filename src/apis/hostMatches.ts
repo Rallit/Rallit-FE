@@ -86,6 +86,21 @@ export async function rejectApplication(
   );
 }
 
+export async function cancelRejection(
+  matchId: number,
+  applicationId: number,
+): Promise<void> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { cancelMockRejection } = await import("@/mocks/hostMatch");
+    return cancelMockRejection(matchId, applicationId);
+  }
+
+  await requestWithAuth(
+    `${hostMatchPath(matchId)}/applications/${applicationId}/cancel-rejection`,
+    { method: "POST", signal: hostMatchTimeout(), expectResult: false },
+  );
+}
+
 export async function cancelHostMatch(
   matchId: number,
   request: HostMatchCancelRequest,

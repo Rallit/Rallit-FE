@@ -3,6 +3,7 @@ import type {
   HostMatchCancelRequest,
   HostMatchManage,
   HostMatchUser,
+  HostPendingApplication,
 } from "@/apis/hostMatches.types";
 import type { MatchListItem } from "@/apis/matches.types";
 import { mockDateTime } from "@/mocks/date";
@@ -237,8 +238,26 @@ export function acceptMockApplication(matchId: number, applicationId: number) {
   });
 }
 
+// 되돌릴 수 있게 거절한 신청을 보관한다.
+const rejectedApplications = new Map<number, HostPendingApplication>();
+
 export function rejectMockApplication(matchId: number, applicationId: number) {
-  takeApplication(findMatch(matchId), applicationId);
+  const application = takeApplication(findMatch(matchId), applicationId);
+  rejectedApplications.set(applicationId, application);
+}
+
+export function cancelMockRejection(matchId: number, applicationId: number) {
+  const data = findMatch(matchId);
+  const application = rejectedApplications.get(applicationId);
+  if (!application) {
+    throw new ApiError("api", "거절한 신청이 아닙니다.", {
+      status: 409,
+      code: "APPLICATION_NOT_REJECTED",
+    });
+  }
+  rejectedApplications.delete(applicationId);
+  data.pendingApplications.push(application);
+  data.pendingApplications.sort((a, b) => a.applicationId - b.applicationId);
 }
 
 // 확정하거나 취소하면 입금을 마치지 않은 참가자는 목록에서 빠진다.

@@ -5,10 +5,16 @@ import closeIcon from "../../../assets/icons/close.svg";
 type SnackBarProps = {
   message: string | null;
   onUndo?: () => void;
+  undoDisabled?: boolean;
   onClose: () => void;
 };
 
-export function SnackBar({ message, onUndo, onClose }: SnackBarProps) {
+export function SnackBar({
+  message,
+  onUndo,
+  undoDisabled,
+  onClose,
+}: SnackBarProps) {
   return (
     <div role="status" className="flex w-full justify-center">
       {message && (
@@ -20,6 +26,7 @@ export function SnackBar({ message, onUndo, onClose }: SnackBarProps) {
             <ActionButton
               variant="tertiary"
               onClick={onUndo}
+              disabled={undoDisabled}
               className="shrink-0"
             >
               취소

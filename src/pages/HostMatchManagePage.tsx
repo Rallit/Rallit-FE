@@ -4,6 +4,7 @@ import { Navigate, useNavigate, useParams } from "react-router";
 import {
   acceptApplication,
   cancelHostMatch,
+  cancelRejection,
   confirmHostMatch,
   extendRecruitment,
   rejectApplication,
@@ -126,7 +127,10 @@ function HostMatchManageView({
     message: string;
     failed?: boolean;
   } | null>(null);
-  const [rejectedName, setRejectedName] = useState<string | null>(null);
+  const [rejected, setRejected] = useState<{
+    applicationId: number;
+    nickname: string;
+  } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [cancelDialog, setCancelDialog] = useState<{
     initialReason?: MatchCancelReason;
@@ -144,6 +148,12 @@ function HostMatchManageView({
     ({ status }) => status === "CONFIRMED",
   );
   const showFollowUp = recruitment.underCapacityFollowUpRequired;
+  // 되돌리기 응답을 못 받았어도 신청이 다시 조회되면 스낵바를 숨긴다.
+  const undoable = pendingApplications.some(
+    ({ applicationId }) => applicationId === rejected?.applicationId,
+  )
+    ? null
+    : rejected;
   const courtTitle = match.courtNumber
     ? `${match.courtName} ${match.courtNumber}번 코트`
     : match.courtName;
@@ -153,6 +163,10 @@ function HostMatchManageView({
       acceptApplication(match.matchId, applicationId),
     );
     if (!result) return;
+    // 숨긴 거절 스낵바가 수락 뒤에 다시 나타나지 않게 지운다.
+    setRejected((current) =>
+      current?.applicationId === applicationId ? null : current,
+    );
     setToast(
       result.ok
         ? { message: `${applicant.nickname}님이 매치를 함께해요` }
@@ -166,9 +180,32 @@ function HostMatchManageView({
       rejectApplication(match.matchId, applicationId),
     );
     if (!result) return;
-    if (result.ok) setRejectedName(applicant.nickname);
+    if (result.ok) setRejected({ applicationId, nickname: applicant.nickname });
     else
       setToast({ message: getActionErrorMessage(result.error), failed: true });
+    applicationsRef.current?.focus();
+  }
+
+  async function undoReject(applicationId: number) {
+    const result = await run(() =>
+      cancelRejection(match.matchId, applicationId),
+    );
+    if (!result) return;
+    // 404, 409는 다시 눌러도 되돌릴 수 없어 스낵바를 닫는다.
+    const closed =
+      result.ok ||
+      (result.error instanceof ApiError &&
+        (result.error.status === 404 || result.error.status === 409));
+    if (closed) {
+      setRejected((current) =>
+        current?.applicationId === applicationId ? null : current,
+      );
+    }
+    setToast(
+      result.ok
+        ? null
+        : { message: getActionErrorMessage(result.error), failed: true },
+    );
     applicationsRef.current?.focus();
   }
 
@@ -189,7 +226,7 @@ function HostMatchManageView({
     flushSync(() => {
       setCancelDialog(null);
       setToast(null);
-      setRejectedName(null);
+      setRejected(null);
     });
     titleRef.current?.focus();
   }
@@ -206,7 +243,7 @@ function HostMatchManageView({
       setToast({ message: getActionErrorMessage(result.error), failed: true });
     } else if (choice === "CONFIRM") {
       setToast(null);
-      setRejectedName(null);
+      setRejected(null);
     }
     titleRef.current?.focus();
   }
@@ -246,7 +283,7 @@ function HostMatchManageView({
       }
     >
       <div
-        className={`grid min-w-0 gap-(--spacing-gap-extra-large) pt-3 ${rejectedName ? "pb-40" : "pb-(--spacing-gap-extra-large)"}`}
+        className={`grid min-w-0 gap-(--spacing-gap-extra-large) pt-3 ${undoable ? "pb-40" : "pb-(--spacing-gap-extra-large)"}`}
       >
         <section className="grid gap-(--spacing-gap-large)">
           <div className="grid justify-items-start gap-(--spacing-gap-medium)">
@@ -376,10 +413,15 @@ function HostMatchManageView({
           icon={toast?.failed ? alertIcon : undefined}
           onDismiss={() => setToast(null)}
         />
-        {/* 거절 되돌리기 API가 생기면 onUndo를 연결한다. */}
         <SnackBar
-          message={rejectedName && `${rejectedName}님의 신청을 거절했어요`}
-          onClose={() => setRejectedName(null)}
+          message={undoable && `${undoable.nickname}님의 신청을 거절했어요`}
+          onUndo={
+            undoable && !recruitmentClosed
+              ? () => void undoReject(undoable.applicationId)
+              : undefined
+          }
+          undoDisabled={processing}
+          onClose={() => setRejected(null)}
         />
       </div>
       {cancelDialog && cancelable && (
