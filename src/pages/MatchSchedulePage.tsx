@@ -61,6 +61,8 @@ export default function MatchSchedulePage() {
   const pendingApplications =
     state.status === "success" ? state.data.pendingApplications : [];
   const summaryRows = getPendingSummaryRows(pendingApplications);
+  // 끝난 신청만 남아도 전체보기로 갈 수 있도록 0건에도 요약 카드를 보여 준다.
+  const showSummary = state.status === "success";
 
   const matchingMatches = matches.filter((match) =>
     matchesScheduleFilter(match, statusFilter, hostOnly),
@@ -85,7 +87,7 @@ export default function MatchSchedulePage() {
 
   return (
     <div className="grid gap-(--spacing-gap-large) pt-5 pb-12">
-      {summaryRows.length > 0 && (
+      {showSummary && (
         <section
           aria-label="참여 대기"
           className="box-border rounded-(--radius-large) bg-(--bg-neutral-default) px-(--spacing-padding-large) py-(--spacing-padding-medium)"
@@ -101,26 +103,28 @@ export default function MatchSchedulePage() {
               전체보기
             </Link>
           </div>
-          <ul className="m-0 grid list-none p-0">
-            {summaryRows.map((application) => (
-              <li
-                key={application.applicationId}
-                className="flex items-center justify-between gap-(--spacing-gap-small) py-(--spacing-padding-small)"
-              >
-                <div className="flex shrink-0 items-center gap-(--spacing-gap-small)">
-                  <Badge variant="neutral" fitContent>
-                    {PENDING_STATUS_LABELS[application.applicationStatus]}
-                  </Badge>
-                  <span className="typography-label-l-medium">
-                    {formatSummaryStart(application.startsAt)}
+          {summaryRows.length > 0 && (
+            <ul className="m-0 grid list-none p-0">
+              {summaryRows.map((application) => (
+                <li
+                  key={application.applicationId}
+                  className="flex items-center justify-between gap-(--spacing-gap-small) py-(--spacing-padding-small)"
+                >
+                  <div className="flex shrink-0 items-center gap-(--spacing-gap-small)">
+                    <Badge variant="neutral" fitContent>
+                      {PENDING_STATUS_LABELS[application.applicationStatus]}
+                    </Badge>
+                    <span className="typography-label-l-medium">
+                      {formatSummaryStart(application.startsAt)}
+                    </span>
+                  </div>
+                  <span className="typography-label-r-medium min-w-0 truncate text-(color:--fg-neutral-tertiary)">
+                    {application.courtName}
                   </span>
-                </div>
-                <span className="typography-label-r-medium min-w-0 truncate text-(color:--fg-neutral-tertiary)">
-                  {application.courtName}
-                </span>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
       <DaySelector
@@ -128,7 +132,7 @@ export default function MatchSchedulePage() {
         days={days}
         selectedId={selectedDate}
         onSelect={setPickedDate}
-        className={`shadow-[0_2px_15px_var(--gray-alpha-200)] ${summaryRows.length > 0 ? "mt-(--spacing-gap-medium)" : ""}`}
+        className={`shadow-[0_2px_15px_var(--gray-alpha-200)] ${showSummary ? "mt-(--spacing-gap-medium)" : ""}`}
       />
       <div className="flex flex-wrap items-center justify-between gap-(--spacing-gap-small)">
         <div className="flex gap-(--spacing-gap-micro)">
