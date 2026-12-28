@@ -1,5 +1,7 @@
+import type { MyApplication } from "@/apis/applications.types";
 import type {
   ApplicationStatus,
+  MatchListItem,
   MatchStatus,
   MatchType,
 } from "@/apis/matches.types";
@@ -20,11 +22,12 @@ export type ScheduleCardInfo = {
   matchStatus: ScheduleMatchStatus;
   currentParticipantCount: number;
   capacity: number;
-  // 임시: 신청·매치 목록 API에 NTRP·지역·D-n이 없어 목에서만 값을 넣습니다.
   minNtrp: number | null;
   maxNtrp: number | null;
-  areaName?: string;
+  // 값이 있는 배지만 표시한다.
+  areaName?: string | null;
   daysUntil?: number;
+  courtThumbnailUrl?: string | null;
 };
 
 export type ScheduleMatch = ScheduleCardInfo & {
@@ -34,7 +37,7 @@ export type ScheduleMatch = ScheduleCardInfo & {
 
 export type PendingApplicationStatus = Extract<
   ApplicationStatus,
-  "PAYMENT_PENDING" | "PENDING"
+  "PAYMENT_PENDING" | "PAYMENT_REPORTED" | "PENDING"
 >;
 
 export type EndedApplicationStatus = Extract<
@@ -67,6 +70,7 @@ export const SCHEDULE_STATUS_FILTERS: {
 
 export const PENDING_STATUS_LABELS: Record<PendingApplicationStatus, string> = {
   PAYMENT_PENDING: "결제 대기",
+  PAYMENT_REPORTED: "입금 확인중",
   PENDING: "수락 대기",
 };
 
@@ -76,8 +80,6 @@ export const ENDED_STATUS_LABELS: Record<EndedApplicationStatus, string> = {
   CANCELED: "취소",
 };
 
-// 임시: BE는 수락 즉시 확정이라 결제 대기는 실제로 생기지 않습니다.
-// 결제(PG) 방향이 정해지면 이 값을 함께 바꿉니다.
 export const SHOW_PAYMENT_PENDING = true;
 export const ENDED_NOTICE = "끝난 신청은 7일 뒤 목록에서 사라져요";
 export const SUMMARY_MAX_ROWS = 2;
@@ -103,20 +105,125 @@ export function selectPendingApplications(
       );
 }
 
-// 요약 카드: 결제 대기를 먼저, 최대 SUMMARY_MAX_ROWS개
+// 요약 카드와 전체보기의 상태 순서
+const PENDING_STATUS_ORDER: PendingApplicationStatus[] = [
+  "PAYMENT_PENDING",
+  "PAYMENT_REPORTED",
+  "PENDING",
+];
+
 export function getPendingSummaryRows(
   applications: readonly PendingApplication[],
 ) {
-  const isPayment = ({ applicationStatus }: PendingApplication) =>
-    applicationStatus === "PAYMENT_PENDING";
+  const rank = ({ applicationStatus }: PendingApplication) =>
+    PENDING_STATUS_ORDER.indexOf(applicationStatus);
 
   return [...applications]
-    .sort((a, b) => Number(isPayment(b)) - Number(isPayment(a)))
+    .sort((a, b) => rank(a) - rank(b))
     .slice(0, SUMMARY_MAX_ROWS);
+}
+
+const isScheduleMatchStatus = (
+  status: MatchStatus,
+): status is ScheduleMatchStatus =>
+  status === "RECRUITING" || status === "CONFIRMED";
+
+function toCardInfo(
+  item: MatchListItem | MyApplication,
+  matchStatus: ScheduleMatchStatus,
+) {
+  return {
+    matchStatus,
+    startsAt: item.startsAt,
+    courtName: item.courtName,
+    matchTypes: item.matchTypes,
+    participationFee: item.participationFee,
+    currentParticipantCount: item.currentParticipantCount,
+    capacity: item.capacity,
+    minNtrp: item.minNtrp,
+    maxNtrp: item.maxNtrp,
+    courtThumbnailUrl: item.courtThumbnailUrl,
+  };
+}
+
+// 내가 연 매치와 참가 확정된 신청을 시작 시각순으로 합친다.
+export function toScheduleMatches(
+  hostMatches: readonly MatchListItem[],
+  applications: readonly MyApplication[],
+): ScheduleMatch[] {
+  const toMatch = (
+    item: MatchListItem | MyApplication,
+    isHost: boolean,
+  ): ScheduleMatch[] =>
+    isScheduleMatchStatus(item.matchStatus)
+      ? [
+          {
+            ...toCardInfo(item, item.matchStatus),
+            matchId: item.matchId,
+            isHost,
+          },
+        ]
+      : [];
+
+  return [
+    ...hostMatches.flatMap((match) => toMatch(match, true)),
+    ...applications
+      .filter(({ applicationStatus }) => applicationStatus === "CONFIRMED")
+      .flatMap((application) => toMatch(application, false)),
+  ].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+}
+
+// 참가 확정 전의 신청
+export function toPendingApplications(
+  applications: readonly MyApplication[],
+): PendingApplication[] {
+  return applications.flatMap((application) => {
+    const applicationStatus = PENDING_STATUS_ORDER.find(
+      (status) => status === application.applicationStatus,
+    );
+    if (!applicationStatus || !isScheduleMatchStatus(application.matchStatus)) {
+      return [];
+    }
+    return [
+      {
+        ...toCardInfo(application, application.matchStatus),
+        areaName: application.areaName,
+        applicationId: application.applicationId,
+        applicationStatus,
+      },
+    ];
+  });
 }
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// 날짜는 모두 한국 시간의 YYYY-MM-DD로 비교한다.
+export function toDateKey(iso: string) {
+  return new Date(Date.parse(iso) + KST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+export function getDaysBetween(from: string, to: string) {
+  return (Date.parse(to) - Date.parse(from)) / DAY_MS;
+}
+
+export function parseDateKey(key: string) {
+  const date = new Date(`${key}T00:00:00Z`);
+  return {
+    year: date.getUTCFullYear(),
+    month: date.getUTCMonth() + 1,
+    day: date.getUTCDate(),
+    weekday: WEEKDAYS[date.getUTCDay()],
+  };
+}
+
+// 시작일부터 종료일까지의 날짜 키 (양 끝 포함)
+export function getDateKeys(from: string, to: string) {
+  return Array.from({ length: getDaysBetween(from, to) + 1 }, (_, index) =>
+    new Date(Date.parse(from) + index * DAY_MS).toISOString().slice(0, 10),
+  );
+}
 
 // 요약 카드 표기 「11.20 (수) 19:00」(카드의 「19시」 표기와 다름)
 export function formatSummaryStart(iso: string) {

@@ -1,85 +1,9 @@
 import type {
   EndedApplication,
   PendingApplication,
-  ScheduleMatch,
 } from "@/features/match-schedule/schedule";
 
-// 기준일: 2026-11-23(월). 시안의 11월 샘플과 같은 주간이고, 날짜·요일·D-n은 서로 맞춰 둡니다.
-// NTRP·지역·D-n은 API에 없는 임시 값이며, NTRP는 시안과 같이 모두 「2.0 이상」으로 둡니다.
 const COURT = "망원유수지 테니스장";
-
-export const mockScheduleMatches: ScheduleMatch[] = [
-  {
-    matchId: 5,
-    isHost: true,
-    matchStatus: "RECRUITING",
-    startsAt: "2026-11-24T10:00:00+09:00",
-    courtName: COURT,
-    matchTypes: ["MIXED_DOUBLES"],
-    participationFee: 20000,
-    currentParticipantCount: 1,
-    capacity: 4,
-    minNtrp: 2.0,
-    maxNtrp: null,
-    daysUntil: 1,
-  },
-  {
-    matchId: 1,
-    isHost: false,
-    matchStatus: "RECRUITING",
-    startsAt: "2026-11-24T14:00:00+09:00",
-    courtName: COURT,
-    matchTypes: ["MIXED_DOUBLES"],
-    participationFee: 20000,
-    currentParticipantCount: 2,
-    capacity: 4,
-    minNtrp: 2.0,
-    maxNtrp: null,
-    daysUntil: 1,
-  },
-  {
-    matchId: 2,
-    isHost: true,
-    matchStatus: "RECRUITING",
-    startsAt: "2026-11-25T14:00:00+09:00",
-    courtName: COURT,
-    matchTypes: ["MIXED_DOUBLES"],
-    participationFee: 20000,
-    currentParticipantCount: 2,
-    capacity: 4,
-    minNtrp: 2.0,
-    maxNtrp: null,
-    areaName: "서초구",
-  },
-  {
-    matchId: 3,
-    isHost: true,
-    matchStatus: "CONFIRMED",
-    startsAt: "2026-11-25T18:00:00+09:00",
-    courtName: COURT,
-    matchTypes: ["MIXED_DOUBLES"],
-    participationFee: 20000,
-    currentParticipantCount: 4,
-    capacity: 4,
-    minNtrp: 2.0,
-    maxNtrp: null,
-    daysUntil: 2,
-  },
-  {
-    matchId: 4,
-    isHost: false,
-    matchStatus: "CONFIRMED",
-    startsAt: "2026-11-27T14:00:00+09:00",
-    courtName: COURT,
-    matchTypes: ["MIXED_DOUBLES"],
-    participationFee: 20000,
-    currentParticipantCount: 4,
-    capacity: 4,
-    minNtrp: 2.0,
-    maxNtrp: null,
-    daysUntil: 4,
-  },
-];
 
 export const mockPendingApplications: PendingApplication[] = [
   {
