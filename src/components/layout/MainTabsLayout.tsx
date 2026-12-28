@@ -19,6 +19,7 @@ export function MainTabsLayout() {
   const isHome = Boolean(useMatch({ path: "/", end: true }));
   const isPlayers = Boolean(useMatch({ path: "/players", end: true }));
   const isSchedule = Boolean(useMatch({ path: "/schedule", end: true }));
+  const isMy = Boolean(useMatch({ path: "/my", end: true }));
 
   return (
     <PageLayout
@@ -43,6 +44,12 @@ export function MainTabsLayout() {
           </>
         ) : isSchedule ? (
           <Header variant="main" title="매치 현황" />
+        ) : isMy ? (
+          <Header
+            variant="main"
+            title="마이"
+            onSettings={() => void navigate("/my/settings")}
+          />
         ) : undefined
       }
       footer={
