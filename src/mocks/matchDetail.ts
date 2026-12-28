@@ -4,12 +4,17 @@ export function createMockMatchDetail(matchId: number): MatchDetail {
   const resultFixture =
     (matchId >= 101 && matchId <= 108) || (matchId >= 201 && matchId <= 207);
   // 화면 확인용: 1번은 랭킹 매치, 2번은 모집 성별 불일치, 3번은 거절된 매치입니다.
+  // 4번은 입금 대기, 5번은 참가 확정된 매치입니다.
+  const myApplicationStatus =
+    matchId === 4 ? "PAYMENT_PENDING" : matchId === 5 ? "CONFIRMED" : null;
   const applicationBlockReason =
     matchId === 2
       ? "GENDER_NOT_RECRUITED"
       : matchId === 3
         ? "APPLICATION_REJECTED"
-        : null;
+        : myApplicationStatus !== null
+          ? "APPLICATION_DUPLICATED"
+          : null;
   // 홈 목록 목 데이터(matches.ts)와 같이 2번은 남자, 3·5번은 여자 동성 모집입니다.
   const hostGender =
     matchId === 2 ? "MALE" : matchId === 3 || matchId === 5 ? "FEMALE" : null;
@@ -29,6 +34,7 @@ export function createMockMatchDetail(matchId: number): MatchDetail {
     recruitmentOpen: true,
     canApply: applicationBlockReason === null,
     applicationBlockReason,
+    myApplicationStatus,
     ranked: matchId === 1,
     maleRecruitCount: 2,
     femaleRecruitCount: 0,

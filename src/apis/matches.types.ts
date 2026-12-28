@@ -21,6 +21,9 @@ export type ApplicationStatus =
   | "CANCELED"
   | "EXPIRED";
 
+export type MyApplicationStatus =
+  "PENDING" | "PAYMENT_PENDING" | "PAYMENT_REPORTED" | "CONFIRMED";
+
 export type MatchCourt = {
   courtId: number;
   name: string;
@@ -54,6 +57,7 @@ export type MatchDetail = {
   recruitmentOpen: boolean;
   canApply: boolean;
   applicationBlockReason: ApplicationBlockReason | null;
+  myApplicationStatus: MyApplicationStatus | null;
   ranked: boolean;
   maleRecruitCount: number;
   femaleRecruitCount: number;
