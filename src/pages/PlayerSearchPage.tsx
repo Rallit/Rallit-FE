@@ -261,7 +261,7 @@ export default function PlayerSearchPage() {
           )}
         </section>
       </div>
-      
+
       {profileOpen && (
         <PlayerProfileSheet
           key={`profile-${playerId}`}
