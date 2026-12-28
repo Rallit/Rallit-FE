@@ -54,8 +54,7 @@ export type MatchDetail = {
   recruitmentOpen: boolean;
   canApply: boolean;
   applicationBlockReason: ApplicationBlockReason | null;
-  // 임시: API에 랭킹 여부가 없어 목에서만 값을 넣습니다.
-  ranked?: boolean;
+  ranked: boolean;
   maleRecruitCount: number;
   femaleRecruitCount: number;
   preferredAgeGroups: OnboardingProfile["ageGroup"][];
@@ -76,6 +75,7 @@ export type MatchListParams = {
   maxNtrp?: number;
   sameGenderOnly?: boolean;
   applicableOnly?: boolean;
+  rankedOnly?: boolean;
   page?: number;
   size?: number;
 };
@@ -97,6 +97,7 @@ export type MatchListItem = {
   capacity: number;
   sameGenderOnly: boolean;
   hostGender: OnboardingProfile["gender"] | null;
+  ranked: boolean;
 };
 
 export type MatchListPage = {

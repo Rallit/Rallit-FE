@@ -24,6 +24,7 @@ export type HomeMatch = {
   participantCount: number;
   capacity: number;
   recruitmentLabel: string;
+  ranked: boolean;
 };
 
 export function toHomeMatch(match: MatchListItem): HomeMatch {
@@ -38,5 +39,6 @@ export function toHomeMatch(match: MatchListItem): HomeMatch {
     participantCount: match.currentParticipantCount,
     capacity: match.capacity,
     recruitmentLabel: matchStatusLabels[match.matchStatus],
+    ranked: match.ranked,
   };
 }

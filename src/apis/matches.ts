@@ -28,6 +28,7 @@ export async function getMatches(
     "maxNtrp",
     "sameGenderOnly",
     "applicableOnly",
+    "rankedOnly",
     "page",
     "size",
   ] as const) {

@@ -32,6 +32,7 @@ export type HomeFilters = {
   schedule: ScheduleFilter;
   areas: ActivityArea[];
   conditions: ConditionFilter;
+  rankedOnly: boolean;
 };
 
 // 전체 범위(0~24시, 1.0~4.0+)는 조건을 걸지 않은 것으로 본다.
@@ -51,6 +52,7 @@ export const emptyFilters: HomeFilters = {
   schedule: emptySchedule,
   areas: [],
   conditions: emptyConditions,
+  rankedOnly: false,
 };
 
 export function isTimeFiltered({ startHour, endHour }: ScheduleFilter) {
@@ -149,6 +151,7 @@ export function toMatchListParams({
   schedule,
   areas,
   conditions,
+  rankedOnly,
 }: HomeFilters): MatchListParams {
   const params: MatchListParams = {};
   if (schedule.dates.length > 0) params.dates = schedule.dates;
@@ -163,6 +166,7 @@ export function toMatchListParams({
   if (conditions.sameGenderOnly) params.sameGenderOnly = true;
   if (isNtrpFiltered(conditions))
     [params.minNtrp, params.maxNtrp] = conditions.ntrp;
+  if (rankedOnly) params.rankedOnly = true;
   return params;
 }
 

@@ -27,8 +27,6 @@ import { useRecentConditions } from "@/hooks/useRecentConditions";
 import { useReservableDateRange } from "@/hooks/useReservableDateRange";
 import { useSavedTimes } from "@/hooks/useSavedTimes";
 
-const disabledChipStyle = "disabled:bg-(--bg-state-disabled)";
-
 type HomePageProps = {
   matches?: readonly HomeMatch[];
 };
@@ -186,7 +184,13 @@ export default function HomePage({ matches: suppliedMatches }: HomePageProps) {
               void recentConditions.load();
             }}
           />
-          <FilterChip label="랭킹매치" disabled className={disabledChipStyle} />
+          <FilterChip
+            label="랭킹매치"
+            selected={filters.rankedOnly}
+            onClick={() =>
+              setFilters({ ...filters, rankedOnly: !filters.rankedOnly })
+            }
+          />
         </div>
         <ScheduleFilterSheet
           id={scheduleSheetId}
