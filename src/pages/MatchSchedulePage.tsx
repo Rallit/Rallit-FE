@@ -57,9 +57,9 @@ export default function MatchSchedulePage() {
   const [statusFilter, setStatusFilter] = useState<ScheduleStatusFilter>("ALL");
   const [hostOnly, setHostOnly] = useState(false);
 
-  const matches = state.status === "success" ? state.matches : [];
+  const matches = state.status === "success" ? state.data.matches : [];
   const pendingApplications =
-    state.status === "success" ? state.pendingApplications : [];
+    state.status === "success" ? state.data.pendingApplications : [];
   const summaryRows = getPendingSummaryRows(pendingApplications);
 
   const matchingMatches = matches.filter((match) =>

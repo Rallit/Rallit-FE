@@ -80,7 +80,6 @@ export const ENDED_STATUS_LABELS: Record<EndedApplicationStatus, string> = {
   CANCELED: "취소",
 };
 
-export const SHOW_PAYMENT_PENDING = true;
 export const ENDED_NOTICE = "끝난 신청은 7일 뒤 목록에서 사라져요";
 export const SUMMARY_MAX_ROWS = 2;
 
@@ -93,16 +92,6 @@ export function matchesScheduleFilter(
     (status === "ALL" || match.matchStatus === status) &&
     (!hostOnly || match.isHost)
   );
-}
-
-export function selectPendingApplications(
-  applications: readonly PendingApplication[],
-) {
-  return SHOW_PAYMENT_PENDING
-    ? applications
-    : applications.filter(
-        ({ applicationStatus }) => applicationStatus !== "PAYMENT_PENDING",
-      );
 }
 
 // 요약 카드와 전체보기의 상태 순서
@@ -192,6 +181,21 @@ export function toPendingApplications(
         applicationStatus,
       },
     ];
+  });
+}
+
+// 끝난 신청(거절, 만료, 취소). 서버가 주는 최신순을 그대로 쓴다.
+export function toEndedApplications(
+  applications: readonly MyApplication[],
+): EndedApplication[] {
+  return applications.flatMap((application) => {
+    const { applicationId, applicationStatus, startsAt, courtName } =
+      application;
+    return applicationStatus === "REJECTED" ||
+      applicationStatus === "EXPIRED" ||
+      applicationStatus === "CANCELED"
+      ? [{ applicationId, applicationStatus, startsAt, courtName }]
+      : [];
   });
 }
 
