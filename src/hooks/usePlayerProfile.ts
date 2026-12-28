@@ -8,7 +8,7 @@ type PlayerProfileState =
 
 export function usePlayerProfile(userId: number) {
   const [state, setState] = useState<PlayerProfileState>({ status: "loading" });
-  
+
   useEffect(() => {
     if (state.status !== "loading") return;
 

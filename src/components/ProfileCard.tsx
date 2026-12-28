@@ -9,6 +9,7 @@ type ProfileCardBaseProps = {
   badgeVariant?: "blue" | "neutral";
   details: readonly { label: string; value: string }[];
   fullWidth?: boolean;
+  onOpen?: () => void;
 };
 
 type ProfileCardProps = ProfileCardBaseProps &
@@ -41,6 +42,7 @@ export function ProfileCard({
   fullWidth = false,
   actions,
   singleAction,
+  onOpen,
 }: ProfileCardProps) {
   const hasAction = Boolean(actions || singleAction);
   const profile = (
@@ -49,7 +51,7 @@ export function ProfileCard({
         <Profile src={imageSrc} size="S" />
         {badge && <Badge variant={badgeVariant}>{badge}</Badge>}
       </div>
-      <p className="typography-label-r-medium m-0 line-clamp-2 break-keep text-(color:--fg-neutral-default)">
+      <p className="typography-label-r-medium m-0 line-clamp-2 wrap-anywhere break-keep text-(color:--fg-neutral-default)">
         {name}
       </p>
     </>
@@ -72,8 +74,16 @@ export function ProfileCard({
 
   return (
     <article
-      className={`box-border flex flex-col rounded-(--radius-medium) border border-solid border-(--border-neutral-weak) bg-(--bg-neutral-default) p-(--spacing-padding-large) ${fullWidth ? "w-full" : "w-[152px] shrink-0"} ${hasAction ? "h-[218px] justify-between" : "h-[174px] gap-(--spacing-gap-small)"}`}
+      className={`relative isolate box-border flex flex-col rounded-(--radius-medium) border border-solid border-(--border-neutral-weak) bg-(--bg-neutral-default) p-(--spacing-padding-large) ${fullWidth ? "w-full" : "w-[152px] shrink-0"} ${hasAction ? "h-[218px] justify-between" : "h-[174px] gap-(--spacing-gap-small)"}`}
     >
+      {onOpen && (
+        <button
+          type="button"
+          aria-label={`${name} 프로필 보기`}
+          onClick={onOpen}
+          className="absolute inset-0 z-1 cursor-pointer appearance-none rounded-(--radius-medium) border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--border-brand-focus)"
+        />
+      )}
       {hasAction ? (
         <>
           <div className="flex flex-col gap-(--spacing-gap-small)">
@@ -82,7 +92,7 @@ export function ProfileCard({
           <div className="flex flex-col gap-(--spacing-gap-small)">
             {detailList}
             {actions ? (
-              <div className="flex gap-(--spacing-gap-micro)">
+              <div className="relative z-2 flex gap-(--spacing-gap-micro)">
                 <ActionButton
                   variant="tertiary"
                   size="S"
@@ -111,6 +121,7 @@ export function ProfileCard({
                   disabled={singleAction.disabled}
                   onClick={singleAction.onClick}
                   aria-label={`${name} ${singleAction.label ?? "제안"}`}
+                  className="relative z-2"
                 >
                   {singleAction.label ?? "제안"}
                 </ActionButton>
