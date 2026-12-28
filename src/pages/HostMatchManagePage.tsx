@@ -73,6 +73,7 @@ function HostMatchLoader({ matchId }: { matchId: number }) {
       <HostMatchManageView
         data={state.data}
         recruitmentClosed={state.recruitmentClosed}
+        started={state.started}
         processing={processing}
         run={run}
       />
@@ -108,6 +109,7 @@ function HostMatchLoader({ matchId }: { matchId: number }) {
 type HostMatchManageViewProps = {
   data: HostMatchManage;
   recruitmentClosed: boolean;
+  started: boolean;
   processing: boolean;
   run: ReturnType<typeof useHostMatch>["run"];
 };
@@ -115,6 +117,7 @@ type HostMatchManageViewProps = {
 function HostMatchManageView({
   data,
   recruitmentClosed,
+  started,
   processing,
   run,
 }: HostMatchManageViewProps) {
@@ -315,8 +318,9 @@ function HostMatchManageView({
                   {formatMatchTypes(match.matchTypes)}
                 </p>
               </div>
-              {/* 매치 상세 API는 모집 중인 매치만 조회된다. */}
-              {match.status === "RECRUITING" && (
+              {/* 확정된 매치 상세는 경기 시작 전에만 조회된다. */}
+              {(match.status === "RECRUITING" ||
+                (match.status === "CONFIRMED" && !started)) && (
                 <IconButton
                   aria-label="매치 상세 보기"
                   icon={forwardIcon}

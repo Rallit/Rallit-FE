@@ -4,7 +4,12 @@ import type { HostMatchManage } from "@/apis/hostMatches.types";
 
 type LoadState =
   | { status: "loading" }
-  | { status: "success"; data: HostMatchManage; recruitmentClosed: boolean }
+  | {
+      status: "success";
+      data: HostMatchManage;
+      recruitmentClosed: boolean;
+      started: boolean;
+    }
   | { status: "error"; error: unknown };
 
 type ActionResult = { ok: true } | { ok: false; error: unknown };
@@ -14,6 +19,7 @@ function toSuccess(data: HostMatchManage): LoadState {
     status: "success",
     data,
     recruitmentClosed: Date.parse(data.match.recruitmentDeadline) <= Date.now(),
+    started: Date.parse(data.match.startsAt) <= Date.now(),
   };
 }
 
