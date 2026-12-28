@@ -80,6 +80,12 @@ const mockHostMatches: Record<number, HostMatchManage> = {
         status: "CONFIRMED",
         user: createUser(10, "신청자 A", "FEMALE"),
       },
+      {
+        host: false,
+        applicationId: 304,
+        status: "PAYMENT_REPORTED",
+        user: createUser(14, "신청자 F", "FEMALE"),
+      },
     ],
   },
   3: {
@@ -121,7 +127,7 @@ const mockHostMatches: Record<number, HostMatchManage> = {
       },
     ],
   },
-  // 인원 미달 화면 확인용: 호스트만 있어 「확정 참가자 없음」 상태를 볼 수 있습니다.
+  // 인원 미달 화면 확인용: 수락만으로는 확정되지 않아 확정 참가자를 한 명 둔다.
   5: {
     match: {
       matchId: 5,
@@ -133,9 +139,9 @@ const mockHostMatches: Record<number, HostMatchManage> = {
     },
     recruitment: {
       capacity: 4,
-      currentParticipantCount: 1,
+      currentParticipantCount: 2,
       male: seat(1),
-      female: seat(2),
+      female: seat(2, 1),
       underCapacityFollowUpRequired: true,
     },
     pendingApplications: [
@@ -150,7 +156,15 @@ const mockHostMatches: Record<number, HostMatchManage> = {
         applicant: createUser(32, "신청자 E", "FEMALE"),
       },
     ],
-    participants: [{ host: true, user: host }],
+    participants: [
+      { host: true, user: host },
+      {
+        host: false,
+        applicationId: 500,
+        status: "CONFIRMED",
+        user: createUser(30, "신청자 G", "FEMALE"),
+      },
+    ],
   },
 };
 
@@ -211,29 +225,27 @@ export function getMockHostMatch(matchId: number) {
   return structuredClone(findMatch(matchId));
 }
 
+// 수락은 입금 대기까지만이라 자리와 모집 인원은 바뀌지 않는다.
 export function acceptMockApplication(matchId: number, applicationId: number) {
   const data = findMatch(matchId);
   const { applicant } = takeApplication(data, applicationId);
-  const { recruitment } = data;
-  const seats =
-    applicant.gender === "MALE" ? recruitment.male : recruitment.female;
-
-  seats.occupiedCount += 1;
-  seats.remainingCount -= 1;
-  recruitment.currentParticipantCount += 1;
-  if (!recruitment.male.remainingCount && !recruitment.female.remainingCount) {
-    recruitment.underCapacityFollowUpRequired = false;
-  }
   data.participants.push({
     host: false,
     applicationId,
-    status: "CONFIRMED",
+    status: "PAYMENT_PENDING",
     user: applicant,
   });
 }
 
 export function rejectMockApplication(matchId: number, applicationId: number) {
   takeApplication(findMatch(matchId), applicationId);
+}
+
+// 확정하거나 취소하면 입금을 마치지 않은 참가자는 목록에서 빠진다.
+function removeUnpaidParticipants(data: HostMatchManage) {
+  data.participants = data.participants.filter(
+    (participant) => participant.host || participant.status === "CONFIRMED",
+  );
 }
 
 export function cancelMockHostMatch(
@@ -248,6 +260,7 @@ export function cancelMockHostMatch(
   };
   data.recruitment.underCapacityFollowUpRequired = false;
   data.pendingApplications = [];
+  removeUnpaidParticipants(data);
 }
 
 export function extendMockRecruitment(matchId: number) {
@@ -259,4 +272,5 @@ export function confirmMockHostMatch(matchId: number) {
   data.match.status = "CONFIRMED";
   data.recruitment.underCapacityFollowUpRequired = false;
   data.pendingApplications = [];
+  removeUnpaidParticipants(data);
 }
