@@ -13,6 +13,7 @@ type ProfileProps = {
   size?: keyof typeof sizeStyles;
   alt?: string;
   className?: string;
+  onError?: () => void;
 };
 
 export function Profile({
@@ -20,6 +21,7 @@ export function Profile({
   size = "XL",
   alt = "",
   className,
+  onError,
 }: ProfileProps) {
   const [failedSource, setFailedSource] = useState<string>();
   const hasImage = Boolean(src && src !== failedSource);
@@ -42,11 +44,12 @@ export function Profile({
           src={src ?? undefined}
           alt={alt}
           className="pointer-events-none absolute inset-0 size-full object-cover"
-          onError={(event) =>
+          onError={(event) => {
             setFailedSource(
               event.currentTarget.getAttribute("src") ?? undefined,
-            )
-          }
+            );
+            onError?.();
+          }}
         />
       )}
     </span>

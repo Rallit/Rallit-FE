@@ -15,7 +15,9 @@ export type RecentPlayer = Player & {
 };
 
 export type PlayerProfile = RecentPlayer &
-  Pick<OnboardingProfile, "gender" | "ageGroup">;
+  Pick<OnboardingProfile, "gender" | "ageGroup" | "preferredMatchTypes"> & {
+    recentMatchDate: string | null;
+  };
 
 export type PlayerFilter = {
   minNtrp?: number;

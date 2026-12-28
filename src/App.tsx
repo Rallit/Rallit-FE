@@ -2,15 +2,13 @@ import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { ServiceIntro } from "@/components/intro/ServiceIntro";
 import { PageLayout } from "@/components/layout/PageLayout";
-import {
-  MainTabPlaceholder,
-  MainTabsLayout,
-} from "@/components/layout/MainTabsLayout";
+import { MainTabsLayout } from "@/components/layout/MainTabsLayout";
 import { useAuthContext } from "@/hooks/useAuthContext";
 import AuthCompletePage from "@/pages/AuthCompletePage";
 import EndedMatchesPage from "@/pages/EndedMatchesPage";
 import HomePage from "@/pages/HomePage";
 import MatchSchedulePage from "@/pages/MatchSchedulePage";
+import MyPage from "@/pages/MyPage";
 import LoginPage from "@/pages/LoginPage";
 import OnboardingPage from "@/pages/OnboardingPage";
 import MatchDetailPage from "@/pages/MatchDetailPage";
@@ -18,6 +16,7 @@ import NotificationsPage from "@/pages/NotificationsPage";
 import PendingApplicationsPage from "@/pages/PendingApplicationsPage";
 import PlayerSearchPage from "@/pages/PlayerSearchPage";
 import PlayersPage from "@/pages/PlayersPage";
+import SettingsPage from "@/pages/SettingsPage";
 import {
   HOST_MATCH_COMPLETE_PATH,
   HOST_MATCH_NEW_PATH,
@@ -122,8 +121,16 @@ export default function App() {
             />
             <Route path="players" element={<PlayersPage />} />
             <Route path="schedule" element={<MatchSchedulePage />} />
-            <Route path="my" element={<MainTabPlaceholder title="마이" />} />
+            <Route
+              path="my"
+              element={
+                authState.status === "authenticated" && (
+                  <MyPage userId={authState.user.id} />
+                )
+              }
+            />
           </Route>
+          <Route path="/my/settings" element={<SettingsPage />} />
           <Route path="/players/search" element={<PlayerSearchPage />} />
           <Route path="/matches/:matchId" element={<MatchDetailPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />

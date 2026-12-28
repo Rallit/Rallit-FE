@@ -8,7 +8,11 @@ type MyProfile = OnboardingProfile | null | undefined;
 const MIN_NTRP = 1;
 const MAX_NTRP = 4;
 const NTRP_RANGE = 0.5;
-const TIME_SLOT_LABELS: Record<Player["preferredTimeSlots"][number], string> = {
+
+export const TIME_SLOT_LABELS: Record<
+  Player["preferredTimeSlots"][number],
+  string
+> = {
   WEEKDAY_MORNING: "평일 오전",
   WEEKDAY_AFTERNOON: "평일 오후",
   WEEKEND_MORNING: "주말 오전",
