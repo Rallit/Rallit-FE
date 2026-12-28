@@ -3,6 +3,8 @@ import type {
   HostMatchCancelRequest,
   HostMatchManage,
 } from "@/apis/hostMatches.types";
+import type { MatchListItem } from "@/apis/matches.types";
+import { fetchAllPages } from "@/apis/page";
 import { authMode } from "@/platform/authConfig.web";
 import { requestWithAuth } from "@/services/authSession";
 
@@ -10,6 +12,23 @@ const hostMatchPath = (matchId: number) => `/api/v1/host/matches/${matchId}`;
 
 // 응답이 없으면 처리 중 상태가 풀리지 않으므로 시간 제한을 둔다.
 export const hostMatchTimeout = () => AbortSignal.timeout(10_000);
+
+// statuses를 빼면 마감 전 매치만 와서 항상 보낸다.
+export async function getHostMatches(
+  signal?: AbortSignal,
+): Promise<MatchListItem[]> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { getMockHostMatches } = await import("@/mocks/hostMatch");
+    signal?.throwIfAborted();
+    return getMockHostMatches();
+  }
+
+  return fetchAllPages<MatchListItem>(
+    "/api/v1/host/matches",
+    { statuses: "RECRUITING,CONFIRMED" },
+    signal,
+  );
+}
 
 export async function getHostMatch(
   matchId: number,

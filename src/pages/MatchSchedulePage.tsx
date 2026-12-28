@@ -4,6 +4,8 @@ import { Badge } from "@/components/Badge";
 import { Checkbox } from "@/components/Checkbox";
 import { DaySelector } from "@/components/DaySelector";
 import { FilterChip } from "@/components/FilterChip";
+import { MatchListSkeleton } from "@/components/home/MatchListSkeleton";
+import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { ScheduleMatchCard } from "@/components/match-schedule/ScheduleMatchCard";
 import { getHostMatchPath } from "@/features/match-schedule/hostMatch";
 import {
@@ -11,41 +13,29 @@ import {
   SCHEDULE_PENDING_PATH,
   SCHEDULE_STATUS_FILTERS,
   formatSummaryStart,
+  getDateKeys,
+  getDaysBetween,
   getPendingSummaryRows,
   matchesScheduleFilter,
-  selectPendingApplications,
+  parseDateKey,
+  toDateKey,
   type ScheduleMatch,
   type ScheduleStatusFilter,
 } from "@/features/match-schedule/schedule";
-import {
-  mockPendingApplications,
-  mockScheduleMatches,
-} from "@/mocks/matchSchedule";
-import { authMode } from "@/platform/authConfig.web";
+import { useMatchSchedule } from "@/hooks/useMatchSchedule";
+import { useReservableDateRange } from "@/hooks/useReservableDateRange";
 
-const mockWeekdays = ["월", "화", "수", "목", "금", "토", "일"];
-const mockDays = mockWeekdays.map((weekday, index) => {
-  const day = 23 + index;
-  return {
-    id: String(day),
-    day,
-    weekday,
-    accessibleLabel: `11월 ${day}일 ${weekday}요일`,
-    today: index === 0,
-  };
-});
+function ScheduleMatchItem({
+  match,
+  today,
+}: {
+  match: ScheduleMatch;
+  today: string;
+}) {
+  const daysUntil = getDaysBetween(today, toDateKey(match.startsAt));
+  const card = <ScheduleMatchCard match={{ ...match, daysUntil }} />;
 
-const pendingApplications = selectPendingApplications(mockPendingApplications);
-const summaryRows = getPendingSummaryRows(pendingApplications);
-
-// 목 데이터의 startsAt이 한국 시간(+09:00) 문자열이라 날짜 부분을 그대로 씁니다.
-const getDay = (match: ScheduleMatch) => Number(match.startsAt.slice(8, 10));
-
-function ScheduleMatchItem({ match }: { match: ScheduleMatch }) {
-  const card = <ScheduleMatchCard match={match} />;
-
-  // 임시: 목록이 목 데이터인 동안 실제 서버의 다른 매치가 열리지 않도록 목 모드에서만 연결한다.
-  if (!match.isHost || authMode !== "mock") return card;
+  if (!match.isHost) return card;
 
   return (
     <Link
@@ -58,24 +48,46 @@ function ScheduleMatchItem({ match }: { match: ScheduleMatch }) {
 }
 
 export default function MatchSchedulePage() {
-  const [selectedDay, setSelectedDay] = useState("24");
+  // 매치는 오늘부터 14일 뒤까지만 열 수 있어 달력도 같은 범위를 쓴다.
+  const { min: today, max: lastDay } = useReservableDateRange();
+  const { state, retry } = useMatchSchedule(today);
+  const [pickedDate, setPickedDate] = useState(today);
+  // 고른 날짜가 자정을 지나 과거가 되면 오늘을 선택한다.
+  const selectedDate = pickedDate < today ? today : pickedDate;
   const [statusFilter, setStatusFilter] = useState<ScheduleStatusFilter>("ALL");
   const [hostOnly, setHostOnly] = useState(false);
 
-  const matchingMatches = mockScheduleMatches.filter((match) =>
+  const matches = state.status === "success" ? state.data.matches : [];
+  const pendingApplications =
+    state.status === "success" ? state.data.pendingApplications : [];
+  const summaryRows = getPendingSummaryRows(pendingApplications);
+  // 끝난 신청만 남아도 전체보기로 갈 수 있도록 0건에도 요약 카드를 보여 준다.
+  const showSummary = state.status === "success";
+
+  const matchingMatches = matches.filter((match) =>
     matchesScheduleFilter(match, statusFilter, hostOnly),
   );
-  const days = mockDays.map((option) => ({
-    ...option,
-    hasEvent: matchingMatches.some((match) => getDay(match) === option.day),
-  }));
-  const visibleDays = [...new Set(matchingMatches.map(getDay))]
-    .filter((day) => day >= Number(selectedDay))
-    .sort((a, b) => a - b);
+  const days = getDateKeys(today, lastDay).map((date) => {
+    const { month, day, weekday } = parseDateKey(date);
+    return {
+      id: date,
+      day,
+      weekday,
+      accessibleLabel: `${month}월 ${day}일 ${weekday}요일`,
+      today: date === today,
+      hasEvent: matchingMatches.some(
+        (match) => toDateKey(match.startsAt) === date,
+      ),
+    };
+  });
+  const visibleDates = [
+    ...new Set(matchingMatches.map((match) => toDateKey(match.startsAt))),
+  ].filter((date) => date >= selectedDate);
+  const selected = parseDateKey(selectedDate);
 
   return (
     <div className="grid gap-(--spacing-gap-large) pt-5 pb-12">
-      {summaryRows.length > 0 && (
+      {showSummary && (
         <section
           aria-label="참여 대기"
           className="box-border rounded-(--radius-large) bg-(--bg-neutral-default) px-(--spacing-padding-large) py-(--spacing-padding-medium)"
@@ -91,34 +103,36 @@ export default function MatchSchedulePage() {
               전체보기
             </Link>
           </div>
-          <ul className="m-0 grid list-none p-0">
-            {summaryRows.map((application) => (
-              <li
-                key={application.applicationId}
-                className="flex items-center justify-between gap-(--spacing-gap-small) py-(--spacing-padding-small)"
-              >
-                <div className="flex shrink-0 items-center gap-(--spacing-gap-small)">
-                  <Badge variant="neutral" fitContent>
-                    {PENDING_STATUS_LABELS[application.applicationStatus]}
-                  </Badge>
-                  <span className="typography-label-l-medium">
-                    {formatSummaryStart(application.startsAt)}
+          {summaryRows.length > 0 && (
+            <ul className="m-0 grid list-none p-0">
+              {summaryRows.map((application) => (
+                <li
+                  key={application.applicationId}
+                  className="flex items-center justify-between gap-(--spacing-gap-small) py-(--spacing-padding-small)"
+                >
+                  <div className="flex shrink-0 items-center gap-(--spacing-gap-small)">
+                    <Badge variant="neutral" fitContent>
+                      {PENDING_STATUS_LABELS[application.applicationStatus]}
+                    </Badge>
+                    <span className="typography-label-l-medium">
+                      {formatSummaryStart(application.startsAt)}
+                    </span>
+                  </div>
+                  <span className="typography-label-r-medium min-w-0 truncate text-(color:--fg-neutral-tertiary)">
+                    {application.courtName}
                   </span>
-                </div>
-                <span className="typography-label-r-medium min-w-0 truncate text-(color:--fg-neutral-tertiary)">
-                  {application.courtName}
-                </span>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
       <DaySelector
-        monthLabel="2026년 11월"
+        monthLabel={`${selected.year}년 ${selected.month}월`}
         days={days}
-        selectedId={selectedDay}
-        onSelect={setSelectedDay}
-        className={`shadow-[0_2px_15px_var(--gray-alpha-200)] ${summaryRows.length > 0 ? "mt-(--spacing-gap-medium)" : ""}`}
+        selectedId={selectedDate}
+        onSelect={setPickedDate}
+        className={`shadow-[0_2px_15px_var(--gray-alpha-200)] ${showSummary ? "mt-(--spacing-gap-medium)" : ""}`}
       />
       <div className="flex flex-wrap items-center justify-between gap-(--spacing-gap-small)">
         <div className="flex gap-(--spacing-gap-micro)">
@@ -139,30 +153,45 @@ export default function MatchSchedulePage() {
           호스트
         </label>
       </div>
-      <div className="grid gap-(--spacing-gap-large)">
-        {visibleDays.length === 0 && (
-          <p
-            role="status"
-            className="typography-body-medium m-0 py-6 text-center text-(color:--fg-neutral-tertiary)"
-          >
-            표시할 매치가 없어요.
-          </p>
-        )}
-        {visibleDays.map((day) => (
-          <section key={day}>
-            <h2 className="typography-heading-bold m-0 py-(--spacing-padding-small) text-(color:--fg-neutral-secondary)">
-              11월 {day}일
-            </h2>
-            <div className="grid gap-(--spacing-gap-small)">
-              {matchingMatches
-                .filter((match) => getDay(match) === day)
-                .map((match) => (
-                  <ScheduleMatchItem key={match.matchId} match={match} />
-                ))}
-            </div>
-          </section>
-        ))}
-      </div>
+      {state.status === "loading" && (
+        <MatchListSkeleton label="일정을 불러오는 중이에요." />
+      )}
+      {state.status === "error" && (
+        <MatchLoadError message="일정을 불러오지 못했어요." onRetry={retry} />
+      )}
+      {state.status === "success" && (
+        <div className="grid gap-(--spacing-gap-large)">
+          {visibleDates.length === 0 && (
+            <p
+              role="status"
+              className="typography-body-medium m-0 py-6 text-center text-(color:--fg-neutral-tertiary)"
+            >
+              표시할 매치가 없어요.
+            </p>
+          )}
+          {visibleDates.map((date) => {
+            const { month, day } = parseDateKey(date);
+            return (
+              <section key={date}>
+                <h2 className="typography-heading-bold m-0 py-(--spacing-padding-small) text-(color:--fg-neutral-secondary)">
+                  {month}월 {day}일
+                </h2>
+                <div className="grid gap-(--spacing-gap-small)">
+                  {matchingMatches
+                    .filter((match) => toDateKey(match.startsAt) === date)
+                    .map((match) => (
+                      <ScheduleMatchItem
+                        key={match.matchId}
+                        match={match}
+                        today={today}
+                      />
+                    ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

@@ -16,6 +16,7 @@ export type ApplicationBlockReason =
 export type ApplicationStatus =
   | "PENDING"
   | "PAYMENT_PENDING"
+  | "PAYMENT_REPORTED"
   | "CONFIRMED"
   | "REJECTED"
   | "CANCELED"

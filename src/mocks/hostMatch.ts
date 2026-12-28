@@ -4,6 +4,8 @@ import type {
   HostMatchManage,
   HostMatchUser,
 } from "@/apis/hostMatches.types";
+import type { MatchListItem } from "@/apis/matches.types";
+import { mockDateTime } from "@/mocks/date";
 
 function createUser(
   userId: number,
@@ -24,7 +26,7 @@ const host = createUser(1, "호스트 A", "MALE");
 const base = {
   courtName: "망원유수지 테니스장",
   courtNumber: "3",
-  // 목 날짜가 지나도 수락과 연장을 확인할 수 있게 먼 미래로 둔다.
+  // 마감 때문에 수락과 연장이 막히지 않도록 먼 미래로 둔다.
   recruitmentDeadline: "2099-12-31T00:00:00Z",
   cancellation: null,
 };
@@ -34,17 +36,16 @@ const seat = (recruitCount: number, occupiedCount = 0) => ({
   occupiedCount,
   remainingCount: recruitCount - occupiedCount,
 });
-const appliedAt = "2026-11-22T10:00:00+09:00";
+const appliedAt = mockDateTime(-1, 10);
 
-// 매치 ID와 일시는 매치 현황 목 데이터(matchSchedule.ts)의 호스트 매치와 맞춥니다.
 const mockHostMatches: Record<number, HostMatchManage> = {
   2: {
     match: {
       matchId: 2,
       status: "RECRUITING",
       matchTypes: ["MIXED_DOUBLES"],
-      startsAt: "2026-11-25T14:00:00+09:00",
-      endsAt: "2026-11-25T16:00:00+09:00",
+      startsAt: mockDateTime(2, 14),
+      endsAt: mockDateTime(2, 16),
       ...base,
     },
     recruitment: {
@@ -86,8 +87,8 @@ const mockHostMatches: Record<number, HostMatchManage> = {
       matchId: 3,
       status: "CONFIRMED",
       matchTypes: ["MIXED_DOUBLES"],
-      startsAt: "2026-11-25T18:00:00+09:00",
-      endsAt: "2026-11-25T20:00:00+09:00",
+      startsAt: mockDateTime(2, 18),
+      endsAt: mockDateTime(2, 20),
       ...base,
     },
     recruitment: {
@@ -126,8 +127,8 @@ const mockHostMatches: Record<number, HostMatchManage> = {
       matchId: 5,
       status: "RECRUITING",
       matchTypes: ["MIXED_DOUBLES"],
-      startsAt: "2026-11-24T10:00:00+09:00",
-      endsAt: "2026-11-24T12:00:00+09:00",
+      startsAt: mockDateTime(1, 10),
+      endsAt: mockDateTime(1, 12),
       ...base,
     },
     recruitment: {
@@ -175,6 +176,35 @@ function takeApplication(data: HostMatchManage, applicationId: number) {
     });
   }
   return data.pendingApplications.splice(index, 1)[0];
+}
+
+// 신청자 관리에서 처리한 결과가 목록에도 보이도록 같은 저장소에서 만든다.
+export function getMockHostMatches(): MatchListItem[] {
+  return Object.values(mockHostMatches)
+    .filter(
+      ({ match }) =>
+        match.status === "RECRUITING" || match.status === "CONFIRMED",
+    )
+    .map(({ match, recruitment }) => ({
+      matchId: match.matchId,
+      matchStatus: match.status,
+      matchTypes: [...match.matchTypes],
+      startsAt: match.startsAt,
+      endsAt: match.endsAt,
+      courtName: match.courtName,
+      areaCode: "11650",
+      areaName: "서초구",
+      courtThumbnailUrl: null,
+      participationFee: 20000,
+      minNtrp: 2,
+      maxNtrp: null,
+      currentParticipantCount: recruitment.currentParticipantCount,
+      capacity: recruitment.capacity,
+      sameGenderOnly: false,
+      hostGender: null,
+      ranked: false,
+    }))
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
 export function getMockHostMatch(matchId: number) {
