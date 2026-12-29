@@ -132,5 +132,5 @@ export function useApplicationDetail(applicationId: number) {
     return result;
   }
 
-  return { state, canceling, retry, cancel };
+  return { state, canceling, retry, refresh: load, cancel };
 }

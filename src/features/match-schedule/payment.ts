@@ -15,6 +15,18 @@ export function clearPaymentNotice() {
   notice = null;
 }
 
+export function formatFee(amount: number) {
+  return `${amount.toLocaleString("ko-KR")}원`;
+}
+
+// 「2026년 12월 27일(일) 23:00:12」
+export function formatDueDateTime(iso: string) {
+  const date = new Date(Date.parse(iso) + 9 * 60 * 60 * 1000);
+  const two = (value: number) => String(value).padStart(2, "0");
+  const weekday = "일월화수목금토"[date.getUTCDay()];
+  return `${date.getUTCFullYear()}년 ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일(${weekday}) ${two(date.getUTCHours())}:${two(date.getUTCMinutes())}:${two(date.getUTCSeconds())}`;
+}
+
 export function toPhoneDigits(value: string) {
   return value.replace(/\D/g, "").slice(0, 11);
 }

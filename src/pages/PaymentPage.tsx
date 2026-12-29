@@ -10,6 +10,7 @@ import { FAB } from "@/components/FAB";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { PaymentGuide } from "@/components/payment/PaymentGuide";
 import { SummaryBox } from "@/components/SummaryBox";
 import { TextInputField } from "@/components/TextInputField";
 import { Toast } from "@/components/Toast";
@@ -24,6 +25,7 @@ import {
 } from "@/features/match-detail/format";
 import { getApplicationDetailPath } from "@/features/match-schedule/applicationDetail";
 import {
+  formatFee,
   formatPhone,
   getPaymentClosedMessage,
   isValidPhone,
@@ -58,7 +60,7 @@ export default function PaymentPage() {
 function PaymentLoader({ applicationId }: { applicationId: number }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { state, retry } = useApplicationDetail(applicationId);
+  const { state, retry, refresh } = useApplicationDetail(applicationId);
   const fromDetail = Boolean(
     (location.state as { fromDetail?: boolean } | null)?.fromDetail,
   );
@@ -85,6 +87,11 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
     else {
       void navigate(getApplicationDetailPath(applicationId), { replace: true });
     }
+  }
+
+  function leaveWithNotice(message: string) {
+    setPaymentNotice(message);
+    backToDetail();
   }
 
   const detail = state.status === "success" ? state.data : null;
@@ -116,14 +123,15 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
         paymentTermsAgreed: paymentAgreed,
         refundPolicyAgreed: refundAgreed,
       });
-      // 응답 전에 화면을 벗어났으면 이동시키지 않는다.
-      if (mountedRef.current) backToDetail();
+      // 입금자명이 채워진 상세를 다시 받으면 입금 안내로 바뀐다.
+      if (!mountedRef.current) return;
+      refresh();
+      setSubmitting(false);
     } catch (error) {
       if (!mountedRef.current) return;
       const closedMessage = getPaymentClosedMessage(error);
       if (closedMessage) {
-        setPaymentNotice(closedMessage);
-        backToDetail();
+        leaveWithNotice(closedMessage);
         return;
       }
       setErrorMessage("처리하지 못했어요. 다시 시도해주세요");
@@ -136,6 +144,19 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
     state.error instanceof ApiError &&
     state.error.status === 404;
   const payable = detail && !closed ? detail : null;
+
+  // 결제 정보를 이미 입력했으면 입금 안내를 보여준다.
+  if (payable?.payment?.payerName) {
+    return (
+      <PaymentGuide
+        applicationId={applicationId}
+        payment={payable.payment}
+        onClose={backToDetail}
+        onRefresh={refresh}
+        onClosed={leaveWithNotice}
+      />
+    );
+  }
 
   return (
     <PageLayout
@@ -300,10 +321,6 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
       </div>
     </PageLayout>
   );
-}
-
-function formatFee(amount: number) {
-  return `${amount.toLocaleString("ko-KR")}원`;
 }
 
 function MatchSummary({ match }: { match: ApplicationDetail["match"] }) {
