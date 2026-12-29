@@ -1,5 +1,5 @@
+import { useState } from "react";
 import { useNavigate } from "react-router";
-import { ActionButton } from "@/components/ActionButton";
 import { Header } from "@/components/Header";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { MatchListSkeleton } from "@/components/home/MatchListSkeleton";
@@ -17,6 +17,9 @@ import {
 import { usePendingApplications } from "@/hooks/usePendingApplications";
 import { useReservableDateRange } from "@/hooks/useReservableDateRange";
 
+// 결제 대기는 접었을 때 이만큼만 보여 준다.
+const COLLAPSED_PAYMENT_COUNT = 2;
+
 function SectionTitle({ title, count }: { title: string; count: number }) {
   return (
     <h2 className="typography-heading-bold m-0 text-(color:--fg-neutral-strong)">
@@ -32,10 +35,16 @@ function PendingSection({
   status: PendingApplicationStatus;
   applications: readonly PendingApplication[];
 }) {
+  const [expanded, setExpanded] = useState(false);
   const items = applications.filter(
     ({ applicationStatus }) => applicationStatus === status,
   );
   if (items.length === 0) return null;
+
+  const collapsible =
+    status === "PAYMENT_PENDING" && items.length > COLLAPSED_PAYMENT_COUNT;
+  const visibleItems =
+    collapsible && !expanded ? items.slice(0, COLLAPSED_PAYMENT_COUNT) : items;
 
   return (
     <section className="grid gap-(--spacing-gap-medium)">
@@ -44,17 +53,21 @@ function PendingSection({
         count={items.length}
       />
       <div className="grid gap-(--spacing-gap-small)">
-        {items.map((application) => (
+        {visibleItems.map((application) => (
           <ScheduleMatchCard
             key={application.applicationId}
             match={application}
           />
         ))}
-        {/* 임시: 동작이 정해지지 않아 비활성으로 둔다. */}
-        {status === "PAYMENT_PENDING" && (
-          <ActionButton variant="tertiary" size="M" fullWidth disabled>
-            전체보기
-          </ActionButton>
+        {collapsible && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((previous) => !previous)}
+            className="typography-label-r-medium box-border inline-flex h-11 min-w-11 cursor-pointer appearance-none items-center justify-center justify-self-end border-0 bg-transparent px-(--spacing-padding-small) text-(color:--fg-neutral-secondary)"
+          >
+            {expanded ? "접기" : "전체보기"}
+          </button>
         )}
       </div>
     </section>

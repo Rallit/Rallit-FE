@@ -76,6 +76,21 @@ export function getMockMyApplications(): MyApplication[] {
       matchId: 9,
       startsAt: mockDateTime(5, 10),
     }),
+    // 결제 대기 펼치기를 확인할 수 있게 3건을 둔다.
+    createApplication({
+      applicationId: 106,
+      applicationStatus: "PAYMENT_PENDING",
+      matchId: 13,
+      startsAt: mockDateTime(5, 14),
+      paymentDueAt: mockDateTime(4, 14),
+    }),
+    createApplication({
+      applicationId: 107,
+      applicationStatus: "PAYMENT_PENDING",
+      matchId: 14,
+      startsAt: mockDateTime(6, 14),
+      paymentDueAt: mockDateTime(5, 14),
+    }),
   ];
 }
 
