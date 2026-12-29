@@ -1,9 +1,11 @@
 import { ApiError } from "@/apis/client";
 import type { PlayerProfile } from "@/apis/players.types";
-import type { ProposableMatch } from "@/apis/proposals.types";
+import type { ProposableMatch, ReceivedProposal } from "@/apis/proposals.types";
 import { toHomeMatch } from "@/features/home/matches";
 import { formatExperience } from "@/features/match-detail/format";
 import { GENDER_LABELS } from "@/features/match-schedule/hostMatch";
+
+export const RECEIVED_PROPOSALS_PATH = "/players/proposals/received";
 
 const AGE_GROUP_LABELS: Record<PlayerProfile["ageGroup"], string> = {
   TEENS: "10대",
@@ -14,11 +16,22 @@ const AGE_GROUP_LABELS: Record<PlayerProfile["ageGroup"], string> = {
   SIXTIES_OR_OLDER: "60대 이상",
 };
 
-export function formatPlayerSkill({ experienceYears, ntrp }: PlayerProfile) {
-  return `${formatExperience(experienceYears)}, NTRP ${ntrp}`;
+// NTRP는 화면에 따라 "2.0" 같은 문자열이나 2 같은 숫자로 옵니다.
+export function formatPlayerSkill({
+  experienceYears,
+  ntrp,
+}: {
+  experienceYears: number | null;
+  ntrp: PlayerProfile["ntrp"] | number;
+}) {
+  const level = typeof ntrp === "number" ? ntrp.toFixed(1) : ntrp;
+  return `${formatExperience(experienceYears)}, NTRP ${level}`;
 }
 
-export function formatPlayerProfile({ gender, ageGroup }: PlayerProfile) {
+export function formatPlayerProfile({
+  gender,
+  ageGroup,
+}: Pick<PlayerProfile, "gender" | "ageGroup">) {
   return `${GENDER_LABELS[gender]}, ${AGE_GROUP_LABELS[ageGroup]}`;
 }
 
@@ -32,6 +45,26 @@ export function formatReplyTimeLeft(replyDueAt: string, now: number) {
       ? `${minutes}분 남음`
       : `${Math.floor(minutes / 60)}시간 남음`,
     urgent,
+  };
+}
+
+// 더 이상 답할 수 없는 제안의 안내입니다. 응답을 기다리는 제안이면 undefined입니다.
+export function getEndedProposalCopy({
+  proposalStatus,
+  match,
+}: ReceivedProposal): { title: string; description?: string } | undefined {
+  if (proposalStatus === "PENDING") return undefined;
+  if (proposalStatus !== "EXPIRED") {
+    return {
+      title: "이미 답한 제안이에요.",
+      description: "해당 제안에 답장을 보냈어요",
+    };
+  }
+  return {
+    title: "이미 만료된 제안이에요.",
+    // 임시: 매치가 취소되거나 확정돼도 만료됩니다. 이때의 설명은 디자인 확정 전이라 비웁니다.
+    description:
+      match.matchStatus === "RECRUITING" ? "답장 기한이 지났어요." : undefined,
   };
 }
 

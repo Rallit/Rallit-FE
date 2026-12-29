@@ -1,6 +1,7 @@
 import type { CourtRegisterRequest } from "@/apis/courts.types";
 import type { HostMatchUser } from "@/apis/hostMatches.types";
 import type { MatchCreateRequest, MatchListItem } from "@/apis/matches.types";
+import type { PlayerProfile } from "@/apis/players.types";
 
 type NewMatch = Pick<
   MatchCreateRequest["recruitment"],
@@ -43,7 +44,7 @@ type ProposalListItem = {
 };
 
 export type ReceivedProposal = ProposalListItem & {
-  proposer: HostMatchUser;
+  proposer: HostMatchUser & Pick<PlayerProfile, "ageGroup">;
   // 호스트가 맨 앞이고, 참가가 확정된 회원이 이어집니다.
   participants: { userId: number; profileImageUrl: string | null }[];
 };

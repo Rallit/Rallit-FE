@@ -15,6 +15,9 @@ import { requestWithAuth } from "@/services/authSession";
 // 서버가 한 번에 주는 최대 개수입니다.
 const MAX_PAGE_SIZE = 50;
 
+// 응답이 없으면 버튼이 계속 잠기므로 시간 제한을 둡니다.
+const REPLY_TIMEOUT_MS = 10_000;
+
 // 내가 연 매치 중 아직 모집 중인 매치를 시작이 빠른 순으로 조회합니다.
 // 제안할 수 없는 매치도 이유와 함께 포함됩니다.
 export async function getProposableMatches(
@@ -40,29 +43,78 @@ export async function getProposableMatches(
   return result.items;
 }
 
+// 받은 제안을 상태와 관계없이 조회합니다. 필요한 만큼 받으면 shouldStop으로 멈춥니다.
+async function fetchReceivedProposals(
+  signal: AbortSignal,
+  shouldStop: (items: ReceivedProposal[]) => boolean,
+): Promise<ReceivedProposal[]> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { createMockReceivedProposals } = await import("@/mocks/proposals");
+    signal.throwIfAborted();
+    return createMockReceivedProposals();
+  }
+
+  return fetchAllPages<ReceivedProposal>(
+    "/api/v1/users/me/proposals/received",
+    {},
+    signal,
+    shouldStop,
+  );
+}
+
 // 응답을 기다리는 받은 제안을 마감이 가까운 순으로 조회합니다.
 export async function getReceivedProposals(
   signal: AbortSignal,
 ): Promise<ReceivedProposal[]> {
-  let proposals: ReceivedProposal[];
-
-  if (import.meta.env.DEV && authMode === "mock") {
-    const { createMockReceivedProposals } = await import("@/mocks/proposals");
-    signal.throwIfAborted();
-    proposals = createMockReceivedProposals();
-  } else {
-    proposals = await fetchAllPages<ReceivedProposal>(
-      "/api/v1/users/me/proposals/received",
-      {},
-      signal,
-      // 응답을 기다리는 제안이 항상 앞에 와서, 다른 상태가 나오면 더 받지 않습니다.
-      (items) =>
-        items.some(({ proposalStatus }) => proposalStatus !== "PENDING"),
-    );
-  }
+  // 응답을 기다리는 제안이 항상 앞에 와서, 다른 상태가 나오면 더 받지 않습니다.
+  const proposals = await fetchReceivedProposals(signal, (items) =>
+    items.some(({ proposalStatus }) => proposalStatus !== "PENDING"),
+  );
 
   // 서버는 수락·거절·만료된 제안도 함께 줍니다.
   return proposals.filter(({ proposalStatus }) => proposalStatus === "PENDING");
+}
+
+// 단건 조회 API가 없어, 끝난 제안의 상태는 목록에서 찾습니다.
+export async function findReceivedProposal(
+  proposalId: number,
+): Promise<ReceivedProposal | undefined> {
+  const isTarget = (item: ReceivedProposal) => item.proposalId === proposalId;
+  const proposals = await fetchReceivedProposals(
+    AbortSignal.timeout(REPLY_TIMEOUT_MS),
+    (items) => items.some(isTarget),
+  );
+  return proposals.find(isTarget);
+}
+
+// 받은 제안을 거절합니다.
+export async function rejectProposal(proposalId: number): Promise<void> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { rejectMockProposal } = await import("@/mocks/proposals");
+    return rejectMockProposal(proposalId);
+  }
+
+  await requestWithAuth(`/api/v1/proposals/${proposalId}/reject`, {
+    method: "POST",
+    signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
+    expectResult: false,
+  });
+}
+
+// 거절을 되돌립니다. 답장 기한은 처음 그대로입니다.
+export async function cancelProposalRejection(
+  proposalId: number,
+): Promise<void> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { cancelMockProposalRejection } = await import("@/mocks/proposals");
+    return cancelMockProposalRejection(proposalId);
+  }
+
+  await requestWithAuth(`/api/v1/proposals/${proposalId}/cancel-rejection`, {
+    method: "POST",
+    signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
+    expectResult: false,
+  });
 }
 
 // 내가 보낸 제안을 최신순으로 한 페이지씩 조회합니다.

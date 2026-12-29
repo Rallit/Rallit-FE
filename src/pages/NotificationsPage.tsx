@@ -18,6 +18,7 @@ import { useHorizontalMouseDrag } from "@/hooks/useHorizontalMouseDrag";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useSignedImage } from "@/hooks/useSignedImage";
+import { getPageScroller } from "@/platform/pageScroll.web";
 import profilePlaceholder from "../../assets/images/host-applicant-placeholder.png";
 
 type CategoryFilter = "all" | NotificationCategory;
@@ -54,13 +55,6 @@ function NotificationListItem({
   );
 }
 
-// 480px보다 넓으면 창이 아니라 PageLayout이 스크롤됩니다.
-function getScroller() {
-  return window.matchMedia("(width > 480px)").matches
-    ? document.querySelector(".page-layout")
-    : document.scrollingElement;
-}
-
 export default function NotificationsPage() {
   const navigate = useNavigate();
   const { key: locationKey } = useLocation();
@@ -93,7 +87,7 @@ export default function NotificationsPage() {
     (status === "success" || status === "refreshing");
 
   useLayoutEffect(() => {
-    if (saved) getScroller()?.scrollTo(0, saved.scrollTop);
+    if (saved) getPageScroller()?.scrollTo(0, saved.scrollTop);
   }, [saved]);
 
   const goBack = () => {
@@ -111,7 +105,7 @@ export default function NotificationsPage() {
     saveView({
       locationKey,
       list: state,
-      scrollTop: getScroller()?.scrollTop ?? 0,
+      scrollTop: getPageScroller()?.scrollTop ?? 0,
     });
     void navigate(path);
   };
