@@ -12,6 +12,7 @@ import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { NotificationListSkeleton } from "@/components/notifications/NotificationListSkeleton";
 import { groupNotifications } from "@/features/notifications/grouping";
+import { getNotificationPath } from "@/features/notifications/navigation";
 import { useHorizontalMouseDrag } from "@/hooks/useHorizontalMouseDrag";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -80,6 +81,13 @@ export default function NotificationsPage() {
     else void navigate("/");
   };
 
+  // 읽음 저장을 기다리지 않고 이동합니다.
+  const openNotification = (item: NotificationItem) => {
+    void markAsRead(item);
+    const path = getNotificationPath(item);
+    if (path) void navigate(path);
+  };
+
   return (
     <PageLayout
       header={<Header variant="subpage" title="알림" onBack={goBack} />}
@@ -137,7 +145,7 @@ export default function NotificationsPage() {
                   <NotificationListItem
                     item={item}
                     timeLabel={item.timeLabel}
-                    onClick={() => void markAsRead(item)}
+                    onClick={() => openNotification(item)}
                   />
                 </li>
               ))}
