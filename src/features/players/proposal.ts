@@ -5,6 +5,8 @@ import { toHomeMatch } from "@/features/home/matches";
 import { formatExperience } from "@/features/match-detail/format";
 import { GENDER_LABELS } from "@/features/match-schedule/hostMatch";
 
+export const RECEIVED_PROPOSALS_PATH = "/players/proposals/received";
+
 const AGE_GROUP_LABELS: Record<PlayerProfile["ageGroup"], string> = {
   TEENS: "10대",
   TWENTIES: "20대",

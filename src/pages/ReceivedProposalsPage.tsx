@@ -1,13 +1,34 @@
-import { useNavigate } from "react-router";
+import { useLayoutEffect } from "react";
+import { Link, useNavigate } from "react-router";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { SnackBar } from "@/components/match-schedule/SnackBar";
 import { ReceivedProposalCard } from "@/components/players/ReceivedProposalCard";
-import { useReceivedProposals } from "@/hooks/useReceivedProposals";
+import { Toast } from "@/components/Toast";
+import { useReceivedProposalsContext } from "@/hooks/useReceivedProposals";
+import { getPageScroller } from "@/platform/pageScroll.web";
+import warningIcon from "../../assets/icons/toast-warning-round.svg";
 
 export default function ReceivedProposalsPage() {
   const navigate = useNavigate();
-  const { status, proposals, now, retry } = useReceivedProposals();
+  const {
+    status,
+    proposals,
+    now,
+    retry,
+    rejected,
+    clearRejected,
+    processing,
+    undoReject,
+    toast,
+    clearToast,
+    listScrollTop,
+  } = useReceivedProposalsContext();
+
+  useLayoutEffect(() => {
+    getPageScroller()?.scrollTo(0, listScrollTop.current);
+  }, [listScrollTop]);
 
   const goBack = () => {
     const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
@@ -20,7 +41,10 @@ export default function ReceivedProposalsPage() {
       background="weak"
       header={<Header variant="subpage" title="받은 제안" onBack={goBack} />}
     >
-      <div className="grid grid-cols-1 gap-(--spacing-gap-medium) py-(--spacing-padding-large)">
+      {/* 스낵바가 떠 있는 동안 마지막 카드가 가려지지 않게 여백을 늘립니다. */}
+      <div
+        className={`grid grid-cols-1 gap-(--spacing-gap-medium) pt-(--spacing-padding-large) ${rejected ? "pb-24" : "pb-(--spacing-padding-large)"}`}
+      >
         <p className="typography-label-r-regular m-0 min-h-5 text-(color:--fg-neutral-tertiary)">
           {status === "success" && `전체 ${proposals.length}건`}
         </p>
@@ -53,14 +77,31 @@ export default function ReceivedProposalsPage() {
             </p>
           ) : (
             <ul className="m-0 grid list-none grid-cols-1 gap-(--spacing-gap-small) p-0">
-              {/* 제안 확인(PLY-03) 화면이 생기면 카드를 눌러 이동합니다. */}
               {proposals.map((proposal) => (
                 <li key={proposal.proposalId}>
-                  <ReceivedProposalCard proposal={proposal} now={now} />
+                  <Link
+                    to={String(proposal.proposalId)}
+                    state={{ fromList: true }}
+                    onClick={() => {
+                      listScrollTop.current = getPageScroller()?.scrollTop ?? 0;
+                    }}
+                    className="block rounded-(--radius-large) text-inherit no-underline"
+                  >
+                    <ReceivedProposalCard proposal={proposal} now={now} />
+                  </Link>
                 </li>
               ))}
             </ul>
           ))}
+      </div>
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--unit-16)+env(safe-area-inset-bottom,0px))] z-20 mx-auto box-border flex max-w-[480px] flex-col items-center gap-(--spacing-gap-small) px-(--unit-16)">
+        <Toast message={toast} icon={warningIcon} onDismiss={clearToast} />
+        <SnackBar
+          message={rejected && "매치 제안을 거절했어요"}
+          onUndo={rejected ? () => void undoReject(rejected) : undefined}
+          undoDisabled={processing || status === "loading"}
+          onClose={clearRejected}
+        />
       </div>
     </PageLayout>
   );

@@ -3,6 +3,7 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { ServiceIntro } from "@/components/intro/ServiceIntro";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { MainTabsLayout } from "@/components/layout/MainTabsLayout";
+import { ReceivedProposalsLayout } from "@/components/layout/ReceivedProposalsLayout";
 import { useAuthContext } from "@/hooks/useAuthContext";
 import AuthCompletePage from "@/pages/AuthCompletePage";
 import EndedMatchesPage from "@/pages/EndedMatchesPage";
@@ -16,6 +17,7 @@ import NotificationsPage from "@/pages/NotificationsPage";
 import PendingApplicationsPage from "@/pages/PendingApplicationsPage";
 import PlayerSearchPage from "@/pages/PlayerSearchPage";
 import PlayersPage from "@/pages/PlayersPage";
+import ReceivedProposalPage from "@/pages/ReceivedProposalPage";
 import ReceivedProposalsPage from "@/pages/ReceivedProposalsPage";
 import SentProposalsPage from "@/pages/SentProposalsPage";
 import SettingsPage from "@/pages/SettingsPage";
@@ -26,6 +28,7 @@ import {
 } from "@/features/host-match/form";
 import { ENDED_MATCHES_PATH } from "@/features/home/endedMatches";
 import { SCHEDULE_PENDING_PATH } from "@/features/match-schedule/schedule";
+import { RECEIVED_PROPOSALS_PATH } from "@/features/players/proposal";
 import HostMatchCompletePage from "@/pages/HostMatchCompletePage";
 import HostMatchNewPage from "@/pages/HostMatchNewPage";
 import HostMatchManagePage from "@/pages/HostMatchManagePage";
@@ -135,9 +138,12 @@ export default function App() {
           <Route path="/my/settings" element={<SettingsPage />} />
           <Route path="/players/search" element={<PlayerSearchPage />} />
           <Route
-            path="/players/proposals/received"
-            element={<ReceivedProposalsPage />}
-          />
+            path={RECEIVED_PROPOSALS_PATH}
+            element={<ReceivedProposalsLayout />}
+          >
+            <Route index element={<ReceivedProposalsPage />} />
+            <Route path=":proposalId" element={<ReceivedProposalPage />} />
+          </Route>
           <Route
             path="/players/proposals/sent"
             element={<SentProposalsPage />}
