@@ -1,5 +1,6 @@
 import type { CourtRegisterRequest } from "@/apis/courts.types";
-import type { MatchCreateRequest } from "@/apis/matches.types";
+import type { HostMatchUser } from "@/apis/hostMatches.types";
+import type { MatchCreateRequest, MatchListItem } from "@/apis/matches.types";
 
 type NewMatch = Pick<
   MatchCreateRequest["recruitment"],
@@ -28,8 +29,24 @@ export type Proposal = {
   matchId: number;
 };
 
-export type SentProposal = {
+type ProposalListItem = {
+  proposalId: number;
   proposalStatus: "PENDING" | "ACCEPTED" | "REJECTED" | "EXPIRED";
-  recipient: { userId: number };
-  match: { matchId: number };
+  message: string | null;
+  replyDueAt: string;
+  match: MatchListItem;
+};
+
+export type ReceivedProposal = ProposalListItem & {
+  proposer: HostMatchUser;
+  // 호스트가 맨 앞이고, 참가가 확정된 회원이 이어집니다.
+  participants: { userId: number; profileImageUrl: string | null }[];
+};
+
+export type SentProposal = ProposalListItem & { recipient: HostMatchUser };
+
+export type SentProposalPage = {
+  items: SentProposal[];
+  hasNext: boolean;
+  totalElements: number;
 };
