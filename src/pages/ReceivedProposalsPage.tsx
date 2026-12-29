@@ -95,7 +95,11 @@ export default function ReceivedProposalsPage() {
           ))}
       </div>
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--unit-16)+env(safe-area-inset-bottom,0px))] z-20 mx-auto box-border flex max-w-[480px] flex-col items-center gap-(--spacing-gap-small) px-(--unit-16)">
-        <Toast message={toast} icon={warningIcon} onDismiss={clearToast} />
+        <Toast
+          message={toast?.message ?? null}
+          icon={warningIcon}
+          onDismiss={clearToast}
+        />
         <SnackBar
           message={rejected && "매치 제안을 거절했어요"}
           onUndo={rejected ? () => void undoReject(rejected) : undefined}

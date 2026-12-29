@@ -25,6 +25,7 @@ export default function ReceivedProposalPage() {
   } = useReceivedProposalsContext();
   const [leaving, setLeaving] = useState(false);
   const mounted = useRef(false);
+  const left = useRef(false);
 
   // 거절하면 목록에서 바로 빠지므로, 화면이 바뀔 때까지는 거절한 제안을 보여 줍니다.
   const proposal =
@@ -39,10 +40,19 @@ export default function ReceivedProposalPage() {
     };
   }, []);
 
+  // 끝난 제안에 다시 들어오거나 목록 기록이 겹치지 않게 목록으로 한 번만 돌아갑니다.
+  const leaveToList = () => {
+    if (left.current) return;
+    left.current = true;
+    const fromList = (state as { fromList?: boolean } | null)?.fromList;
+    if (fromList) void navigate(-1);
+    else void navigate(RECEIVED_PROPOSALS_PATH, { replace: true });
+  };
+
   // 임시 처리: 이미 끝난 제안으로 들어왔을 때의 화면은 디자인 확정 전입니다.
   const leaveMissing = useEffectEvent(() => {
-    showEnded();
-    void navigate(RECEIVED_PROPOSALS_PATH, { replace: true });
+    showEnded(proposalId);
+    leaveToList();
   });
   useEffect(() => {
     if (missing) leaveMissing();
@@ -64,10 +74,7 @@ export default function ReceivedProposalPage() {
       setLeaving(false);
       return;
     }
-    // 뒤로 가기로 끝난 제안에 다시 들어오지 않게 이 화면을 기록에 남기지 않습니다.
-    const fromList = (state as { fromList?: boolean } | null)?.fromList;
-    if (fromList) void navigate(-1);
-    else void navigate(RECEIVED_PROPOSALS_PATH, { replace: true });
+    leaveToList();
   };
 
   if (!proposal) {
@@ -96,9 +103,9 @@ export default function ReceivedProposalPage() {
       sheet={
         <ReceivedProposalSheet
           proposal={proposal}
-          rejectDisabled={processing || leaving}
+          rejectDisabled={processing || leaving || status === "loading"}
           onReject={() => void submitReject()}
-          toast={toast}
+          toast={toast?.proposalId === proposalId ? toast.message : null}
           onToastDismiss={clearToast}
         />
       }

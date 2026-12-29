@@ -30,7 +30,11 @@ export function useReceivedProposals() {
   const [now, setNow] = useState(() => Date.now());
   // 스낵바에서 되돌릴 수 있는, 마지막으로 거절한 제안입니다.
   const [rejected, setRejected] = useState<ReceivedProposal | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  // 다른 제안을 보는 동안 앞 제안의 실패가 나오지 않게 대상도 함께 둡니다.
+  const [toast, setToast] = useState<{
+    proposalId: number;
+    message: string;
+  } | null>(null);
   const [processing, setProcessing] = useState(false);
   const locked = useRef(false);
   // 제안을 확인하고 돌아왔을 때 이어서 볼 목록 위치입니다.
@@ -62,9 +66,13 @@ export function useReceivedProposals() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const retry = useCallback(() => setStatus("loading"), []);
+  // 거절이나 취소를 처리하는 중에는 결과가 엇갈리지 않게 다시 조회하지 않습니다.
+  const retry = useCallback(() => {
+    if (!locked.current) setStatus("loading");
+  }, []);
 
   async function run(
+    proposalId: number,
     request: () => Promise<void>,
   ): Promise<"done" | "ended" | "failed" | "ignored"> {
     // 화면이 갱신되기 전에 연달아 눌러도 한 번만 보냅니다.
@@ -78,10 +86,10 @@ export function useReceivedProposals() {
       return "done";
     } catch (error) {
       if (!isEnded(error)) {
-        setToast(FAILED_MESSAGE);
+        setToast({ proposalId, message: FAILED_MESSAGE });
         return "failed";
       }
-      setToast(ENDED_MESSAGE);
+      setToast({ proposalId, message: ENDED_MESSAGE });
       setStatus("loading");
       return "ended";
     } finally {
@@ -92,7 +100,7 @@ export function useReceivedProposals() {
 
   async function reject(proposal: ReceivedProposal) {
     const { proposalId } = proposal;
-    const result = await run(() => rejectProposal(proposalId));
+    const result = await run(proposalId, () => rejectProposal(proposalId));
     if (result === "done") {
       setProposals((items) =>
         items.filter((item) => item.proposalId !== proposalId),
@@ -104,7 +112,9 @@ export function useReceivedProposals() {
 
   async function undoReject(proposal: ReceivedProposal) {
     const { proposalId } = proposal;
-    const result = await run(() => cancelProposalRejection(proposalId));
+    const result = await run(proposalId, () =>
+      cancelProposalRejection(proposalId),
+    );
     if (result === "failed" || result === "ignored") return;
 
     setRejected(null);
@@ -136,7 +146,8 @@ export function useReceivedProposals() {
     undoReject,
     toast,
     clearToast: () => setToast(null),
-    showEnded: () => setToast(ENDED_MESSAGE),
+    showEnded: (proposalId: number) =>
+      setToast({ proposalId, message: ENDED_MESSAGE }),
     listScrollTop,
   };
 }
