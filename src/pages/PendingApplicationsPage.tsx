@@ -64,7 +64,7 @@ function PendingSection({
             type="button"
             aria-expanded={expanded}
             onClick={() => setExpanded((previous) => !previous)}
-            className="typography-label-r-medium box-border inline-flex h-11 min-w-11 cursor-pointer appearance-none items-center justify-center justify-self-end border-0 bg-transparent px-(--spacing-padding-small) text-(color:--fg-neutral-secondary)"
+            className="typography-label-r-medium -mt-(--spacing-gap-small) box-border inline-flex h-11 min-w-11 cursor-pointer appearance-none items-center justify-end justify-self-end border-0 bg-transparent px-(--spacing-padding-micro) text-(color:--fg-neutral-secondary)"
           >
             {expanded ? "접기" : "전체보기"}
           </button>
