@@ -29,9 +29,11 @@ export default function ReceivedProposalsPage() {
     listScrollTop,
   } = useReceivedProposalsContext();
 
+  // 목록을 다시 불러오면 카드가 나온 뒤에 위치를 되돌립니다.
   useLayoutEffect(() => {
+    if (status !== "success") return;
     getPageScroller()?.scrollTo(0, listScrollTop.current);
-  }, [listScrollTop]);
+  }, [status, listScrollTop]);
 
   const goBack = () => {
     const historyIndex = (window.history.state as { idx?: number } | null)?.idx;

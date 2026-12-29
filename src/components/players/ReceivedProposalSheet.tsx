@@ -134,7 +134,7 @@ export function ReceivedProposalSheet({
               </div>
             </div>
             {message && (
-              <p className="typography-body-medium m-0 line-clamp-3 wrap-anywhere whitespace-pre-line text-(color:--fg-neutral-default)">
+              <p className="typography-body-medium m-0 wrap-anywhere whitespace-pre-line text-(color:--fg-neutral-default)">
                 {message}
               </p>
             )}
