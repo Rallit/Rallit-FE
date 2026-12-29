@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useLayoutEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import type {
   NotificationCategory,
   NotificationItem,
@@ -13,6 +13,7 @@ import { PageLayout } from "@/components/layout/PageLayout";
 import { NotificationListSkeleton } from "@/components/notifications/NotificationListSkeleton";
 import { groupNotifications } from "@/features/notifications/grouping";
 import { getNotificationPath } from "@/features/notifications/navigation";
+import { getSavedView, saveView } from "@/features/notifications/savedView";
 import { useHorizontalMouseDrag } from "@/hooks/useHorizontalMouseDrag";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -53,16 +54,32 @@ function NotificationListItem({
   );
 }
 
+// 480px보다 넓으면 창이 아니라 PageLayout이 스크롤됩니다.
+function getScroller() {
+  return window.matchMedia("(width > 480px)").matches
+    ? document.querySelector(".page-layout")
+    : document.scrollingElement;
+}
+
 export default function NotificationsPage() {
   const navigate = useNavigate();
+  const { key: locationKey } = useLocation();
   const mouseDrag = useHorizontalMouseDrag();
-  const [category, setCategory] = useState<CategoryFilter>("all");
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const { items, now, hasNext, status, loadMore, markAsRead } =
-    useNotifications({
-      category: category === "all" ? undefined : category,
-      unreadOnly,
-    });
+  const [saved] = useState(() => getSavedView(locationKey));
+  const [category, setCategory] = useState<CategoryFilter>(
+    saved?.list.query.category ?? "all",
+  );
+  const [unreadOnly, setUnreadOnly] = useState(
+    saved?.list.query.unreadOnly ?? false,
+  );
+  const { state, items, now, hasNext, status, loadMore, markAsRead } =
+    useNotifications(
+      {
+        category: category === "all" ? undefined : category,
+        unreadOnly,
+      },
+      saved?.list,
+    );
   const autoLoad = status === "success" && hasNext;
   const sentinel = useInfiniteScroll(autoLoad, loadMore);
 
@@ -75,6 +92,10 @@ export default function NotificationsPage() {
     !hasNext &&
     (status === "success" || status === "refreshing");
 
+  useLayoutEffect(() => {
+    if (saved) getScroller()?.scrollTo(0, saved.scrollTop);
+  }, [saved]);
+
   const goBack = () => {
     const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
     if (historyIndex) void navigate(-1);
@@ -85,7 +106,14 @@ export default function NotificationsPage() {
   const openNotification = (item: NotificationItem) => {
     void markAsRead(item);
     const path = getNotificationPath(item);
-    if (path) void navigate(path);
+    if (!path) return;
+
+    saveView({
+      locationKey,
+      list: state,
+      scrollTop: getScroller()?.scrollTop ?? 0,
+    });
+    void navigate(path);
   };
 
   return (

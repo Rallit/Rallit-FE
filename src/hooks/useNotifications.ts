@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getNotifications, readNotification } from "@/apis/notifications";
 import type {
   NotificationItem,
   NotificationQuery,
 } from "@/apis/notifications.types";
 
-type NotificationsState = {
+export type NotificationsState = {
   query: NotificationQuery;
   key: string;
   items: NotificationItem[];
@@ -16,6 +16,15 @@ type NotificationsState = {
   // refreshing은 지금 목록을 보여 주면서 첫 페이지부터 다시 조회하는 상태입니다.
   status: "loading" | "refreshing" | "success" | "error";
 };
+
+// 읽음 저장이 끝나기 전에 다시 조회하거나 화면을 나갔다 와도 안 읽은 알림으로 돌아가지 않게 합니다.
+const readIds = new Set<number>();
+
+function applyRead(items: NotificationItem[]) {
+  return items.map((item) =>
+    readIds.has(item.notificationId) ? { ...item, read: true } : item,
+  );
+}
 
 function initialState(query: NotificationQuery): NotificationsState {
   return {
@@ -29,10 +38,16 @@ function initialState(query: NotificationQuery): NotificationsState {
   };
 }
 
-export function useNotifications(query: NotificationQuery) {
-  const [state, setState] = useState(() => initialState(query));
-  // 읽음 저장이 끝나기 전에 다시 조회해도 안 읽은 알림으로 돌아가지 않게 합니다.
-  const readIds = useRef(new Set<number>());
+export function useNotifications(
+  query: NotificationQuery,
+  saved?: NotificationsState,
+) {
+  // 보관해 둔 목록이 있으면 먼저 보여 주고, 보던 페이지까지 다시 조회합니다.
+  const [state, setState] = useState<NotificationsState>(() =>
+    saved
+      ? { ...saved, items: applyRead(saved.items), status: "refreshing" }
+      : initialState(query),
+  );
 
   // 필터가 바뀌면 이전 목록을 비우고 첫 페이지부터 다시 조회합니다.
   if (state.key !== JSON.stringify(query)) setState(initialState(query));
@@ -62,13 +77,9 @@ export function useNotifications(query: NotificationQuery) {
 
           // 조회하는 사이 새 알림이 오면 다음 페이지에 같은 알림이 다시 올 수 있습니다.
           const ids = new Set(items.map((item) => item.notificationId));
-          const added = result.items
-            .filter((item) => !ids.has(item.notificationId))
-            .map((item) =>
-              readIds.current.has(item.notificationId)
-                ? { ...item, read: true }
-                : item,
-            );
+          const added = applyRead(result.items).filter(
+            (item) => !ids.has(item.notificationId),
+          );
           items = [...items, ...added];
           hasNext = result.hasNext;
           page += 1;
@@ -108,8 +119,8 @@ export function useNotifications(query: NotificationQuery) {
   }, []);
 
   function setRead(notificationId: number, read: boolean) {
-    if (read) readIds.current.add(notificationId);
-    else readIds.current.delete(notificationId);
+    if (read) readIds.add(notificationId);
+    else readIds.delete(notificationId);
 
     setState((current) => ({
       ...current,
@@ -121,7 +132,7 @@ export function useNotifications(query: NotificationQuery) {
 
   async function markAsRead({ notificationId, read }: NotificationItem) {
     // 화면이 갱신되기 전에 연달아 눌러도 한 번만 저장합니다.
-    if (read || readIds.current.has(notificationId)) return;
+    if (read || readIds.has(notificationId)) return;
 
     setRead(notificationId, true);
     try {
@@ -142,6 +153,7 @@ export function useNotifications(query: NotificationQuery) {
   }
 
   return {
+    state,
     items: state.items,
     now: state.now,
     hasNext: state.hasNext,
