@@ -29,6 +29,11 @@ export type Proposal = {
   matchId: number;
 };
 
+export type ProposableMatch = MatchListItem & {
+  // 이 회원에게 제안할 수 없는 이유입니다. 제안을 보냈을 때의 오류 코드와 같습니다.
+  proposalBlockReason: string | null;
+};
+
 type ProposalListItem = {
   proposalId: number;
   proposalStatus: "PENDING" | "ACCEPTED" | "REJECTED" | "EXPIRED";

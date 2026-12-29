@@ -1,6 +1,7 @@
 import type { HostMatchUser } from "@/apis/hostMatches.types";
 import type { MatchListItem } from "@/apis/matches.types";
 import type {
+  ProposableMatch,
   ReceivedProposal,
   SentProposal,
   SentProposalPage,
@@ -41,11 +42,27 @@ function createMockMatch(
   };
 }
 
-export function createMockProposableMatches(): MatchListItem[] {
-  // 마지막 매치는 자리가 모두 찬 매치입니다.
-  return [2, 3, 4].map((participantCount, index) =>
-    createMockMatch(201 + index, index + 2, participantCount),
-  );
+// 은구(11)와 백핸드연습(13)에게 제안할 수 없는 매치와 이유입니다.
+const MOCK_BLOCK_REASONS: Record<string, string> = {
+  "11/201": "PROPOSAL_DUPLICATED",
+  "11/202": "RECIPIENT_ALREADY_APPLIED",
+  "13/202": "PROPOSAL_REJECTED",
+};
+
+export function createMockProposableMatches(
+  recipientUserId: number,
+): ProposableMatch[] {
+  return [2, 3, 4, 2].map((participantCount, index) => {
+    const match = createMockMatch(201 + index, index + 2, participantCount);
+    const isFull = match.currentParticipantCount === match.capacity;
+
+    return {
+      ...match,
+      proposalBlockReason: isFull
+        ? "RECRUITMENT_FULL"
+        : (MOCK_BLOCK_REASONS[`${recipientUserId}/${match.matchId}`] ?? null),
+    };
+  });
 }
 
 function createMockUser(userId: number, nickname: string): HostMatchUser {

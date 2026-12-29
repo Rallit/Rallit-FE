@@ -1,13 +1,12 @@
 import { ApiError } from "@/apis/client";
 import { registerCourt } from "@/apis/courts";
-import type { MatchListItem, MatchListPage } from "@/apis/matches.types";
 import { fetchAllPages } from "@/apis/page";
 import type {
   NewProposal,
+  ProposableMatch,
   Proposal,
   ProposalRequest,
   ReceivedProposal,
-  SentProposal,
   SentProposalPage,
 } from "@/apis/proposals.types";
 import { authMode } from "@/platform/authConfig.web";
@@ -17,17 +16,19 @@ import { requestWithAuth } from "@/services/authSession";
 const MAX_PAGE_SIZE = 50;
 
 // 내가 연 매치 중 아직 모집 중인 매치를 시작이 빠른 순으로 조회합니다.
+// 제안할 수 없는 매치도 이유와 함께 포함됩니다.
 export async function getProposableMatches(
+  recipientUserId: number,
   signal: AbortSignal,
-): Promise<MatchListItem[]> {
+): Promise<ProposableMatch[]> {
   if (import.meta.env.DEV && authMode === "mock") {
     const { createMockProposableMatches } = await import("@/mocks/proposals");
     signal.throwIfAborted();
-    return createMockProposableMatches();
+    return createMockProposableMatches(recipientUserId);
   }
 
-  const result = await requestWithAuth<MatchListPage>(
-    `/api/v1/host/matches?page=0&size=${MAX_PAGE_SIZE}`,
+  const result = await requestWithAuth<{ items: ProposableMatch[] }>(
+    `/api/v1/host/matches?recipientUserId=${recipientUserId}&page=0&size=${MAX_PAGE_SIZE}`,
     { signal },
   );
   if (!Array.isArray(result?.items)) {
@@ -88,14 +89,6 @@ export async function getSentProposalPage(
     );
   }
   return result;
-}
-
-// 제안 보내기에서 이미 제안한 매치를 확인할 때 사용합니다.
-export async function getSentProposals(
-  signal: AbortSignal,
-): Promise<SentProposal[]> {
-  const { items } = await getSentProposalPage(0, MAX_PAGE_SIZE, signal);
-  return items;
 }
 
 export async function sendProposal(
