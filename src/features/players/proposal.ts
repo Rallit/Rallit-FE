@@ -23,6 +23,18 @@ export function formatPlayerProfile({ gender, ageGroup }: PlayerProfile) {
   return `${GENDER_LABELS[gender]}, ${AGE_GROUP_LABELS[ageGroup]}`;
 }
 
+export function formatReplyTimeLeft(replyDueAt: string, now: number) {
+  const minutes = Math.ceil((Date.parse(replyDueAt) - now) / (60 * 1000));
+  const urgent = minutes < 60;
+
+  return {
+    label: urgent
+      ? `${minutes}분 남음`
+      : `${Math.floor(minutes / 60)}시간 남음`,
+    urgent,
+  };
+}
+
 // 자리가 모두 찬 매치는 빼고, 이 플레이어에게 다시 제안할 수 없는 매치에는 이유를 붙입니다.
 export function toProposalMatches(
   matches: readonly MatchListItem[],

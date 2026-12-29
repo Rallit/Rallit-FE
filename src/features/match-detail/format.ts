@@ -30,6 +30,14 @@ export function formatMatchStart(iso: string) {
   return `${time.month}.${time.day} (${time.weekday}) ${formatHour(time)}`;
 }
 
+// 오전·오후를 붙인 12시간제 표기입니다.
+export function formatMatchStartWithPeriod(iso: string) {
+  const time = toKst(iso);
+  const period = time.hour < 12 ? "오전" : "오후";
+  const hour = time.hour % 12 || 12;
+  return `${time.month}.${time.day} (${time.weekday}) ${period} ${formatHour({ ...time, hour })}`;
+}
+
 export function formatMatchTimeSlot(iso: string) {
   const { weekday, hour } = toKst(iso);
   const day = weekday === "토" || weekday === "일" ? "주말" : "평일";
