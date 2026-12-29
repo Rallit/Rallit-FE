@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "@/apis/client";
 import type { ApplicationDetail } from "@/apis/applications.types";
@@ -47,6 +47,15 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const mountedRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   function goBack() {
     const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
     if (historyIndex) void navigate(-1);
@@ -55,7 +64,8 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
 
   async function confirmCancel() {
     const result = await cancel();
-    if (!result) return;
+    // 응답 전에 화면을 벗어났으면 이동시키지 않는다.
+    if (!result || !mountedRef.current) return;
     setDialogOpen(false);
     if (!result.ok) {
       setErrorMessage(getCancelErrorMessage(result.error));

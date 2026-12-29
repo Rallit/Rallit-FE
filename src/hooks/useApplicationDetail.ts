@@ -88,6 +88,27 @@ export function useApplicationDetail(applicationId: number) {
     return () => window.clearTimeout(timer);
   }, [dueAt, now, load]);
 
+  const startsAt =
+    state.status === "success" ? state.data.match.startsAt : undefined;
+
+  // 화면을 켜 둔 채 경기가 시작돼도 취소 버튼이 남지 않게 시각을 갱신한다.
+  useEffect(() => {
+    if (!startsAt) return;
+    const remaining = Date.parse(startsAt) - now;
+    if (remaining <= 0) return;
+    const timer = window.setTimeout(
+      () => {
+        setState((current) =>
+          current.status === "success"
+            ? { ...current, now: Date.now() }
+            : current,
+        );
+      },
+      Math.min(remaining, MINUTE_MS),
+    );
+    return () => window.clearTimeout(timer);
+  }, [startsAt, now]);
+
   function retry() {
     setState({ status: "loading" });
     load();
