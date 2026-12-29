@@ -30,6 +30,16 @@ function createMockNotifications(now: Date): MockNotification[] {
       read: false,
     },
     {
+      notificationId: 14,
+      type: "PROPOSAL_RECEIVED",
+      category: "PARTICIPATING",
+      proposalId: 405,
+      title: "새로운 제안이 도착했어요",
+      body: "12.27(일) 14시 · 망원유수지 테니스장",
+      createdAt: ago(12 * 1000),
+      read: false,
+    },
+    {
       notificationId: 13,
       type: "PROPOSAL_REJECTED",
       category: "HOSTING",

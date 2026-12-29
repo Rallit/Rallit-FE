@@ -49,9 +49,9 @@ export default function ReceivedProposalPage() {
     else void navigate(RECEIVED_PROPOSALS_PATH, { replace: true });
   };
 
-  // 임시 처리: 이미 끝난 제안으로 들어왔을 때의 화면은 디자인 확정 전입니다.
+  // 이미 끝난 제안으로 들어오면 목록으로 보내고 알림창으로 이유를 알립니다.
   const leaveMissing = useEffectEvent(() => {
-    showEnded(proposalId);
+    void showEnded(proposalId);
     leaveToList();
   });
   useEffect(() => {

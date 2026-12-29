@@ -3,14 +3,16 @@ import { useOutletContext } from "react-router";
 import { ApiError } from "@/apis/client";
 import {
   cancelProposalRejection,
+  findReceivedProposal,
   getReceivedProposals,
   rejectProposal,
 } from "@/apis/proposals";
 import type { ReceivedProposal } from "@/apis/proposals.types";
+import { getEndedProposalCopy } from "@/features/players/proposal";
 
 const REFRESH_MS = 60 * 1000;
 
-// 임시 문구: 이미 끝난 제안의 안내는 디자인 확정 전입니다.
+// 임시 문구: 거절을 되돌릴 수 없거나, 끝난 제안의 상태를 확인하지 못했을 때 씁니다.
 const ENDED_MESSAGE = "더 이상 답할 수 없는 제안이에요";
 const FAILED_MESSAGE = "처리하지 못했어요. 다시 시도해주세요";
 
@@ -35,6 +37,11 @@ export function useReceivedProposals() {
     proposalId: number;
     message: string;
   } | null>(null);
+  // 끝난 제안임을 알리는 알림창의 문구입니다.
+  const [ended, setEnded] =
+    useState<ReturnType<typeof getEndedProposalCopy>>(undefined);
+  // 늦게 온 조회 결과가 다른 제안을 본 뒤에 나오지 않게 마지막 요청만 씁니다.
+  const endedRequest = useRef(0);
   const [processing, setProcessing] = useState(false);
   const locked = useRef(false);
   // 제안을 확인하고 돌아왔을 때 이어서 볼 목록 위치입니다.
@@ -89,13 +96,27 @@ export function useReceivedProposals() {
         setToast({ proposalId, message: FAILED_MESSAGE });
         return "failed";
       }
-      setToast({ proposalId, message: ENDED_MESSAGE });
+      setToast(null);
       setStatus("loading");
       return "ended";
     } finally {
       locked.current = false;
       setProcessing(false);
     }
+  }
+
+  // 답할 수 없는 이유를 확인해 알림창으로 알립니다.
+  async function showEnded(proposalId: number) {
+    const request = ++endedRequest.current;
+    setToast(null);
+    const proposal = await findReceivedProposal(proposalId).catch(
+      () => undefined,
+    );
+    if (request !== endedRequest.current) return;
+
+    const copy = proposal && getEndedProposalCopy(proposal);
+    if (copy) setEnded(copy);
+    else setToast({ proposalId, message: ENDED_MESSAGE });
   }
 
   async function reject(proposal: ReceivedProposal) {
@@ -107,6 +128,7 @@ export function useReceivedProposals() {
       );
       setRejected(proposal);
     }
+    if (result === "ended") void showEnded(proposalId);
     return result;
   }
 
@@ -118,6 +140,7 @@ export function useReceivedProposals() {
     if (result === "failed" || result === "ignored") return;
 
     setRejected(null);
+    if (result === "ended") setToast({ proposalId, message: ENDED_MESSAGE });
     if (result === "done") {
       // 서버와 같이 마감이 가까운 순서로 다시 넣습니다.
       setProposals((items) =>
@@ -146,8 +169,12 @@ export function useReceivedProposals() {
     undoReject,
     toast,
     clearToast: () => setToast(null),
-    showEnded: (proposalId: number) =>
-      setToast({ proposalId, message: ENDED_MESSAGE }),
+    ended,
+    showEnded,
+    clearEnded: () => {
+      endedRequest.current += 1;
+      setEnded(undefined);
+    },
     listScrollTop,
   };
 }

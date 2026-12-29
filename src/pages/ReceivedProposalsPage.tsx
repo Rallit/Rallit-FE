@@ -1,5 +1,6 @@
 import { useLayoutEffect } from "react";
 import { Link, useNavigate } from "react-router";
+import { Dialog } from "@/components/Dialog";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
@@ -23,6 +24,8 @@ export default function ReceivedProposalsPage() {
     undoReject,
     toast,
     clearToast,
+    ended,
+    clearEnded,
     listScrollTop,
   } = useReceivedProposalsContext();
 
@@ -83,6 +86,7 @@ export default function ReceivedProposalsPage() {
                     to={String(proposal.proposalId)}
                     state={{ fromList: true }}
                     onClick={() => {
+                      clearEnded();
                       listScrollTop.current = getPageScroller()?.scrollTop ?? 0;
                     }}
                     className="block rounded-(--radius-large) text-inherit no-underline"
@@ -107,6 +111,16 @@ export default function ReceivedProposalsPage() {
           onClose={clearRejected}
         />
       </div>
+      {ended && (
+        <Dialog
+          variant="alert"
+          open
+          title={ended.title}
+          description={ended.description}
+          confirmLabel="확인"
+          onConfirm={clearEnded}
+        />
+      )}
     </PageLayout>
   );
 }
