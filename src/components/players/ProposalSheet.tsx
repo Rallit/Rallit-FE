@@ -217,7 +217,7 @@ export function ProposalSheet({
                     role="presentation"
                     className={`relative box-border rounded-(--radius-large) border border-solid has-focus-visible:outline-2 has-focus-visible:outline-(--border-brand-focus) ${matchId === selectedId ? "border-(--border-brand-focus)" : "border-(--border-neutral-weak)"}`}
                   >
-                    <div className={blockedMessage && "opacity-30"}>
+                    <div className={blockedMessage && "opacity-50"}>
                       <MatchCard variant="home-list" {...card} />
                     </div>
                     <input

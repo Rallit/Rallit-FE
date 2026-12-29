@@ -1,7 +1,6 @@
 import { ApiError } from "@/apis/client";
-import type { MatchListItem } from "@/apis/matches.types";
 import type { PlayerProfile } from "@/apis/players.types";
-import type { SentProposal } from "@/apis/proposals.types";
+import type { ProposableMatch } from "@/apis/proposals.types";
 import { toHomeMatch } from "@/features/home/matches";
 import { formatExperience } from "@/features/match-detail/format";
 import { GENDER_LABELS } from "@/features/match-schedule/hostMatch";
@@ -23,26 +22,28 @@ export function formatPlayerProfile({ gender, ageGroup }: PlayerProfile) {
   return `${GENDER_LABELS[gender]}, ${AGE_GROUP_LABELS[ageGroup]}`;
 }
 
-// 자리가 모두 찬 매치는 빼고, 이 플레이어에게 다시 제안할 수 없는 매치에는 이유를 붙입니다.
-export function toProposalMatches(
-  matches: readonly MatchListItem[],
-  sentProposals: readonly SentProposal[],
-  userId: number,
-) {
-  const blockedMessages = new Map<number, string>();
-  for (const { proposalStatus, recipient, match } of sentProposals) {
-    const message = BLOCKED_MESSAGES[proposalStatus];
-    if (message && recipient.userId === userId)
-      blockedMessages.set(match.matchId, message);
-  }
+export function formatReplyTimeLeft(replyDueAt: string, now: number) {
+  const remaining = (Date.parse(replyDueAt) - now) / (60 * 1000);
+  const minutes = Math.max(1, Math.floor(remaining));
+  const urgent = minutes < 60;
 
-  return matches
-    .filter((match) => match.currentParticipantCount < match.capacity)
-    .map((match) => ({
-      matchId: match.matchId,
-      card: { ...toHomeMatch(match), region: match.areaName ?? undefined },
-      blockedMessage: blockedMessages.get(match.matchId),
-    }));
+  return {
+    label: urgent
+      ? `${minutes}분 남음`
+      : `${Math.floor(minutes / 60)}시간 남음`,
+    urgent,
+  };
+}
+
+// 이 플레이어에게 제안할 수 없는 매치에는 눌렀을 때 보여 줄 이유를 붙입니다.
+export function toProposalMatches(matches: readonly ProposableMatch[]) {
+  return matches.map(({ proposalBlockReason: reason, ...match }) => ({
+    matchId: match.matchId,
+    card: { ...toHomeMatch(match), region: match.areaName ?? undefined },
+    blockedMessage: reason
+      ? (BLOCKED_CARD_MESSAGES[reason] ?? PROPOSAL_ERROR_MESSAGES[reason])
+      : undefined,
+  }));
 }
 
 const PROPOSAL_ERROR_MESSAGES: Record<string, string> = {
@@ -70,12 +71,10 @@ const PROPOSAL_ERROR_MESSAGES: Record<string, string> = {
   COURT_UNSUPPORTED_AREA: "아직 서비스하지 않는 지역의 코트예요.",
 };
 
-// 만료됐거나 수락된 뒤 취소된 제안은 다시 보낼 수 있어 막지 않습니다.
-const BLOCKED_MESSAGES: Partial<
-  Record<SentProposal["proposalStatus"], string>
-> = {
-  PENDING: PROPOSAL_ERROR_MESSAGES.PROPOSAL_DUPLICATED,
-  REJECTED: PROPOSAL_ERROR_MESSAGES.PROPOSAL_REJECTED,
+// 카드를 눌렀을 때는 전송 실패 문구 대신 이 문구를 보여 줍니다.
+const BLOCKED_CARD_MESSAGES: Record<string, string> = {
+  PROPOSAL_DUPLICATED: "이미 제안한 매치예요",
+  RECIPIENT_ALREADY_APPLIED: "이미 참가 중이에요",
 };
 
 // 내가 연 매치가 화면의 목록과 달라져 다시 불러와야 하는 이유입니다.

@@ -4,15 +4,16 @@ import proposalReceivedIcon from "../../assets/icons/proposal-received.svg";
 import proposalSentIcon from "../../assets/icons/proposal-sent.svg";
 import profilePlaceholder from "../../assets/images/host-applicant-placeholder.png";
 import { Profile } from "@/components/Profile";
+import { useProposalCounts } from "@/hooks/useProposalCounts";
 
-// 제안 API 연동 전까지 건수는 0으로 표시합니다.
 const proposalCards = [
-  { label: "받은 제안", icon: proposalReceivedIcon, count: 0 },
-  { label: "보낸 제안", icon: proposalSentIcon, count: 0 },
-];
+  { key: "received", label: "받은 제안", icon: proposalReceivedIcon },
+  { key: "sent", label: "보낸 제안", icon: proposalSentIcon },
+] as const;
 
 export default function PlayersPage() {
   const navigate = useNavigate();
+  const counts = useProposalCounts();
   return (
     <div
       id="players-panel"
@@ -53,13 +54,12 @@ export default function PlayersPage() {
           나의 제안
         </h2>
         <div className="grid grid-cols-2 gap-(--spacing-gap-small)">
-          {proposalCards.map(({ label, icon, count }) => (
-            // 제안 목록(PLY-01-03·04) 화면이 생기면 연결합니다.
+          {proposalCards.map(({ key, label, icon }) => (
             <button
-              key={label}
+              key={key}
               type="button"
-              disabled
-              className="box-border flex appearance-none flex-col gap-(--spacing-gap-large) rounded-(--radius-medium) border-0 bg-(--bg-neutral-default) p-(--spacing-padding-large) text-start"
+              onClick={() => void navigate(`/players/proposals/${key}`)}
+              className="box-border flex cursor-pointer appearance-none flex-col gap-(--spacing-gap-large) rounded-(--radius-medium) border-0 bg-(--bg-neutral-default) p-(--spacing-padding-large) text-start"
             >
               <span className="grid w-full gap-(--spacing-gap-small)">
                 <span className="flex items-center justify-between">
@@ -74,7 +74,7 @@ export default function PlayersPage() {
               </span>
               <span className="flex items-end gap-(--spacing-gap-micro)">
                 <span className="typography-label-l-bold text-(color:--fg-neutral-strong)">
-                  {count}
+                  {counts[key] ?? "-"}
                 </span>
                 <span className="typography-caption-r-bold text-(color:--fg-neutral-tertiary)">
                   건

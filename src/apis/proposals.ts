@@ -1,30 +1,34 @@
 import { ApiError } from "@/apis/client";
 import { registerCourt } from "@/apis/courts";
-import type { MatchListItem, MatchListPage } from "@/apis/matches.types";
+import { fetchAllPages } from "@/apis/page";
 import type {
   NewProposal,
+  ProposableMatch,
   Proposal,
   ProposalRequest,
-  SentProposal,
+  ReceivedProposal,
+  SentProposalPage,
 } from "@/apis/proposals.types";
 import { authMode } from "@/platform/authConfig.web";
 import { requestWithAuth } from "@/services/authSession";
 
-// 서버가 한 번에 주는 최대 개수입니다. 두 목록 모두 첫 페이지만 조회합니다.
+// 서버가 한 번에 주는 최대 개수입니다.
 const MAX_PAGE_SIZE = 50;
 
 // 내가 연 매치 중 아직 모집 중인 매치를 시작이 빠른 순으로 조회합니다.
+// 제안할 수 없는 매치도 이유와 함께 포함됩니다.
 export async function getProposableMatches(
+  recipientUserId: number,
   signal: AbortSignal,
-): Promise<MatchListItem[]> {
+): Promise<ProposableMatch[]> {
   if (import.meta.env.DEV && authMode === "mock") {
     const { createMockProposableMatches } = await import("@/mocks/proposals");
     signal.throwIfAborted();
-    return createMockProposableMatches();
+    return createMockProposableMatches(recipientUserId);
   }
 
-  const result = await requestWithAuth<MatchListPage>(
-    `/api/v1/host/matches?page=0&size=${MAX_PAGE_SIZE}`,
+  const result = await requestWithAuth<{ items: ProposableMatch[] }>(
+    `/api/v1/host/matches?recipientUserId=${recipientUserId}&page=0&size=${MAX_PAGE_SIZE}`,
     { signal },
   );
   if (!Array.isArray(result?.items)) {
@@ -36,27 +40,58 @@ export async function getProposableMatches(
   return result.items;
 }
 
-// 내가 보낸 제안을 최신순으로 조회합니다.
-export async function getSentProposals(
+// 응답을 기다리는 받은 제안을 마감이 가까운 순으로 조회합니다.
+export async function getReceivedProposals(
   signal: AbortSignal,
-): Promise<SentProposal[]> {
+): Promise<ReceivedProposal[]> {
+  let proposals: ReceivedProposal[];
+
   if (import.meta.env.DEV && authMode === "mock") {
-    const { mockSentProposals } = await import("@/mocks/proposals");
+    const { createMockReceivedProposals } = await import("@/mocks/proposals");
     signal.throwIfAborted();
-    return mockSentProposals;
+    proposals = createMockReceivedProposals();
+  } else {
+    proposals = await fetchAllPages<ReceivedProposal>(
+      "/api/v1/users/me/proposals/received",
+      {},
+      signal,
+      // 응답을 기다리는 제안이 항상 앞에 와서, 다른 상태가 나오면 더 받지 않습니다.
+      (items) =>
+        items.some(({ proposalStatus }) => proposalStatus !== "PENDING"),
+    );
   }
 
-  const result = await requestWithAuth<{ items: SentProposal[] }>(
-    `/api/v1/users/me/proposals/sent?page=0&size=${MAX_PAGE_SIZE}`,
+  // 서버는 수락·거절·만료된 제안도 함께 줍니다.
+  return proposals.filter(({ proposalStatus }) => proposalStatus === "PENDING");
+}
+
+// 내가 보낸 제안을 최신순으로 한 페이지씩 조회합니다.
+export async function getSentProposalPage(
+  page: number,
+  size: number,
+  signal: AbortSignal,
+): Promise<SentProposalPage> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { createMockSentProposalPage } = await import("@/mocks/proposals");
+    signal.throwIfAborted();
+    return createMockSentProposalPage(page, size);
+  }
+
+  const result = await requestWithAuth<SentProposalPage>(
+    `/api/v1/users/me/proposals/sent?page=${page}&size=${size}`,
     { signal },
   );
-  if (!Array.isArray(result?.items)) {
+  if (
+    !Array.isArray(result?.items) ||
+    typeof result.hasNext !== "boolean" ||
+    !Number.isSafeInteger(result.totalElements)
+  ) {
     throw new ApiError(
       "protocol",
       "보낸 제안 목록 응답 형식이 올바르지 않습니다.",
     );
   }
-  return result.items;
+  return result;
 }
 
 export async function sendProposal(
