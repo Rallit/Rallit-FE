@@ -23,7 +23,7 @@ type HeaderProps =
         icon: string;
         label: string;
         disabled?: boolean;
-        onClick: MouseEventHandler<HTMLButtonElement>;
+        onClick?: MouseEventHandler<HTMLButtonElement>;
       };
     }
   | {
@@ -102,7 +102,7 @@ export function Header(props: HeaderProps) {
           props.tone === "inverse" ? "var(--fg-neutral-inverse)" : undefined
         }
         onClick={props.onBack}
-        className={`row-start-1 -ml-2.5 ${props.closeButton ? "col-start-3" : ""}`}
+        className={`row-start-1 -ml-2.5 ${props.closeButton && !props.action ? "col-start-3" : ""}`}
       />
       {props.title && (
         <h1

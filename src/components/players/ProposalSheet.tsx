@@ -47,7 +47,7 @@ function RecipientSummary({ player }: { player: PlayerProfile }) {
 
 type ProposalSheetProps = {
   userId: number;
-  onClose: () => void;
+  onClose: (sent: boolean) => void;
   onSent: (nickname: string) => void;
   onFailedAfterClose: (message: string) => void;
 };
@@ -94,10 +94,10 @@ export function ProposalSheet({
   }, []);
 
   // 닫기를 빠르게 두 번 눌러도 이전 화면으로 한 번만 돌아갑니다.
-  const close = () => {
+  const close = (sent = false) => {
     if (closed.current) return;
     closed.current = true;
-    onClose();
+    onClose(sent);
   };
 
   // 새로 입력하면 매치가 바로 열려서, 보내는 동안에는 닫지 못하게 합니다.
@@ -133,7 +133,7 @@ export function ProposalSheet({
       return;
     }
     onSent(state.player.nickname);
-    close();
+    close(true);
   };
 
   return (

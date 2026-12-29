@@ -17,6 +17,8 @@ export function formatPreferredTimes(
   slots: PlayerProfile["preferredTimeSlots"],
 ) {
   if (slots.length === 0) return "-";
+  if (slots.length === Object.keys(TIME_SLOT_LABELS).length)
+    return "언제든 괜찮아요";
 
   const labels = slots.map((slot) => TIME_SLOT_LABELS[slot]).join(" · ");
   return `${labels}${labels.endsWith("전") ? "이" : "가"} 편해요`;

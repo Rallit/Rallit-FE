@@ -5,6 +5,7 @@ import { FilterChip } from "@/components/FilterChip";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { PlayerProfileSheet } from "@/components/players/PlayerProfileSheet";
 import { ProposalSheet } from "@/components/players/ProposalSheet";
 import { ProfileCard } from "@/components/ProfileCard";
 import { Toast } from "@/components/Toast";
@@ -36,11 +37,16 @@ function getDetails({ experienceYears, ntrp }: Player) {
   ];
 }
 
-type PlayerCardProps<T extends Player> = { player: T; badge?: string };
+type PlayerCardProps<T extends Player> = {
+  player: T;
+  badge?: string;
+  onOpen: () => void;
+};
 
 function RecentPlayerCard({
   player,
   badge,
+  onOpen,
   onPropose,
 }: PlayerCardProps<RecentPlayer> & { onPropose: () => void }) {
   const image = useSignedImage(player.profileImageUrl);
@@ -52,11 +58,16 @@ function RecentPlayerCard({
       badge={badge}
       details={getDetails(player)}
       singleAction={{ onClick: onPropose }}
+      onOpen={onOpen}
     />
   );
 }
 
-function RecommendedPlayerCard({ player, badge }: PlayerCardProps<Player>) {
+function RecommendedPlayerCard({
+  player,
+  badge,
+  onOpen,
+}: PlayerCardProps<Player>) {
   const image = useSignedImage(player.profileImageUrl);
 
   return (
@@ -67,6 +78,7 @@ function RecommendedPlayerCard({ player, badge }: PlayerCardProps<Player>) {
       badgeVariant="neutral"
       details={getDetails(player)}
       fullWidth
+      onOpen={onOpen}
     />
   );
 }
@@ -101,8 +113,10 @@ export default function PlayerSearchPage() {
     message: string;
     icon?: string;
   } | null>(null);
-  // 제안 화면은 주소의 proposal 값으로 열어, 기기의 뒤로 가기로도 닫힙니다.
+  // 프로필은 주소의 player, 제안 화면은 proposal 값으로 열어 기기의 뒤로 가기로도 닫힙니다.
+  const playerId = Number(searchParams.get("player"));
   const recipientId = Number(searchParams.get("proposal"));
+  const profileOpen = Number.isSafeInteger(playerId) && playerId > 0;
   const recentPlayers = useRecentPlayers();
   const { players, hasNext, status, loadMore } = usePlayers(
     createPlayerFilter(selectedChips, profile),
@@ -111,11 +125,14 @@ export default function PlayerSearchPage() {
   const autoLoad = status === "success" && hasNext;
   const sentinel = useInfiniteScroll(autoLoad, loadMore);
 
-  const goBack = (fallback: string) => {
+  const goBack = (fallback: string, steps = 1) => {
     const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
-    if (historyIndex) void navigate(-1);
+    if (historyIndex && historyIndex >= steps) void navigate(-steps);
     else void navigate(fallback, { replace: true });
   };
+
+  const openProfile = (player: Player) =>
+    setSearchParams({ player: String(player.userId) });
 
   const toggleChip = (chip: RecommendChip) =>
     setSelectedChips((current) =>
@@ -123,6 +140,15 @@ export default function PlayerSearchPage() {
         ? current.filter((value) => value !== chip)
         : [...current, chip],
     );
+
+  const toastMessage = (
+    <Toast
+      message={toast?.message ?? null}
+      icon={toast?.icon}
+      onDismiss={() => setToast(null)}
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--unit-16)+env(safe-area-inset-bottom,0px))] z-20 mx-auto box-border flex max-w-[480px] justify-center px-(--unit-16)"
+    />
+  );
 
   return (
     <PageLayout
@@ -164,6 +190,7 @@ export default function PlayerSearchPage() {
                   <RecentPlayerCard
                     player={player}
                     badge={getPlayerBadge(player, profile)}
+                    onOpen={() => openProfile(player)}
                     onPropose={() =>
                       setSearchParams({ proposal: String(player.userId) })
                     }
@@ -206,6 +233,7 @@ export default function PlayerSearchPage() {
                   <RecommendedPlayerCard
                     player={player}
                     badge={getPlayerBadge(player, profile)}
+                    onOpen={() => openProfile(player)}
                   />
                 </li>
               ))}
@@ -234,11 +262,34 @@ export default function PlayerSearchPage() {
         </section>
       </div>
 
+      {profileOpen && (
+        <PlayerProfileSheet
+          key={`profile-${playerId}`}
+          userId={playerId}
+          onClose={() => goBack("/players/search")}
+          onPropose={() =>
+            setSearchParams({
+              player: String(playerId),
+              proposal: String(playerId),
+            })
+          }
+        >
+          {toastMessage}
+        </PlayerProfileSheet>
+      )}
       {Number.isSafeInteger(recipientId) && recipientId > 0 && (
         <ProposalSheet
           key={recipientId}
           userId={recipientId}
-          onClose={() => goBack("/players/search")}
+          onClose={(sent) =>
+            // 제안을 보냈으면 프로필도 닫고 플레이어 찾기로 돌아갑니다.
+            goBack(
+              sent || !profileOpen
+                ? "/players/search"
+                : `/players/search?player=${playerId}`,
+              sent && profileOpen ? 2 : 1,
+            )
+          }
           onSent={(nickname) =>
             setToast({ message: `${nickname}님에게 경기를 제안했어요` })
           }
@@ -247,12 +298,7 @@ export default function PlayerSearchPage() {
           }
         />
       )}
-      <Toast
-        message={toast?.message ?? null}
-        icon={toast?.icon}
-        onDismiss={() => setToast(null)}
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--unit-16)+env(safe-area-inset-bottom,0px))] z-20 mx-auto box-border flex max-w-[480px] justify-center px-(--unit-16)"
-      />
+      {!profileOpen && toastMessage}
     </PageLayout>
   );
 }

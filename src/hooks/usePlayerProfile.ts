@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { getPlayerProfile } from "@/apis/players";
 import type { PlayerProfile } from "@/apis/players.types";
 
-type MyProfileState =
+type PlayerProfileState =
   | { status: "loading" | "error" }
   | { status: "success"; profile: PlayerProfile };
 
-export function useMyProfile(userId: number) {
-  const [state, setState] = useState<MyProfileState>({ status: "loading" });
+export function usePlayerProfile(userId: number) {
+  const [state, setState] = useState<PlayerProfileState>({ status: "loading" });
 
   useEffect(() => {
     if (state.status !== "loading") return;
