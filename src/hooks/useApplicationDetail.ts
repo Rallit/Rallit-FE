@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getApplicationDetail } from "@/apis/applications";
+import { cancelApplication, getApplicationDetail } from "@/apis/applications";
 import type { ApplicationDetail } from "@/apis/applications.types";
 
 const MINUTE_MS = 60 * 1000;
@@ -9,9 +9,13 @@ type LoadState =
   | { status: "success"; data: ApplicationDetail; now: number }
   | { status: "error"; error: unknown };
 
+type CancelResult = { ok: true } | { ok: false; error: unknown };
+
 export function useApplicationDetail(applicationId: number) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const requestRef = useRef<AbortController>(null);
+  const [canceling, setCanceling] = useState(false);
+  const cancelingRef = useRef(false);
 
   // 화면을 유지한 채 다시 조회할 때는 실패해도 보던 내용을 둔다.
   const load = useCallback(() => {
@@ -89,5 +93,23 @@ export function useApplicationDetail(applicationId: number) {
     load();
   }
 
-  return { state, retry };
+  async function cancel(): Promise<CancelResult | null> {
+    if (cancelingRef.current) return null;
+    cancelingRef.current = true;
+    setCanceling(true);
+
+    let result: CancelResult = { ok: true };
+    try {
+      await cancelApplication(applicationId);
+    } catch (error) {
+      result = { ok: false, error };
+      // 그사이 상태가 바뀌었을 수 있어 다시 조회한다.
+      load();
+    }
+    cancelingRef.current = false;
+    setCanceling(false);
+    return result;
+  }
+
+  return { state, canceling, retry, cancel };
 }

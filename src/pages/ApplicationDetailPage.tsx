@@ -1,26 +1,34 @@
-import { Navigate, useNavigate, useParams } from "react-router";
+import { useState } from "react";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "@/apis/client";
 import type { ApplicationDetail } from "@/apis/applications.types";
 import { ApplicationMatchInfo } from "@/components/application-detail/ApplicationMatchInfo";
 import { ApplicationSteps } from "@/components/application-detail/ApplicationSteps";
 import { HostCancellationCard } from "@/components/application-detail/HostCancellationCard";
 import { Badge } from "@/components/Badge";
+import { Dialog } from "@/components/Dialog";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { CourtMap } from "@/components/match-detail/CourtMap";
+import { TextButton } from "@/components/TextButton";
+import { Toast } from "@/components/Toast";
 import {
   FREE_CANCEL_NOTICE,
   REFUND_POLICY,
 } from "@/features/match-detail/copy";
 import {
+  canCancelApplication,
   formatRemaining,
   getApplicationSteps,
   getApplicationSummary,
+  getCancelErrorMessage,
   isCanceledByHost,
 } from "@/features/match-schedule/applicationDetail";
+import { SCHEDULE_PENDING_PATH } from "@/features/match-schedule/schedule";
 import { useApplicationDetail } from "@/hooks/useApplicationDetail";
 import chevronIcon from "../../assets/icons/chevron-down.svg";
+import alertIcon from "../../assets/icons/toast-alert-round.svg";
 
 export default function ApplicationDetailPage() {
   const id = Number(useParams().applicationId);
@@ -33,12 +41,32 @@ export default function ApplicationDetailPage() {
 
 function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
   const navigate = useNavigate();
-  const { state, retry } = useApplicationDetail(applicationId);
+  const location = useLocation();
+  const { state, canceling, retry, cancel } =
+    useApplicationDetail(applicationId);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   function goBack() {
     const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
     if (historyIndex) void navigate(-1);
     else void navigate("/schedule", { replace: true });
+  }
+
+  async function confirmCancel() {
+    const result = await cancel();
+    if (!result) return;
+    setDialogOpen(false);
+    if (!result.ok) {
+      setErrorMessage(getCancelErrorMessage(result.error));
+      return;
+    }
+    // 목록에서 들어왔으면 뒤로 가서 같은 목록이 두 번 쌓이지 않게 한다.
+    const fromPending =
+      (location.state as { from?: string } | null)?.from ===
+      SCHEDULE_PENDING_PATH;
+    if (fromPending) void navigate(-1);
+    else void navigate(SCHEDULE_PENDING_PATH, { replace: true });
   }
 
   const notFound =
@@ -51,7 +79,14 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
       header={<Header variant="subpage" title="현황" onBack={goBack} />}
     >
       {state.status === "success" ? (
-        <ApplicationDetailView detail={state.data} now={state.now} />
+        <ApplicationDetailView
+          detail={state.data}
+          now={state.now}
+          onCancel={() => {
+            setErrorMessage(null);
+            setDialogOpen(true);
+          }}
+        />
       ) : state.status === "loading" ? (
         <p role="status" className="sr-only">
           신청 정보를 불러오는 중이에요
@@ -65,6 +100,32 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
       ) : (
         <MatchLoadError onRetry={retry} />
       )}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--unit-16)+env(safe-area-inset-bottom,0px))] z-20 mx-auto box-border flex max-w-[480px] justify-center px-(--unit-16)">
+        <Toast
+          message={errorMessage}
+          icon={alertIcon}
+          onDismiss={() => setErrorMessage(null)}
+        />
+      </div>
+      <Dialog
+        open={
+          dialogOpen &&
+          state.status === "success" &&
+          canCancelApplication(state.data, state.now)
+        }
+        title="매치 신청을 취소하시겠어요?"
+        description={
+          "호스트에게 보낸 신청이 삭제돼요.\n모집기간 내에 다시 신청할 수 있어요."
+        }
+        truncateDescription={false}
+        cancelLabel="돌아가기"
+        confirmLabel="취소하기"
+        confirmDisabled={canceling}
+        onCancel={() => {
+          if (!canceling) setDialogOpen(false);
+        }}
+        onConfirm={() => void confirmCancel()}
+      />
     </PageLayout>
   );
 }
@@ -72,9 +133,14 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
 type ApplicationDetailViewProps = {
   detail: ApplicationDetail;
   now: number;
+  onCancel: () => void;
 };
 
-function ApplicationDetailView({ detail, now }: ApplicationDetailViewProps) {
+function ApplicationDetailView({
+  detail,
+  now,
+  onCancel,
+}: ApplicationDetailViewProps) {
   const navigate = useNavigate();
   const { match, host, payment, status } = detail;
   const summary = getApplicationSummary(detail);
@@ -125,14 +191,23 @@ function ApplicationDetailView({ detail, now }: ApplicationDetailViewProps) {
         </section>
       )}
 
-      <ApplicationMatchInfo
-        match={match}
-        onOpen={
-          detailAvailable
-            ? () => void navigate(`/matches/${match.matchId}`)
-            : undefined
-        }
-      />
+      <div className="grid gap-(--spacing-gap-medium)">
+        <ApplicationMatchInfo
+          match={match}
+          onOpen={
+            detailAvailable
+              ? () => void navigate(`/matches/${match.matchId}`)
+              : undefined
+          }
+        />
+        {canCancelApplication(detail, now) && (
+          <TextButton
+            label="신청 취소"
+            onClick={onCancel}
+            className="justify-self-end text-(color:--fg-accent-assistive)!"
+          />
+        )}
+      </div>
 
       {status === "CONFIRMED" && (
         <details open className="group">

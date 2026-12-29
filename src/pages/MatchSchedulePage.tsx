@@ -7,6 +7,7 @@ import { FilterChip } from "@/components/FilterChip";
 import { MatchListSkeleton } from "@/components/home/MatchListSkeleton";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { ScheduleMatchCard } from "@/components/match-schedule/ScheduleMatchCard";
+import { getApplicationDetailPath } from "@/features/match-schedule/applicationDetail";
 import { getHostMatchPath } from "@/features/match-schedule/hostMatch";
 import {
   PENDING_STATUS_LABELS,
@@ -35,11 +36,15 @@ function ScheduleMatchItem({
   const daysUntil = getDaysBetween(today, toDateKey(match.startsAt));
   const card = <ScheduleMatchCard match={{ ...match, daysUntil }} />;
 
-  if (!match.isHost) return card;
+  // 내가 연 매치는 매치 관리로, 참가 확정된 매치는 신청 상세로 간다.
+  const path = match.isHost
+    ? getHostMatchPath(match.matchId)
+    : match.applicationId && getApplicationDetailPath(match.applicationId);
+  if (!path) return card;
 
   return (
     <Link
-      to={getHostMatchPath(match.matchId)}
+      to={path}
       className="block rounded-(--radius-large) text-inherit no-underline"
     >
       {card}

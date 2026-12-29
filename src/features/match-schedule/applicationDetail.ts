@@ -1,4 +1,5 @@
 import type { ApplicationDetail } from "@/apis/applications.types";
+import { ApiError } from "@/apis/client";
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
@@ -150,4 +151,27 @@ export function getApplicationSteps({
     step(reported ? "입금" : "결제", reported, payment?.paymentReportedAt),
     step("참가확정", false),
   ];
+}
+
+// 입금 확인중과 참가 확정의 취소는 환불 기능이 생긴 뒤에 연다.
+export function canCancelApplication(
+  { status, match }: ApplicationDetail,
+  now: number,
+) {
+  return (
+    (status === "PENDING" || status === "PAYMENT_PENDING") &&
+    Date.parse(match.startsAt) > now
+  );
+}
+
+// 임시 문구: 취소 실패 안내는 디자인 확정 전이다.
+export function getCancelErrorMessage(error: unknown) {
+  const code = error instanceof ApiError ? error.code : undefined;
+  if (code === "APPLICATION_NOT_CANCELABLE") {
+    return "지금 상태에서는 취소할 수 없어요";
+  }
+  if (code === "APPLICATION_CANCEL_CLOSED") {
+    return "경기가 시작돼 취소할 수 없어요";
+  }
+  return "처리하지 못했어요. 다시 시도해주세요";
 }

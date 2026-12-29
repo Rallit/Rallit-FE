@@ -1,4 +1,7 @@
-import type { MyApplication } from "@/apis/applications.types";
+import type {
+  ApplicationCancelReason,
+  MyApplication,
+} from "@/apis/applications.types";
 import type {
   ApplicationStatus,
   MatchListItem,
@@ -33,6 +36,8 @@ export type ScheduleCardInfo = {
 export type ScheduleMatch = ScheduleCardInfo & {
   matchId: number;
   isHost: boolean;
+  // 참가 확정된 신청에만 있다.
+  applicationId?: number;
 };
 
 export type PendingApplicationStatus = Extract<
@@ -53,6 +58,7 @@ export type PendingApplication = ScheduleCardInfo & {
 export type EndedApplication = {
   applicationId: number;
   applicationStatus: EndedApplicationStatus;
+  cancelReason: ApplicationCancelReason | null;
   startsAt: string;
   courtName: string;
 };
@@ -150,6 +156,8 @@ export function toScheduleMatches(
             ...toCardInfo(item, item.matchStatus),
             matchId: item.matchId,
             isHost,
+            applicationId:
+              "applicationId" in item ? item.applicationId : undefined,
           },
         ]
       : [];
@@ -189,12 +197,25 @@ export function toEndedApplications(
   applications: readonly MyApplication[],
 ): EndedApplication[] {
   return applications.flatMap((application) => {
-    const { applicationId, applicationStatus, startsAt, courtName } =
-      application;
+    const {
+      applicationId,
+      applicationStatus,
+      cancelReason,
+      startsAt,
+      courtName,
+    } = application;
     return applicationStatus === "REJECTED" ||
       applicationStatus === "EXPIRED" ||
       applicationStatus === "CANCELED"
-      ? [{ applicationId, applicationStatus, startsAt, courtName }]
+      ? [
+          {
+            applicationId,
+            applicationStatus,
+            cancelReason,
+            startsAt,
+            courtName,
+          },
+        ]
       : [];
   });
 }
