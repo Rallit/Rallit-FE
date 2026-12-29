@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { type Dispatch, type SetStateAction, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Navigate, useNavigate, useParams } from "react-router";
 import {
@@ -67,6 +67,8 @@ function HostMatchLoader({ matchId }: { matchId: number }) {
   const navigate = useNavigate();
   const goBack = useGoBack();
   const { state, processing, retry, run } = useHostMatch(matchId);
+  // 거절 뒤 다시 조회가 실패해도 되돌릴 수 있게 화면 바깥에 보관한다.
+  const [rejected, setRejected] = useState<RejectedApplication>(null);
 
   if (state.status === "success") {
     return (
@@ -76,6 +78,8 @@ function HostMatchLoader({ matchId }: { matchId: number }) {
         started={state.started}
         processing={processing}
         run={run}
+        rejected={rejected}
+        setRejected={setRejected}
       />
     );
   }
@@ -106,12 +110,19 @@ function HostMatchLoader({ matchId }: { matchId: number }) {
   );
 }
 
+type RejectedApplication = {
+  applicationId: number;
+  nickname: string;
+} | null;
+
 type HostMatchManageViewProps = {
   data: HostMatchManage;
   recruitmentClosed: boolean;
   started: boolean;
   processing: boolean;
   run: ReturnType<typeof useHostMatch>["run"];
+  rejected: RejectedApplication;
+  setRejected: Dispatch<SetStateAction<RejectedApplication>>;
 };
 
 function HostMatchManageView({
@@ -120,6 +131,8 @@ function HostMatchManageView({
   started,
   processing,
   run,
+  rejected,
+  setRejected,
 }: HostMatchManageViewProps) {
   const navigate = useNavigate();
   const goBack = useGoBack();
@@ -129,10 +142,6 @@ function HostMatchManageView({
   const [toast, setToast] = useState<{
     message: string;
     failed?: boolean;
-  } | null>(null);
-  const [rejected, setRejected] = useState<{
-    applicationId: number;
-    nickname: string;
   } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [cancelDialog, setCancelDialog] = useState<{
@@ -397,13 +406,13 @@ function HostMatchManageView({
           </section>
         )}
 
-        <section className="grid gap-(--spacing-gap-large)">
+        <section className="grid min-w-0 gap-(--spacing-gap-large)">
           <h2 className="typography-headline-bold m-0">
             참가자 {participants.length}
           </h2>
-          <ul className="m-0 grid list-none gap-(--spacing-gap-small) p-0">
+          <ul className="m-0 grid min-w-0 list-none gap-(--spacing-gap-small) p-0">
             {participants.map((participant) => (
-              <li key={participant.user.userId}>
+              <li key={participant.user.userId} className="min-w-0">
                 <ParticipantItem participant={participant} />
               </li>
             ))}
@@ -420,7 +429,7 @@ function HostMatchManageView({
         <SnackBar
           message={undoable && `${undoable.nickname}님의 신청을 거절했어요`}
           onUndo={
-            undoable && !recruitmentClosed
+            undoable && match.status === "RECRUITING" && !recruitmentClosed
               ? () => void undoReject(undoable.applicationId)
               : undefined
           }
