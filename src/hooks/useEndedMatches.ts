@@ -40,16 +40,22 @@ export function useEndedMatches() {
     const timer = window.setInterval(() => setNow(new Date()), REFRESH_MS);
 
     // 화면을 떠난 사이 끝난 경기가 있을 수 있어 돌아오면 다시 조회한다.
-    function handleVisibilityChange() {
+    // 창이 보이는 채로 앱만 바꾸면 focus만 발생한다. 두 이벤트가 겹치면 한 번만 조회한다.
+    let refreshedAt = 0;
+    function handleReturn() {
       if (document.visibilityState !== "visible") return;
+      if (Date.now() - refreshedAt < 1000) return;
+      refreshedAt = Date.now();
       setNow(new Date());
       setAttempt((count) => count + 1);
     }
 
-    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleReturn);
+    document.addEventListener("visibilitychange", handleReturn);
     return () => {
       window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleReturn);
+      document.removeEventListener("visibilitychange", handleReturn);
     };
   }, []);
 
