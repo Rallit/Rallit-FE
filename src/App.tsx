@@ -5,6 +5,7 @@ import { PageLayout } from "@/components/layout/PageLayout";
 import { MainTabsLayout } from "@/components/layout/MainTabsLayout";
 import { ReceivedProposalsLayout } from "@/components/layout/ReceivedProposalsLayout";
 import { useAuthContext } from "@/hooks/useAuthContext";
+import ApplicationDetailPage from "@/pages/ApplicationDetailPage";
 import AuthCompletePage from "@/pages/AuthCompletePage";
 import EndedMatchesPage from "@/pages/EndedMatchesPage";
 import HomePage from "@/pages/HomePage";
@@ -27,6 +28,7 @@ import {
   HOST_MATCH_MANAGE_PATH,
 } from "@/features/host-match/form";
 import { ENDED_MATCHES_PATH } from "@/features/home/endedMatches";
+import { APPLICATION_DETAIL_PATH } from "@/features/match-schedule/applicationDetail";
 import { SCHEDULE_PENDING_PATH } from "@/features/match-schedule/schedule";
 import { RECEIVED_PROPOSALS_PATH } from "@/features/players/proposal";
 import HostMatchCompletePage from "@/pages/HostMatchCompletePage";
@@ -154,6 +156,10 @@ export default function App() {
           <Route
             path={SCHEDULE_PENDING_PATH}
             element={<PendingApplicationsPage />}
+          />
+          <Route
+            path={APPLICATION_DETAIL_PATH}
+            element={<ApplicationDetailPage />}
           />
           <Route path={HOST_MATCH_NEW_PATH} element={<HostMatchNewPage />} />
           <Route

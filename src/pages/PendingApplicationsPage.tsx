@@ -1,21 +1,26 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Header } from "@/components/Header";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { MatchListSkeleton } from "@/components/home/MatchListSkeleton";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { ScheduleMatchCard } from "@/components/match-schedule/ScheduleMatchCard";
 import { formatMatchStart } from "@/features/match-detail/format";
+import { getApplicationDetailPath } from "@/features/match-schedule/applicationDetail";
 import {
   ENDED_NOTICE,
   ENDED_STATUS_LABELS,
   PENDING_STATUS_LABELS,
+  SCHEDULE_PENDING_PATH,
   type EndedApplication,
   type PendingApplication,
   type PendingApplicationStatus,
 } from "@/features/match-schedule/schedule";
 import { usePendingApplications } from "@/hooks/usePendingApplications";
 import { useReservableDateRange } from "@/hooks/useReservableDateRange";
+
+// 상세에서 취소한 뒤 이 목록으로 돌아올 수 있게 어디서 왔는지 남긴다.
+const FROM_PENDING = { from: SCHEDULE_PENDING_PATH };
 
 // 결제 대기는 접었을 때 이만큼만 보여 준다.
 const COLLAPSED_PAYMENT_COUNT = 2;
@@ -54,10 +59,14 @@ function PendingSection({
       />
       <div className="grid gap-(--spacing-gap-small)">
         {visibleItems.map((application) => (
-          <ScheduleMatchCard
+          <Link
             key={application.applicationId}
-            match={application}
-          />
+            to={getApplicationDetailPath(application.applicationId)}
+            state={FROM_PENDING}
+            className="block rounded-(--radius-large) text-inherit no-underline"
+          >
+            <ScheduleMatchCard match={application} />
+          </Link>
         ))}
         {collapsible && (
           <button
@@ -74,6 +83,39 @@ function PendingSection({
   );
 }
 
+// 호스트가 취소한 신청만 상세에서 사유를 볼 수 있다.
+function EndedRow({ application }: { application: EndedApplication }) {
+  const className =
+    "flex items-center gap-(--spacing-gap-small) py-(--spacing-padding-small)";
+  const content = (
+    <>
+      <span className="typography-body-medium shrink-0">
+        {formatMatchStart(application.startsAt)}
+      </span>
+      <span className="typography-label-r-medium min-w-0 flex-1 truncate text-(color:--fg-neutral-tertiary)">
+        {application.courtName}
+      </span>
+      <span className="typography-label-r-medium shrink-0 text-(color:--fg-brand-strong)">
+        {ENDED_STATUS_LABELS[application.applicationStatus]}
+      </span>
+    </>
+  );
+
+  if (application.cancelReason !== "MATCH_CANCELED") {
+    return <div className={className}>{content}</div>;
+  }
+
+  return (
+    <Link
+      to={getApplicationDetailPath(application.applicationId)}
+      state={FROM_PENDING}
+      className={`${className} text-inherit no-underline`}
+    >
+      {content}
+    </Link>
+  );
+}
+
 function EndedSection({
   applications,
 }: {
@@ -87,19 +129,8 @@ function EndedSection({
       <div className="grid gap-(--spacing-gap-micro)">
         <ul className="m-0 grid list-none gap-(--spacing-gap-micro) rounded-(--radius-large) bg-(--bg-neutral-default) px-(--spacing-padding-large) py-(--spacing-padding-medium)">
           {applications.map((application) => (
-            <li
-              key={application.applicationId}
-              className="flex items-center gap-(--spacing-gap-small) py-(--spacing-padding-small)"
-            >
-              <span className="typography-body-medium shrink-0">
-                {formatMatchStart(application.startsAt)}
-              </span>
-              <span className="typography-label-r-medium min-w-0 flex-1 truncate text-(color:--fg-neutral-tertiary)">
-                {application.courtName}
-              </span>
-              <span className="typography-label-r-medium shrink-0 text-(color:--fg-brand-strong)">
-                {ENDED_STATUS_LABELS[application.applicationStatus]}
-              </span>
+            <li key={application.applicationId}>
+              <EndedRow application={application} />
             </li>
           ))}
         </ul>

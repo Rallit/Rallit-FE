@@ -1,6 +1,11 @@
-import type { MyApplication } from "@/apis/applications.types";
+import type {
+  ApplicationDetail,
+  MyApplication,
+} from "@/apis/applications.types";
+import { ApiError } from "@/apis/client";
 import { fetchAllPages } from "@/apis/page";
 import { authMode } from "@/platform/authConfig.web";
+import { requestWithAuth } from "@/services/authSession";
 
 const APPLICATIONS_PATH = "/api/v1/users/me/applications";
 
@@ -32,4 +37,39 @@ export async function getClosedApplications(
     {},
     signal,
   );
+}
+
+export async function getApplicationDetail(
+  applicationId: number,
+  signal?: AbortSignal,
+): Promise<ApplicationDetail> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { getMockApplicationDetail } = await import("@/mocks/applications");
+    signal?.throwIfAborted();
+    return getMockApplicationDetail(applicationId);
+  }
+
+  const data = await requestWithAuth<ApplicationDetail>(
+    `/api/v1/applications/${applicationId}`,
+    { signal },
+  );
+  if (data?.applicationId !== applicationId || !data.match?.court) {
+    throw new ApiError("protocol", "신청 상세 응답 형식이 올바르지 않습니다.");
+  }
+  return data;
+}
+
+// 취소 사유는 고르는 화면이 없어 보내지 않는다.
+export async function cancelApplication(applicationId: number): Promise<void> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { cancelMockApplication } = await import("@/mocks/applications");
+    return cancelMockApplication(applicationId);
+  }
+
+  // 응답이 없으면 처리 중 상태가 풀리지 않으므로 시간 제한을 둔다.
+  await requestWithAuth(`/api/v1/applications/${applicationId}/cancel`, {
+    method: "POST",
+    signal: AbortSignal.timeout(10_000),
+    expectResult: false,
+  });
 }

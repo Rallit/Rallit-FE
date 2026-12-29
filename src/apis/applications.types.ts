@@ -1,8 +1,10 @@
+import type { HostMatchCancellation } from "@/apis/hostMatches.types";
 import type {
   ApplicationStatus,
   MatchStatus,
   MatchType,
 } from "@/apis/matches.types";
+import type { OnboardingProfile } from "@/apis/onboarding.types";
 
 export type ApplicationCancelReason =
   | "SCHEDULE_CONFLICT"
@@ -33,4 +35,69 @@ export type MyApplication = {
   currentParticipantCount: number;
   capacity: number;
   paymentDueAt: string | null;
+};
+
+export type ApplicationPayment = {
+  amount: number;
+  paymentDueAt: string;
+  payerName?: string;
+  payerPhone?: string;
+  depositorName?: string;
+  // 서버에 입금 계좌가 설정되지 않으면 빠진다.
+  bankName?: string;
+  accountNumber?: string;
+  accountHolder?: string;
+  paymentReportedAt?: string;
+};
+
+export type ApplicationParticipant = {
+  userId: number;
+  nickname: string;
+  profileImageUrl: string | null;
+  gender: OnboardingProfile["gender"];
+  ntrp: number | null;
+  host: boolean;
+};
+
+// 값이 없는 최상위 필드는 null이 아니라 응답에서 빠진다.
+export type ApplicationDetail = {
+  applicationId: number;
+  status: ApplicationStatus;
+  appliedAt: string;
+  refundPolicyAgreedAt?: string;
+  acceptedAt?: string;
+  paymentConfirmedAt?: string;
+  match: {
+    matchId: number;
+    status: MatchStatus;
+    matchTypes: MatchType[];
+    startsAt: string;
+    endsAt: string;
+    participationFee: number;
+    recruitmentDeadline: string;
+    maleRecruitCount: number;
+    femaleRecruitCount: number;
+    court: {
+      courtId: number;
+      name: string;
+      address: string;
+      latitude: number;
+      longitude: number;
+      courtNumber: string | null;
+    };
+    // 호스트가 취소한 매치에만 값이 있다.
+    cancellation: HostMatchCancellation | null;
+  };
+  host: {
+    userId: number;
+    nickname: string;
+    profileImageUrl: string | null;
+    ntrp: number | null;
+  };
+  payment?: ApplicationPayment;
+  participants?: ApplicationParticipant[];
+  cancellation?: {
+    reason?: ApplicationCancelReason;
+    canceledAt: string;
+  };
 };
