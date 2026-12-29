@@ -27,9 +27,9 @@ export default function EndedMatchesPage() {
       )}
       {matches && matches.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-(--spacing-gap-small) px-0 pt-4 pb-12">
-          {matches.map(({ id, resultDeadlineAt, ...card }) => {
+          {matches.map(({ id, resultConfirmAt, ...card }) => {
             // 지난 경기는 훅에서 이미 빠져 있다.
-            const remaining = remainingBadge(resultDeadlineAt, now)!;
+            const remaining = remainingBadge(resultConfirmAt, now)!;
             return (
               <li key={id}>
                 <MatchCard
