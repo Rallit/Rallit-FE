@@ -23,7 +23,8 @@ export function formatPlayerProfile({ gender, ageGroup }: PlayerProfile) {
 }
 
 export function formatReplyTimeLeft(replyDueAt: string, now: number) {
-  const minutes = Math.ceil((Date.parse(replyDueAt) - now) / (60 * 1000));
+  const remaining = (Date.parse(replyDueAt) - now) / (60 * 1000);
+  const minutes = Math.max(1, Math.floor(remaining));
   const urgent = minutes < 60;
 
   return {
