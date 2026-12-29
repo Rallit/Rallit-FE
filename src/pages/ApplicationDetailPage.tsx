@@ -1,0 +1,158 @@
+import { Navigate, useNavigate, useParams } from "react-router";
+import { ApiError } from "@/apis/client";
+import type { ApplicationDetail } from "@/apis/applications.types";
+import { ApplicationMatchInfo } from "@/components/application-detail/ApplicationMatchInfo";
+import { ApplicationSteps } from "@/components/application-detail/ApplicationSteps";
+import { HostCancellationCard } from "@/components/application-detail/HostCancellationCard";
+import { Badge } from "@/components/Badge";
+import { Header } from "@/components/Header";
+import { MatchLoadError } from "@/components/home/MatchLoadError";
+import { PageLayout } from "@/components/layout/PageLayout";
+import { CourtMap } from "@/components/match-detail/CourtMap";
+import {
+  FREE_CANCEL_NOTICE,
+  REFUND_POLICY,
+} from "@/features/match-detail/copy";
+import {
+  formatRemaining,
+  getApplicationSteps,
+  getApplicationSummary,
+  isCanceledByHost,
+} from "@/features/match-schedule/applicationDetail";
+import { useApplicationDetail } from "@/hooks/useApplicationDetail";
+import chevronIcon from "../../assets/icons/chevron-down.svg";
+
+export default function ApplicationDetailPage() {
+  const id = Number(useParams().applicationId);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return <Navigate to="/schedule" replace />;
+  }
+  return <ApplicationDetailLoader key={id} applicationId={id} />;
+}
+
+function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
+  const navigate = useNavigate();
+  const { state, retry } = useApplicationDetail(applicationId);
+
+  function goBack() {
+    const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
+    if (historyIndex) void navigate(-1);
+    else void navigate("/schedule", { replace: true });
+  }
+
+  const notFound =
+    state.status === "error" &&
+    state.error instanceof ApiError &&
+    state.error.status === 404;
+
+  return (
+    <PageLayout
+      header={<Header variant="subpage" title="현황" onBack={goBack} />}
+    >
+      {state.status === "success" ? (
+        <ApplicationDetailView detail={state.data} now={state.now} />
+      ) : state.status === "loading" ? (
+        <p role="status" className="sr-only">
+          신청 정보를 불러오는 중이에요
+        </p>
+      ) : notFound ? (
+        <MatchLoadError
+          message="신청 내역을 찾을 수 없어요."
+          actionLabel="매치 현황으로"
+          onRetry={() => void navigate("/schedule", { replace: true })}
+        />
+      ) : (
+        <MatchLoadError onRetry={retry} />
+      )}
+    </PageLayout>
+  );
+}
+
+type ApplicationDetailViewProps = {
+  detail: ApplicationDetail;
+  now: number;
+};
+
+function ApplicationDetailView({ detail, now }: ApplicationDetailViewProps) {
+  const navigate = useNavigate();
+  const { match, host, payment, status } = detail;
+  const summary = getApplicationSummary(detail);
+  const steps = getApplicationSteps(detail);
+  const remaining =
+    status === "PAYMENT_PENDING" && payment
+      ? formatRemaining(payment.paymentDueAt, now)
+      : null;
+  // 확정된 매치는 참가 확정자만, 그 밖에는 모집 중인 매치만 조회된다.
+  const detailAvailable =
+    (match.status === "RECRUITING" ||
+      (match.status === "CONFIRMED" && status === "CONFIRMED")) &&
+    Date.parse(match.startsAt) > now;
+
+  return (
+    <div className="grid min-w-0 gap-(--spacing-gap-extra-large) pt-3 pb-(--spacing-gap-extra-large)">
+      <section className="grid justify-items-start gap-(--spacing-gap-small)">
+        <Badge variant={summary.variant} fitContent>
+          {summary.badge}
+        </Badge>
+        <div className="flex w-full items-start justify-between gap-(--spacing-gap-small)">
+          <div className="grid min-w-0 gap-(--spacing-gap-micro)">
+            <h2 className="typography-heading-bold m-0">{summary.title}</h2>
+            {summary.description && (
+              <p className="typography-body-medium m-0 break-keep text-(color:--fg-neutral-tertiary)">
+                {summary.description}
+              </p>
+            )}
+          </div>
+          {remaining && (
+            <p className="typography-label-r-medium m-0 shrink-0 text-(color:--fg-accent-default)">
+              {remaining}
+            </p>
+          )}
+        </div>
+      </section>
+
+      {steps && <ApplicationSteps steps={steps} />}
+
+      {isCanceledByHost(detail) && match.cancellation && (
+        <HostCancellationCard host={host} cancellation={match.cancellation} />
+      )}
+
+      {status === "CONFIRMED" && (
+        <section className="grid gap-(--spacing-gap-medium)">
+          <h3 className="typography-headline-bold m-0">가는 길</h3>
+          <CourtMap court={{ ...match.court, kakaoPlaceId: null }} />
+        </section>
+      )}
+
+      <ApplicationMatchInfo
+        match={match}
+        onOpen={
+          detailAvailable
+            ? () => void navigate(`/matches/${match.matchId}`)
+            : undefined
+        }
+      />
+
+      {status === "CONFIRMED" && (
+        <details open className="group">
+          <summary className="typography-label-l-medium flex cursor-pointer list-none items-center justify-between text-(color:--fg-neutral-secondary) [&::-webkit-details-marker]:hidden">
+            취소 환불 규정
+            <img
+              src={chevronIcon}
+              alt=""
+              className="block group-open:rotate-180"
+            />
+          </summary>
+          <p className="typography-caption-r-regular m-0 mt-3 rounded-(--radius-small) bg-(--bg-neutral-weak) px-(--spacing-padding-medium) py-(--spacing-padding-large) text-(color:--fg-neutral-secondary)">
+            {[...REFUND_POLICY, FREE_CANCEL_NOTICE].map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
+          </p>
+        </details>
+      )}
+    </div>
+  );
+}
