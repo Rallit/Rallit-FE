@@ -6,10 +6,12 @@ type Page<T> = { items: T[]; page: number; hasNext: boolean };
 const PAGE_SIZE = 50;
 
 // 달력의 점과 건수에는 모든 항목이 필요해 마지막 페이지까지 이어서 받는다.
+// 뒤 페이지가 필요 없으면 shouldStop으로 멈춘다.
 export async function fetchAllPages<T>(
   path: string,
   params: Record<string, string>,
   signal?: AbortSignal,
+  shouldStop?: (items: T[]) => boolean,
 ): Promise<T[]> {
   const items: T[] = [];
 
@@ -34,6 +36,6 @@ export async function fetchAllPages<T>(
     }
 
     items.push(...result.items);
-    if (!result.hasNext) return items;
+    if (!result.hasNext || shouldStop?.(result.items)) return items;
   }
 }

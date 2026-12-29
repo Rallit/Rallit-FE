@@ -55,6 +55,9 @@ export async function getReceivedProposals(
       "/api/v1/users/me/proposals/received",
       {},
       signal,
+      // 응답을 기다리는 제안이 항상 앞에 와서, 다른 상태가 나오면 더 받지 않습니다.
+      (items) =>
+        items.some(({ proposalStatus }) => proposalStatus !== "PENDING"),
     );
   }
 
