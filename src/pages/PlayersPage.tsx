@@ -55,13 +55,11 @@ export default function PlayersPage() {
         </h2>
         <div className="grid grid-cols-2 gap-(--spacing-gap-small)">
           {proposalCards.map(({ key, label, icon }) => (
-            // 보낸 제안(PLY-01-04) 화면이 생기면 disabled를 뺍니다.
             <button
               key={key}
               type="button"
-              disabled={key === "sent"}
               onClick={() => void navigate(`/players/proposals/${key}`)}
-              className="box-border flex enabled:cursor-pointer appearance-none flex-col gap-(--spacing-gap-large) rounded-(--radius-medium) border-0 bg-(--bg-neutral-default) p-(--spacing-padding-large) text-start"
+              className="box-border flex cursor-pointer appearance-none flex-col gap-(--spacing-gap-large) rounded-(--radius-medium) border-0 bg-(--bg-neutral-default) p-(--spacing-padding-large) text-start"
             >
               <span className="grid w-full gap-(--spacing-gap-small)">
                 <span className="flex items-center justify-between">

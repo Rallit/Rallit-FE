@@ -17,6 +17,7 @@ import PendingApplicationsPage from "@/pages/PendingApplicationsPage";
 import PlayerSearchPage from "@/pages/PlayerSearchPage";
 import PlayersPage from "@/pages/PlayersPage";
 import ReceivedProposalsPage from "@/pages/ReceivedProposalsPage";
+import SentProposalsPage from "@/pages/SentProposalsPage";
 import SettingsPage from "@/pages/SettingsPage";
 import {
   HOST_MATCH_COMPLETE_PATH,
@@ -136,6 +137,10 @@ export default function App() {
           <Route
             path="/players/proposals/received"
             element={<ReceivedProposalsPage />}
+          />
+          <Route
+            path="/players/proposals/sent"
+            element={<SentProposalsPage />}
           />
           <Route path="/matches/:matchId" element={<MatchDetailPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
