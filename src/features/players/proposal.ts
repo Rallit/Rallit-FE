@@ -14,11 +14,22 @@ const AGE_GROUP_LABELS: Record<PlayerProfile["ageGroup"], string> = {
   SIXTIES_OR_OLDER: "60대 이상",
 };
 
-export function formatPlayerSkill({ experienceYears, ntrp }: PlayerProfile) {
-  return `${formatExperience(experienceYears)}, NTRP ${ntrp}`;
+// NTRP는 화면에 따라 "2.0" 같은 문자열이나 2 같은 숫자로 옵니다.
+export function formatPlayerSkill({
+  experienceYears,
+  ntrp,
+}: {
+  experienceYears: number | null;
+  ntrp: PlayerProfile["ntrp"] | number;
+}) {
+  const level = typeof ntrp === "number" ? ntrp.toFixed(1) : ntrp;
+  return `${formatExperience(experienceYears)}, NTRP ${level}`;
 }
 
-export function formatPlayerProfile({ gender, ageGroup }: PlayerProfile) {
+export function formatPlayerProfile({
+  gender,
+  ageGroup,
+}: Pick<PlayerProfile, "gender" | "ageGroup">) {
   return `${GENDER_LABELS[gender]}, ${AGE_GROUP_LABELS[ageGroup]}`;
 }
 

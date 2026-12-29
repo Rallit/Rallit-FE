@@ -76,6 +76,17 @@ function createMockUser(userId: number, nickname: string): HostMatchUser {
   };
 }
 
+// 새로고침하기 전까지 거절한 제안을 기억합니다.
+const rejectedIds = new Set<number>();
+
+export function rejectMockProposal(proposalId: number) {
+  rejectedIds.add(proposalId);
+}
+
+export function cancelMockProposalRejection(proposalId: number) {
+  rejectedIds.delete(proposalId);
+}
+
 // 마지막 제안은 만료돼 목록과 건수에 나오지 않습니다.
 export function createMockReceivedProposals(): ReceivedProposal[] {
   const proposals = [
@@ -92,11 +103,20 @@ export function createMockReceivedProposals(): ReceivedProposal[] {
   ];
 
   return proposals.map(({ minutes, message, ranked, count }, index) => {
-    const proposer = createMockUser(301 + index, `제안한 사람 ${index + 1}`);
+    const proposalId = 401 + index;
+    const proposer = {
+      ...createMockUser(301 + index, `제안한 사람 ${index + 1}`),
+      ageGroup: "TWENTIES" as const,
+    };
 
     return {
-      proposalId: 401 + index,
-      proposalStatus: minutes > 0 ? "PENDING" : "EXPIRED",
+      proposalId,
+      proposalStatus:
+        minutes <= 0
+          ? "EXPIRED"
+          : rejectedIds.has(proposalId)
+            ? "REJECTED"
+            : "PENDING",
       message,
       replyDueAt: new Date(Date.now() + minutes * MINUTE_MS).toISOString(),
       proposer,
