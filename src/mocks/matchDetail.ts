@@ -4,9 +4,9 @@ export function createMockMatchDetail(matchId: number): MatchDetail {
   const resultFixture =
     (matchId >= 101 && matchId <= 108) || (matchId >= 201 && matchId <= 207);
   // 화면 확인용: 1번은 랭킹 매치, 2번은 모집 성별 불일치, 3번은 거절된 매치입니다.
-  // 4번은 입금 대기, 5번은 참가 확정된 매치입니다.
+  // 신청 목록 목 데이터(applications.ts)와 같이 4번은 참가 확정, 6번은 입금 대기입니다.
   const myApplicationStatus =
-    matchId === 4 ? "PAYMENT_PENDING" : matchId === 5 ? "CONFIRMED" : null;
+    matchId === 4 ? "CONFIRMED" : matchId === 6 ? "PAYMENT_PENDING" : null;
   const applicationBlockReason =
     matchId === 2
       ? "GENDER_NOT_RECRUITED"
