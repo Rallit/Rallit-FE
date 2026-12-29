@@ -1,4 +1,7 @@
-import type { ApplicationBlockReason } from "@/apis/matches.types";
+import type {
+  ApplicationBlockReason,
+  MyApplicationStatus,
+} from "@/apis/matches.types";
 
 // 임시 문구: 환불 규정은 기획 확정 전, 시안 문구를 사용합니다.
 export const REFUND_POLICY = [
@@ -17,6 +20,14 @@ export const applicationBlockLabels: Record<ApplicationBlockReason, string> = {
   RECRUITMENT_FULL: "모집 인원 마감",
   APPLICATION_DUPLICATED: "수락 대기중",
   APPLICATION_REJECTED: "신청하기",
+};
+
+// 임시 문구: 내 신청 상태별 버튼 문구는 디자인 확정 전
+export const applicationStatusLabels: Record<MyApplicationStatus, string> = {
+  PENDING: "수락 대기중",
+  PAYMENT_PENDING: "입금 대기중",
+  PAYMENT_REPORTED: "입금 확인중",
+  CONFIRMED: "참가 확정",
 };
 
 export function getIneligibleMessage(reason: ApplicationBlockReason | null) {

@@ -9,6 +9,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { Badge } from "@/components/Badge";
 import { Divider } from "@/components/Divider";
 import { Header } from "@/components/Header";
+import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { useSignedImage } from "@/hooks/useSignedImage";
 import { ProfileCard } from "@/components/ProfileCard";
 import { PageLayout } from "@/components/layout/PageLayout";
@@ -27,6 +28,7 @@ import {
   APPLIED_TOAST,
   REFUND_POLICY,
   applicationBlockLabels,
+  applicationStatusLabels,
   getIneligibleMessage,
 } from "@/features/match-detail/copy";
 
@@ -84,6 +86,11 @@ export default function MatchDetailPage() {
 
   const current = result?.key === requestKey ? result : undefined;
   const match = current?.match;
+  const failed = Boolean(current?.failed);
+  const headerStrong = headerFilled || failed;
+  // 방금 신청한 직후에는 다시 조회하기 전이라 수락 대기로 봅니다.
+  const applicationStatus =
+    match?.myApplicationStatus ?? (applied ? "PENDING" : null);
   const ineligibleMessage = match
     ? getIneligibleMessage(match.applicationBlockReason)
     : null;
@@ -114,11 +121,11 @@ export default function MatchDetailPage() {
             <ActionButton
               size="M"
               className="flex-1"
-              disabled={applied || !match.canApply}
+              disabled={applicationStatus !== null || !match.canApply}
               onClick={() => setApplyOpen(true)}
             >
-              {applied
-                ? "수락 대기중"
+              {applicationStatus
+                ? applicationStatusLabels[applicationStatus]
                 : match.applicationBlockReason
                   ? applicationBlockLabels[match.applicationBlockReason]
                   : "신청하기"}
@@ -128,35 +135,37 @@ export default function MatchDetailPage() {
       }
     >
       <div
-        className={`sticky top-0 z-10 -mx-(--unit-16) transition-colors ${headerFilled ? "bg-(--bg-neutral-default)" : ""}`}
+        className={`sticky top-0 z-10 -mx-(--unit-16) transition-colors ${headerStrong ? "bg-(--bg-neutral-default)" : ""}`}
       >
         <Header
           variant="subpage"
           title="매치 상세"
-          tone={headerFilled ? "strong" : "inverse"}
+          tone={headerStrong ? "strong" : "inverse"}
           onBack={goBack}
         />
       </div>
 
-      <div
-        ref={setImage}
-        className="relative -mx-(--unit-16) -mt-14 h-[230px] overflow-hidden bg-(--bg-neutral-weak)"
-      >
-        {courtImage.url && (
-          <img
-            src={courtImage.url}
-            alt={match ? `${match.court.name} 사진` : ""}
-            onError={courtImage.handleError}
-            className="block size-full object-cover"
-          />
-        )}
-        {!headerFilled && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[140px] bg-linear-to-b from-[rgb(27_28_38_/_32%)] to-transparent"
-          />
-        )}
-      </div>
+      {!failed && (
+        <div
+          ref={setImage}
+          className="relative -mx-(--unit-16) -mt-14 h-[230px] overflow-hidden bg-(--bg-neutral-weak)"
+        >
+          {courtImage.url && (
+            <img
+              src={courtImage.url}
+              alt={match ? `${match.court.name} 사진` : ""}
+              onError={courtImage.handleError}
+              className="block size-full object-cover"
+            />
+          )}
+          {!headerFilled && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[140px] bg-linear-to-b from-[rgb(27_28_38_/_32%)] to-transparent"
+            />
+          )}
+        </div>
+      )}
 
       {!current && (
         <p className="sr-only" aria-live="polite">
@@ -164,19 +173,8 @@ export default function MatchDetailPage() {
         </p>
       )}
 
-      {current?.failed && (
-        <div className="flex flex-col items-center gap-(--spacing-gap-medium) py-16">
-          <p className="typography-body-regular m-0 text-(color:--fg-neutral-tertiary)">
-            매치 정보를 불러오지 못했어요
-          </p>
-          <ActionButton
-            variant="tertiary"
-            size="S"
-            onClick={() => setRetryCount((count) => count + 1)}
-          >
-            다시 시도
-          </ActionButton>
-        </div>
+      {failed && (
+        <MatchLoadError onRetry={() => setRetryCount((count) => count + 1)} />
       )}
 
       {match && (
