@@ -10,6 +10,12 @@ export function getApplicationDetailPath(applicationId: number) {
 
 export const APPLICATION_DETAIL_PATH = "/applications/:applicationId";
 
+export function getPaymentPath(applicationId: number) {
+  return `${getApplicationDetailPath(applicationId)}/payment`;
+}
+
+export const PAYMENT_PATH = "/applications/:applicationId/payment";
+
 function toKst(iso: string) {
   const date = new Date(Date.parse(iso) + KST_OFFSET_MS);
   const hour = date.getUTCHours();
