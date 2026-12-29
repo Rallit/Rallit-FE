@@ -15,6 +15,7 @@ type PlayerProfileSheetProps = {
   userId: number;
   onClose: () => void;
   onPropose: () => void;
+  onOpenHostedMatches: () => void;
   children?: ReactNode;
 };
 
@@ -22,6 +23,7 @@ export function PlayerProfileSheet({
   userId,
   onClose,
   onPropose,
+  onOpenHostedMatches,
   children,
 }: PlayerProfileSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -115,7 +117,6 @@ export function PlayerProfileSheet({
               )}
             </PlayerProfileCard>
             <PlayerRankingCard />
-            {/* 이동할 화면의 시안이 없어 누르지 못하게 둡니다. */}
             <section className="flex items-center justify-between rounded-(--radius-large) bg-(--bg-neutral-default) p-(--spacing-padding-large)">
               <h2 className="typography-body-bold m-0 text-(color:--fg-neutral-default)">
                 호스팅 매치
@@ -125,7 +126,7 @@ export function PlayerProfileSheet({
                 icon={forwardIcon}
                 iconColor="var(--fg-neutral-tertiary)"
                 size="small"
-                disabled
+                onClick={onOpenHostedMatches}
                 className="-m-3"
               />
             </section>

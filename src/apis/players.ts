@@ -1,4 +1,6 @@
 import { ApiError } from "@/apis/client";
+import type { MatchListItem } from "@/apis/matches.types";
+import { fetchAllPages } from "@/apis/page";
 import type {
   PlayerFilter,
   PlayerListPage,
@@ -92,4 +94,21 @@ export async function getPlayerProfile(
     );
   }
   return profile;
+}
+
+export async function getHostedMatches(
+  userId: number,
+  signal: AbortSignal,
+): Promise<MatchListItem[]> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { createMockHostedMatches } = await import("@/mocks/players");
+    signal.throwIfAborted();
+    return createMockHostedMatches(userId);
+  }
+
+  return fetchAllPages<MatchListItem>(
+    `/api/v1/users/${userId}/hosted-matches`,
+    {},
+    signal,
+  );
 }

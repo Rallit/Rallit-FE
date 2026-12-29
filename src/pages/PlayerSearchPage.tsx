@@ -5,6 +5,7 @@ import { FilterChip } from "@/components/FilterChip";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { HostedMatchesSheet } from "@/components/players/HostedMatchesSheet";
 import { PlayerProfileSheet } from "@/components/players/PlayerProfileSheet";
 import { ProposalSheet } from "@/components/players/ProposalSheet";
 import { ProfileCard } from "@/components/ProfileCard";
@@ -113,10 +114,12 @@ export default function PlayerSearchPage() {
     message: string;
     icon?: string;
   } | null>(null);
-  // 프로필은 주소의 player, 제안 화면은 proposal 값으로 열어 기기의 뒤로 가기로도 닫힙니다.
+  // 프로필은 주소의 player, 제안 화면은 proposal, 호스팅 매치는 hosted 값으로 열어
+  // 기기의 뒤로 가기로도 닫힙니다.
   const playerId = Number(searchParams.get("player"));
   const recipientId = Number(searchParams.get("proposal"));
   const profileOpen = Number.isSafeInteger(playerId) && playerId > 0;
+  const hostedOpen = profileOpen && searchParams.has("hosted");
   const recentPlayers = useRecentPlayers();
   const { players, hasNext, status, loadMore } = usePlayers(
     createPlayerFilter(selectedChips, profile),
@@ -273,9 +276,20 @@ export default function PlayerSearchPage() {
               proposal: String(playerId),
             })
           }
+          onOpenHostedMatches={() =>
+            setSearchParams({ player: String(playerId), hosted: "1" })
+          }
         >
           {toastMessage}
         </PlayerProfileSheet>
+      )}
+      {/* 프로필 위에 보이도록 프로필 다음에 둡니다. */}
+      {hostedOpen && (
+        <HostedMatchesSheet
+          key={`hosted-${playerId}`}
+          userId={playerId}
+          onClose={() => goBack(`/players/search?player=${playerId}`)}
+        />
       )}
       {Number.isSafeInteger(recipientId) && recipientId > 0 && (
         <ProposalSheet
