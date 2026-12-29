@@ -113,6 +113,11 @@ export type MatchListPage = {
   totalElements: number;
 };
 
+export type FinishedMatch = {
+  resultConfirmAt: string; // 결과 확정 시각(경기 종료 72시간 뒤)
+  match: MatchListItem;
+};
+
 export type MatchApplication = {
   applicationId: number;
   matchId: number;

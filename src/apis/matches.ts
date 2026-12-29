@@ -1,4 +1,5 @@
 import type {
+  FinishedMatch,
   MatchApplication,
   MatchCreateRequest,
   MatchCreateResponse,
@@ -7,6 +8,7 @@ import type {
   MatchListParams,
 } from "@/apis/matches.types";
 import { ApiError } from "@/apis/client";
+import { fetchAllPages } from "@/apis/page";
 import { authMode } from "@/platform/authConfig.web";
 import { requestWithAuth } from "@/services/authSession";
 
@@ -62,6 +64,23 @@ export async function getMatches(
   }
 
   return result;
+}
+
+// 끝난 지 72시간이 안 된 내 매치. 결과 확정이 빠른 순이다.
+export async function getFinishedMatches(
+  signal?: AbortSignal,
+): Promise<FinishedMatch[]> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { getMockFinishedMatches } = await import("@/mocks/endedMatches");
+    signal?.throwIfAborted();
+    return getMockFinishedMatches();
+  }
+
+  return fetchAllPages<FinishedMatch>(
+    "/api/v1/users/me/matches/finished",
+    {},
+    signal,
+  );
 }
 
 export async function getMatchDetail(
