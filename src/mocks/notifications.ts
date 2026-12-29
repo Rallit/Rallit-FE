@@ -12,13 +12,33 @@ const PAGE_SIZE = 5;
 type MockNotification = Omit<
   NotificationItem,
   "profileImageUrl" | "matchId" | "applicationId" | "proposalId"
-> & { matchId?: number };
+> & { matchId?: number; proposalId?: number };
 
 // 현재 시각 기준 오프셋으로 만들어, 언제 열어도 모든 구간이 표시되게 합니다.
 function createMockNotifications(now: Date): MockNotification[] {
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
 
   return [
+    {
+      notificationId: 12,
+      type: "PROPOSAL_RECEIVED",
+      category: "PARTICIPATING",
+      proposalId: 401,
+      title: "새로운 제안이 도착했어요",
+      body: "12.25(금) 14시 · 망원유수지 테니스장",
+      createdAt: ago(10 * 1000),
+      read: false,
+    },
+    {
+      notificationId: 13,
+      type: "PROPOSAL_REJECTED",
+      category: "HOSTING",
+      proposalId: 802,
+      title: "백핸드연습님이 제안을 거절했어요",
+      body: "12.26(토) 14시 · 망원유수지 테니스장",
+      createdAt: ago(15 * 1000),
+      read: false,
+    },
     {
       notificationId: 1,
       type: "APPLICATION_ACCEPTED",
@@ -130,10 +150,10 @@ let notifications: NotificationItem[] | undefined;
 function getMockNotifications() {
   notifications ??= createMockNotifications(new Date()).map((item) => ({
     matchId: 1,
+    proposalId: null,
     ...item,
     profileImageUrl: null,
     applicationId: null,
-    proposalId: null,
   }));
   return notifications;
 }
