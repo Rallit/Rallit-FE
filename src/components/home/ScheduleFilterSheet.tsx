@@ -227,7 +227,7 @@ function ScheduleFilterContent({
         </p>
         {/* 시안대로 날짜 탭은 버튼 하나, 시간 탭은 두 개를 둔다. */}
         {tab === "date" ? (
-          <BottomCTA primaryAction={{ ...applyAction, children: "적용" }} />
+          <BottomCTA primaryAction={{ ...applyAction, children: "적용하기" }} />
         ) : (
           <BottomCTA
             layout="horizontal"
