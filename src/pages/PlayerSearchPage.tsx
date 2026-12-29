@@ -283,7 +283,12 @@ export default function PlayerSearchPage() {
           userId={recipientId}
           onClose={(sent) =>
             // 제안을 보냈으면 프로필도 닫고 플레이어 찾기로 돌아갑니다.
-            goBack("/players/search", sent && profileOpen ? 2 : 1)
+            goBack(
+              sent || !profileOpen
+                ? "/players/search"
+                : `/players/search?player=${playerId}`,
+              sent && profileOpen ? 2 : 1,
+            )
           }
           onSent={(nickname) =>
             setToast({ message: `${nickname}님에게 경기를 제안했어요` })
