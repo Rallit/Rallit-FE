@@ -1,4 +1,8 @@
-import type { MyApplication } from "@/apis/applications.types";
+import type {
+  ApplicationDetail,
+  MyApplication,
+} from "@/apis/applications.types";
+import { ApiError } from "@/apis/client";
 import { mockDateTime } from "@/mocks/date";
 
 type Sample = Pick<
@@ -33,93 +37,219 @@ function createApplication(sample: Sample): MyApplication {
   };
 }
 
+// 취소한 결과가 목록과 상세에 남도록 한 번만 만든다.
 // 매치 ID는 호스트 목 매치(2, 3, 5)와 겹치지 않게 둔다.
+const mockApplications: MyApplication[] = [
+  createApplication({
+    applicationId: 100,
+    applicationStatus: "CONFIRMED",
+    matchId: 1,
+    startsAt: mockDateTime(1, 14),
+  }),
+  createApplication({
+    applicationId: 101,
+    applicationStatus: "PAYMENT_PENDING",
+    matchId: 6,
+    startsAt: mockDateTime(3, 19),
+    paymentDueAt: mockDateTime(2, 19),
+  }),
+  createApplication({
+    applicationId: 104,
+    applicationStatus: "PAYMENT_REPORTED",
+    matchId: 7,
+    startsAt: mockDateTime(4, 10),
+    paymentDueAt: mockDateTime(3, 10),
+  }),
+  createApplication({
+    applicationId: 102,
+    applicationStatus: "PENDING",
+    matchId: 8,
+    startsAt: mockDateTime(4, 14),
+  }),
+  createApplication({
+    applicationId: 105,
+    applicationStatus: "CONFIRMED",
+    matchId: 4,
+    matchStatus: "CONFIRMED",
+    startsAt: mockDateTime(4, 18),
+    currentParticipantCount: 4,
+  }),
+  createApplication({
+    applicationId: 103,
+    applicationStatus: "PENDING",
+    matchId: 9,
+    startsAt: mockDateTime(5, 10),
+  }),
+  // 결제 대기 펼치기를 확인할 수 있게 3건을 둔다.
+  createApplication({
+    applicationId: 106,
+    applicationStatus: "PAYMENT_PENDING",
+    matchId: 13,
+    startsAt: mockDateTime(5, 14),
+    paymentDueAt: mockDateTime(4, 14),
+  }),
+  createApplication({
+    applicationId: 107,
+    applicationStatus: "PAYMENT_PENDING",
+    matchId: 14,
+    startsAt: mockDateTime(6, 14),
+    paymentDueAt: mockDateTime(5, 14),
+  }),
+];
+
+// 서버처럼 최근에 끝난 신청부터 둔다.
+const mockClosedApplications: MyApplication[] = [
+  createApplication({
+    applicationId: 204,
+    applicationStatus: "CANCELED",
+    cancelReason: "MATCH_CANCELED",
+    matchId: 15,
+    matchStatus: "CANCELED",
+    startsAt: mockDateTime(2, 10),
+    closedAt: mockDateTime(-1, 18),
+    courtName: "목동 테니스장",
+  }),
+  createApplication({
+    applicationId: 201,
+    applicationStatus: "REJECTED",
+    matchId: 10,
+    startsAt: mockDateTime(3, 20),
+    closedAt: mockDateTime(-1, 12),
+    courtName: "양재 시민의숲 테니스장",
+  }),
+  createApplication({
+    applicationId: 202,
+    applicationStatus: "EXPIRED",
+    matchId: 11,
+    startsAt: mockDateTime(1, 19),
+    closedAt: mockDateTime(-2, 19),
+    courtName: "망원한강공원 테니스장",
+  }),
+  createApplication({
+    applicationId: 203,
+    applicationStatus: "CANCELED",
+    cancelReason: "SCHEDULE_CONFLICT",
+    matchId: 12,
+    startsAt: mockDateTime(-1, 9),
+    closedAt: mockDateTime(-3, 9),
+    courtName: "반포종합운동장",
+  }),
+];
+
 export function getMockMyApplications(): MyApplication[] {
-  return [
-    createApplication({
-      applicationId: 100,
-      applicationStatus: "CONFIRMED",
-      matchId: 1,
-      startsAt: mockDateTime(1, 14),
-    }),
-    createApplication({
-      applicationId: 101,
-      applicationStatus: "PAYMENT_PENDING",
-      matchId: 6,
-      startsAt: mockDateTime(3, 19),
-      paymentDueAt: mockDateTime(2, 19),
-    }),
-    createApplication({
-      applicationId: 104,
-      applicationStatus: "PAYMENT_REPORTED",
-      matchId: 7,
-      startsAt: mockDateTime(4, 10),
-      paymentDueAt: mockDateTime(3, 10),
-    }),
-    createApplication({
-      applicationId: 102,
-      applicationStatus: "PENDING",
-      matchId: 8,
-      startsAt: mockDateTime(4, 14),
-    }),
-    createApplication({
-      applicationId: 105,
-      applicationStatus: "CONFIRMED",
-      matchId: 4,
-      matchStatus: "CONFIRMED",
-      startsAt: mockDateTime(4, 18),
-      currentParticipantCount: 4,
-    }),
-    createApplication({
-      applicationId: 103,
-      applicationStatus: "PENDING",
-      matchId: 9,
-      startsAt: mockDateTime(5, 10),
-    }),
-    // 결제 대기 펼치기를 확인할 수 있게 3건을 둔다.
-    createApplication({
-      applicationId: 106,
-      applicationStatus: "PAYMENT_PENDING",
-      matchId: 13,
-      startsAt: mockDateTime(5, 14),
-      paymentDueAt: mockDateTime(4, 14),
-    }),
-    createApplication({
-      applicationId: 107,
-      applicationStatus: "PAYMENT_PENDING",
-      matchId: 14,
-      startsAt: mockDateTime(6, 14),
-      paymentDueAt: mockDateTime(5, 14),
-    }),
-  ];
+  return structuredClone(mockApplications);
 }
 
 export function getMockClosedApplications(): MyApplication[] {
-  return [
-    createApplication({
-      applicationId: 201,
-      applicationStatus: "REJECTED",
-      matchId: 10,
-      startsAt: mockDateTime(3, 20),
-      closedAt: mockDateTime(-1, 12),
-      courtName: "양재 시민의숲 테니스장",
+  return structuredClone(mockClosedApplications);
+}
+
+function notFound() {
+  return new ApiError("api", "참가 신청 내역을 찾을 수 없습니다.", {
+    status: 404,
+    code: "APPLICATION_NOT_FOUND",
+  });
+}
+
+function toDetail(item: MyApplication): ApplicationDetail {
+  const status = item.applicationStatus;
+  const accepted =
+    status === "PAYMENT_PENDING" ||
+    status === "PAYMENT_REPORTED" ||
+    status === "CONFIRMED";
+  const host = { userId: 1, nickname: "호스트 A", profileImageUrl: null };
+
+  return {
+    applicationId: item.applicationId,
+    status,
+    appliedAt: item.appliedAt,
+    ...(accepted && { acceptedAt: mockDateTime(-1, 12) }),
+    ...(status === "CONFIRMED" && {
+      paymentConfirmedAt: mockDateTime(-1, 15),
+      participants: [
+        { ...host, gender: "MALE" as const, ntrp: 3, host: true },
+        {
+          userId: 10,
+          nickname: "신청자 A",
+          profileImageUrl: null,
+          gender: "FEMALE" as const,
+          ntrp: 3,
+          host: false,
+        },
+      ],
     }),
-    createApplication({
-      applicationId: 202,
-      applicationStatus: "EXPIRED",
-      matchId: 11,
-      startsAt: mockDateTime(1, 19),
-      closedAt: mockDateTime(-2, 19),
-      courtName: "망원한강공원 테니스장",
+    match: {
+      matchId: item.matchId,
+      status: item.matchStatus,
+      matchTypes: [...item.matchTypes],
+      startsAt: item.startsAt,
+      endsAt: item.endsAt,
+      participationFee: item.participationFee,
+      recruitmentDeadline: item.startsAt,
+      maleRecruitCount: 2,
+      femaleRecruitCount: 2,
+      court: {
+        courtId: 1,
+        name: item.courtName,
+        address: item.courtAddress,
+        latitude: 37.5551,
+        longitude: 126.8958,
+        courtNumber: item.courtNumber,
+      },
+      cancellation:
+        item.matchStatus === "CANCELED"
+          ? {
+              reason: "WEATHER",
+              detail: null,
+              canceledAt: item.closedAt ?? mockDateTime(-1, 18),
+            }
+          : null,
+    },
+    host: { ...host, ntrp: 3 },
+    ...((status === "PAYMENT_PENDING" || status === "PAYMENT_REPORTED") && {
+      payment: {
+        amount: item.participationFee,
+        paymentDueAt: item.paymentDueAt ?? mockDateTime(1, 12),
+        bankName: "카카오뱅크",
+        accountNumber: "3333-01-1234567",
+        accountHolder: "랠릿",
+        ...(status === "PAYMENT_REPORTED" && {
+          payerName: "홍길동",
+          payerPhone: "01012345678",
+          depositorName: "홍길동",
+          paymentReportedAt: mockDateTime(-1, 14),
+        }),
+      },
     }),
-    createApplication({
-      applicationId: 203,
-      applicationStatus: "CANCELED",
-      cancelReason: "SCHEDULE_CONFLICT",
-      matchId: 12,
-      startsAt: mockDateTime(-1, 9),
-      closedAt: mockDateTime(-3, 9),
-      courtName: "반포종합운동장",
+    ...(status === "CANCELED" && {
+      cancellation: {
+        ...(item.cancelReason && { reason: item.cancelReason }),
+        canceledAt: item.closedAt ?? mockDateTime(-1, 12),
+      },
     }),
-  ];
+  };
+}
+
+export function getMockApplicationDetail(applicationId: number) {
+  const item = [...mockApplications, ...mockClosedApplications].find(
+    (application) => application.applicationId === applicationId,
+  );
+  if (!item) throw notFound();
+  return toDetail(item);
+}
+
+export function cancelMockApplication(applicationId: number) {
+  const index = mockApplications.findIndex(
+    (application) => application.applicationId === applicationId,
+  );
+  if (index < 0) throw notFound();
+
+  const [application] = mockApplications.splice(index, 1);
+  mockClosedApplications.unshift({
+    ...application,
+    applicationStatus: "CANCELED",
+    cancelReason: null,
+    closedAt: new Date().toISOString(),
+    paymentDueAt: null,
+  });
 }
