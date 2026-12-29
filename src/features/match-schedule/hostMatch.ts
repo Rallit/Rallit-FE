@@ -25,7 +25,11 @@ export const GENDER_LABELS: Record<HostMatchUser["gender"], string> = {
 };
 
 export function getParticipantLabel({ status }: HostParticipant) {
-  return status === "PAYMENT_PENDING" ? "입금 대기 중" : "참가자";
+  if (status === "PAYMENT_PENDING") {
+    return "입금 대기 중";
+  }
+  // 임시 문구: MCH-02 시안에는 없어 MCH-03 문구를 쓴다.
+  return status === "PAYMENT_REPORTED" ? "입금 확인중" : "참가자";
 }
 
 // 임시 문구: 실패 안내는 디자인 확정 전이다.
@@ -33,6 +37,8 @@ const ACTION_ERROR_MESSAGES: Record<string, string> = {
   SEAT_UNAVAILABLE: "남은 자리가 없어요",
   APPLICATION_NOT_PENDING: "이미 처리된 신청이에요",
   APPLICATION_NOT_FOUND: "이미 처리된 신청이에요",
+  APPLICATION_NOT_REJECTED: "이미 처리된 신청이에요",
+  ACCEPT_DUE_PASSED: "수락 기한이 지난 신청이에요",
   MATCH_NOT_RECRUITING: "모집 중인 매치가 아니에요",
   MATCH_RECRUITMENT_CLOSED: "모집이 마감됐어요",
   MATCH_NOT_UNDER_CAPACITY: "매치 상태가 바뀌었어요",
