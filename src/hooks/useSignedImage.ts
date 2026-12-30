@@ -84,5 +84,7 @@ export function useSignedImage(path: string | null | undefined) {
       current && current.path === path ? { ...current, url: null } : current,
     );
 
-  return { url, handleError, refresh };
+  const loading = Boolean(path) && state?.path !== path;
+
+  return { url, loading, handleError, refresh };
 }

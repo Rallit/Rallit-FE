@@ -6,6 +6,7 @@ import { getMatchDetail } from "@/apis/matches";
 import type { MatchDetail } from "@/apis/matches.types";
 import { ActionButton } from "@/components/ActionButton";
 import { Badge } from "@/components/Badge";
+import { CourtImage } from "@/components/CourtImage";
 import { Divider } from "@/components/Divider";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
@@ -97,7 +98,6 @@ export function MatchDetailView({
     match?.myApplicationStatus ?? (applied ? "PENDING" : null);
   const ineligibleMessage =
     match && !sheet ? getIneligibleMessage(match.applicationBlockReason) : null;
-  const courtImage = useSignedImage(match?.court.thumbnailUrl);
   const hostImage = useSignedImage(match?.host.profileImageUrl);
 
   return (
@@ -146,12 +146,10 @@ export function MatchDetailView({
           ref={setImage}
           className="relative -mx-(--unit-16) -mt-14 h-[230px] overflow-hidden bg-(--bg-neutral-weak)"
         >
-          {courtImage.url && (
-            <img
-              src={courtImage.url}
-              alt={match ? `${match.court.name} 사진` : ""}
-              onError={courtImage.handleError}
-              className="block size-full object-cover"
+          {match && (
+            <CourtImage
+              path={match.court.thumbnailUrl}
+              alt={`${match.court.name} 사진`}
             />
           )}
           {!headerFilled && (
