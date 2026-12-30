@@ -3,11 +3,13 @@ import { Navigate, useNavigate, useParams } from "react-router";
 import { ApiError } from "@/apis/client";
 import type { MatchGame, MatchResult } from "@/apis/matchResults.types";
 import { ActionButton } from "@/components/ActionButton";
+import { FilterChip } from "@/components/FilterChip";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { GameRecordCard } from "@/components/match-result/GameRecordCard";
 import { GameSheet } from "@/components/match-result/GameSheet";
+import { PlayerResultList } from "@/components/match-result/PlayerResultList";
 import { SummaryBox } from "@/components/SummaryBox";
 import { Toast } from "@/components/Toast";
 import {
@@ -112,6 +114,11 @@ function MatchResultLoader({ matchId }: { matchId: number }) {
   );
 }
 
+const RECORD_VIEWS = [
+  { value: "games", label: "게임별" },
+  { value: "players", label: "플레이어별 보기" },
+] as const;
+
 const sectionTitleStyle =
   "typography-headline-bold m-0 px-(--spacing-padding-micro)";
 
@@ -128,6 +135,8 @@ function MatchResultView({
 }: MatchResultViewProps) {
   const { match, participants, games } = result;
   const open = result.status === "OPEN";
+  const [view, setView] =
+    useState<(typeof RECORD_VIEWS)[number]["value"]>("games");
 
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--spacing-gap-extra-large) pt-5 pb-24">
@@ -143,34 +152,55 @@ function MatchResultView({
       </section>
 
       <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--spacing-gap-medium)">
-        <h2 className={sectionTitleStyle}>게임 기록</h2>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-(--spacing-gap-small)">
-          {games.length > 0 && (
-            <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-(--spacing-gap-small) p-0">
-              {games.map((game, index) => (
-                <li key={game.gameId}>
-                  <GameRecordCard
-                    number={index + 1}
-                    game={game}
-                    participants={participants}
-                    editable={open}
-                    onClick={open ? () => onEditGame(game) : undefined}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-          {open && (
-            <ActionButton
-              variant="tertiary"
-              size="M"
-              fullWidth
-              onClick={onAddGame}
-            >
-              + 게임 추가
-            </ActionButton>
-          )}
+        <div className="grid gap-(--spacing-gap-small)">
+          <h2 className={sectionTitleStyle}>게임 기록</h2>
+          <div className="flex gap-(--spacing-gap-micro)">
+            {RECORD_VIEWS.map(({ value, label }) => (
+              <FilterChip
+                key={value}
+                label={label}
+                selected={view === value}
+                onClick={() => setView(value)}
+              />
+            ))}
+          </div>
         </div>
+        {view === "players" ? (
+          <div className="mt-2">
+            <PlayerResultList
+              participants={participants}
+              results={result.playerResults}
+            />
+          </div>
+        ) : (
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-(--spacing-gap-small)">
+            {games.length > 0 && (
+              <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-(--spacing-gap-small) p-0">
+                {games.map((game, index) => (
+                  <li key={game.gameId}>
+                    <GameRecordCard
+                      number={index + 1}
+                      game={game}
+                      participants={participants}
+                      editable={open}
+                      onClick={open ? () => onEditGame(game) : undefined}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {open && (
+              <ActionButton
+                variant="tertiary"
+                size="M"
+                fullWidth
+                onClick={onAddGame}
+              >
+                + 게임 추가
+              </ActionButton>
+            )}
+          </div>
+        )}
       </section>
     </div>
   );
