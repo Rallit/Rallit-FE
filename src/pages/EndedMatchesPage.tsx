@@ -5,6 +5,10 @@ import { MatchListSkeleton } from "@/components/home/MatchListSkeleton";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { remainingBadge } from "@/features/home/endedMatches";
+import {
+  getMatchResultPath,
+  MATCH_RESULT_ENABLED,
+} from "@/features/match-result/result";
 import { useEndedMatches } from "@/hooks/useEndedMatches";
 
 export default function EndedMatchesPage() {
@@ -46,6 +50,9 @@ export default function EndedMatchesPage() {
                 <MatchCard
                   variant="ended-list"
                   remaining={remaining}
+                  href={
+                    MATCH_RESULT_ENABLED ? getMatchResultPath(id) : undefined
+                  }
                   {...card}
                 />
               </li>

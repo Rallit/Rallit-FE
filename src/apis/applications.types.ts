@@ -35,6 +35,8 @@ export type MyApplication = {
   currentParticipantCount: number;
   capacity: number;
   paymentDueAt: string | null;
+  // 아직 응답에 없다. 백엔드가 추가하면 카드에 랭킹 태그가 보인다.
+  ranked?: boolean;
 };
 
 export type ApplicationPayment = {
@@ -57,6 +59,16 @@ export type ApplicationParticipant = {
   gender: OnboardingProfile["gender"];
   ntrp: number | null;
   host: boolean;
+};
+
+export type PaymentInfoRequest = {
+  name: string;
+  // 하이픈 없이 숫자만 보낸다.
+  phone: string;
+  privacyAgreed: boolean;
+  thirdPartyAgreed: boolean;
+  paymentTermsAgreed: boolean;
+  refundPolicyAgreed: boolean;
 };
 
 // 값이 없는 최상위 필드는 null이 아니라 응답에서 빠진다.

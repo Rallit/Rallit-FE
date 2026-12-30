@@ -217,7 +217,7 @@ export function getMockHostMatches(): MatchListItem[] {
       capacity: recruitment.capacity,
       sameGenderOnly: false,
       hostGender: null,
-      ranked: false,
+      ranked: match.matchId === 2,
     }))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }

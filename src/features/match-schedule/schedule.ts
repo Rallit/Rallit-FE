@@ -28,6 +28,7 @@ export type ScheduleCardInfo = {
   minNtrp: number | null;
   maxNtrp: number | null;
   // 값이 있는 배지만 표시한다.
+  ranked?: boolean;
   areaName?: string | null;
   daysUntil?: number;
   courtThumbnailUrl?: string | null;
@@ -129,6 +130,7 @@ function toCardInfo(
 ) {
   return {
     matchStatus,
+    ranked: item.ranked,
     startsAt: item.startsAt,
     courtName: item.courtName,
     matchTypes: item.matchTypes,

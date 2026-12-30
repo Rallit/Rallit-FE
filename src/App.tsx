@@ -9,10 +9,12 @@ import ApplicationDetailPage from "@/pages/ApplicationDetailPage";
 import AuthCompletePage from "@/pages/AuthCompletePage";
 import EndedMatchesPage from "@/pages/EndedMatchesPage";
 import HomePage from "@/pages/HomePage";
+import MatchResultPage from "@/pages/MatchResultPage";
 import MatchSchedulePage from "@/pages/MatchSchedulePage";
 import MyPage from "@/pages/MyPage";
 import LoginPage from "@/pages/LoginPage";
 import OnboardingPage from "@/pages/OnboardingPage";
+import PaymentPage from "@/pages/PaymentPage";
 import MatchDetailPage from "@/pages/MatchDetailPage";
 import NotificationsPage from "@/pages/NotificationsPage";
 import PendingApplicationsPage from "@/pages/PendingApplicationsPage";
@@ -28,7 +30,14 @@ import {
   HOST_MATCH_MANAGE_PATH,
 } from "@/features/host-match/form";
 import { ENDED_MATCHES_PATH } from "@/features/home/endedMatches";
-import { APPLICATION_DETAIL_PATH } from "@/features/match-schedule/applicationDetail";
+import {
+  MATCH_RESULT_ENABLED,
+  MATCH_RESULT_PATH,
+} from "@/features/match-result/result";
+import {
+  APPLICATION_DETAIL_PATH,
+  PAYMENT_PATH,
+} from "@/features/match-schedule/applicationDetail";
 import { SCHEDULE_PENDING_PATH } from "@/features/match-schedule/schedule";
 import { RECEIVED_PROPOSALS_PATH } from "@/features/players/proposal";
 import HostMatchCompletePage from "@/pages/HostMatchCompletePage";
@@ -153,6 +162,9 @@ export default function App() {
           <Route path="/matches/:matchId" element={<MatchDetailPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path={ENDED_MATCHES_PATH} element={<EndedMatchesPage />} />
+          {MATCH_RESULT_ENABLED && (
+            <Route path={MATCH_RESULT_PATH} element={<MatchResultPage />} />
+          )}
           <Route
             path={SCHEDULE_PENDING_PATH}
             element={<PendingApplicationsPage />}
@@ -161,6 +173,7 @@ export default function App() {
             path={APPLICATION_DETAIL_PATH}
             element={<ApplicationDetailPage />}
           />
+          <Route path={PAYMENT_PATH} element={<PaymentPage />} />
           <Route path={HOST_MATCH_NEW_PATH} element={<HostMatchNewPage />} />
           <Route
             path={HOST_MATCH_COMPLETE_PATH}
