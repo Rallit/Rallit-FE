@@ -10,6 +10,7 @@ import { Select } from "@/components/Select";
 import {
   canSubmitReport,
   REPORT_DETAIL_MAX_LENGTH,
+  REPORT_DETAIL_MIN_LENGTH,
   REPORT_REASON_LABELS,
 } from "@/features/match-result/result";
 
@@ -140,7 +141,7 @@ function ReportSheetContent({
             />
             <p className="typography-caption-r-regular m-0 flex justify-between gap-(--spacing-gap-micro)">
               <span className="text-(color:--fg-neutral-secondary)">
-                사유를 입력해주세요.
+                사유를 {REPORT_DETAIL_MIN_LENGTH}자 이상 입력해주세요.
               </span>
               <span className="text-(color:--fg-neutral-tertiary)">
                 {detail.length}/{REPORT_DETAIL_MAX_LENGTH}
