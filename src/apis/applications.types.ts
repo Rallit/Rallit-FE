@@ -59,6 +59,16 @@ export type ApplicationParticipant = {
   host: boolean;
 };
 
+export type PaymentInfoRequest = {
+  name: string;
+  // 하이픈 없이 숫자만 보낸다.
+  phone: string;
+  privacyAgreed: boolean;
+  thirdPartyAgreed: boolean;
+  paymentTermsAgreed: boolean;
+  refundPolicyAgreed: boolean;
+};
+
 // 값이 없는 최상위 필드는 null이 아니라 응답에서 빠진다.
 export type ApplicationDetail = {
   applicationId: number;

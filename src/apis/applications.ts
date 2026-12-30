@@ -1,6 +1,7 @@
 import type {
   ApplicationDetail,
   MyApplication,
+  PaymentInfoRequest,
 } from "@/apis/applications.types";
 import { ApiError } from "@/apis/client";
 import { fetchAllPages } from "@/apis/page";
@@ -72,4 +73,57 @@ export async function cancelApplication(applicationId: number): Promise<void> {
     signal: AbortSignal.timeout(10_000),
     expectResult: false,
   });
+}
+
+export async function submitPaymentInfo(
+  applicationId: number,
+  body: PaymentInfoRequest,
+): Promise<void> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { submitMockPaymentInfo } = await import("@/mocks/applications");
+    return submitMockPaymentInfo(applicationId, body.name);
+  }
+
+  await requestWithAuth(`/api/v1/applications/${applicationId}/payment-info`, {
+    method: "POST",
+    json: body,
+    signal: AbortSignal.timeout(10_000),
+    expectResult: false,
+  });
+}
+
+export async function changeDepositorName(
+  applicationId: number,
+  depositorName: string,
+): Promise<void> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { changeMockDepositorName } = await import("@/mocks/applications");
+    return changeMockDepositorName(applicationId, depositorName);
+  }
+
+  await requestWithAuth(
+    `/api/v1/applications/${applicationId}/depositor-name`,
+    {
+      method: "PUT",
+      json: { depositorName },
+      signal: AbortSignal.timeout(10_000),
+      expectResult: false,
+    },
+  );
+}
+
+export async function reportPayment(applicationId: number): Promise<void> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { reportMockPayment } = await import("@/mocks/applications");
+    return reportMockPayment(applicationId);
+  }
+
+  await requestWithAuth(
+    `/api/v1/applications/${applicationId}/report-payment`,
+    {
+      method: "POST",
+      signal: AbortSignal.timeout(10_000),
+      expectResult: false,
+    },
+  );
 }

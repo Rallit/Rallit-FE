@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cancelApplication, getApplicationDetail } from "@/apis/applications";
 import type { ApplicationDetail } from "@/apis/applications.types";
+import { ApiError } from "@/apis/client";
 
 const MINUTE_MS = 60 * 1000;
 
@@ -121,6 +122,16 @@ export function useApplicationDetail(applicationId: number) {
 
     let result: CancelResult = { ok: true };
     try {
+      // 서버는 입금 뒤의 취소도 받지만 환불 기록이 남지 않아, 직전 상태를 다시 확인한다.
+      const { status } = await getApplicationDetail(
+        applicationId,
+        AbortSignal.timeout(10_000),
+      );
+      if (status === "PAYMENT_REPORTED" || status === "CONFIRMED") {
+        throw new ApiError("api", "지금 상태에서는 취소할 수 없습니다.", {
+          code: "APPLICATION_NOT_CANCELABLE",
+        });
+      }
       await cancelApplication(applicationId);
     } catch (error) {
       result = { ok: false, error };
@@ -132,5 +143,5 @@ export function useApplicationDetail(applicationId: number) {
     return result;
   }
 
-  return { state, canceling, retry, cancel };
+  return { state, canceling, retry, refresh: load, cancel };
 }

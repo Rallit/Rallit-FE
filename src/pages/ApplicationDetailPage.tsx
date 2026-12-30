@@ -6,6 +6,7 @@ import { ApplicationMatchInfo } from "@/components/application-detail/Applicatio
 import { ApplicationSteps } from "@/components/application-detail/ApplicationSteps";
 import { HostCancellationCard } from "@/components/application-detail/HostCancellationCard";
 import { Badge } from "@/components/Badge";
+import { BottomCTA } from "@/components/BottomCTA";
 import { Dialog } from "@/components/Dialog";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
@@ -23,8 +24,13 @@ import {
   getApplicationSteps,
   getApplicationSummary,
   getCancelErrorMessage,
+  getPaymentPath,
   isCanceledByHost,
 } from "@/features/match-schedule/applicationDetail";
+import {
+  clearPaymentNotice,
+  peekPaymentNotice,
+} from "@/features/match-schedule/payment";
 import { SCHEDULE_PENDING_PATH } from "@/features/match-schedule/schedule";
 import { useApplicationDetail } from "@/hooks/useApplicationDetail";
 import chevronIcon from "../../assets/icons/chevron-down.svg";
@@ -45,7 +51,9 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
   const { state, canceling, retry, cancel } =
     useApplicationDetail(applicationId);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // 결제 화면에서 돌아온 이유가 있으면 토스트로 보여준다.
+  const [errorMessage, setErrorMessage] = useState(peekPaymentNotice);
+  useEffect(clearPaymentNotice, []);
 
   const mountedRef = useRef(false);
 
@@ -84,9 +92,30 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
     state.error instanceof ApiError &&
     state.error.status === 404;
 
+  const canPay =
+    state.status === "success" &&
+    state.data.status === "PAYMENT_PENDING" &&
+    state.data.payment !== undefined &&
+    Date.parse(state.data.payment.paymentDueAt) > state.now;
+
   return (
     <PageLayout
       header={<Header variant="subpage" title="현황" onBack={goBack} />}
+      footer={
+        canPay && (
+          <div className="py-(--spacing-padding-large)">
+            <BottomCTA
+              primaryAction={{
+                children: "참가하기",
+                onClick: () =>
+                  void navigate(getPaymentPath(applicationId), {
+                    state: { fromDetail: true },
+                  }),
+              }}
+            />
+          </div>
+        )
+      }
     >
       {state.status === "success" ? (
         <ApplicationDetailView
