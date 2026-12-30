@@ -42,12 +42,16 @@ function formatStart(iso: string) {
   return `${day}일 ${period} ${time}`;
 }
 
-// 결제까지 남은 시간 「23:36 남음」. 기한이 지났으면 표시하지 않는다.
+// 결제까지 남은 시간 「23시간 36분 남음」. 기한이 지났으면 표시하지 않는다.
 export function formatRemaining(dueAt: string, now: number) {
   const minutes = Math.ceil((Date.parse(dueAt) - now) / MINUTE_MS);
   if (minutes <= 0) return null;
-  const rest = String(minutes % 60).padStart(2, "0");
-  return `${Math.floor(minutes / 60)}:${rest} 남음`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const duration = [hours && `${hours}시간`, rest && `${rest}분`]
+    .filter(Boolean)
+    .join(" ");
+  return `${duration} 남음`;
 }
 
 type Summary = {
