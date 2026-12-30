@@ -1,9 +1,9 @@
 import { Link } from "react-router";
 import participantIcon from "../../assets/icons/match-participant.svg";
 import { Badge } from "./Badge";
+import { CourtImage } from "./CourtImage";
 import { Divider } from "./Divider";
 import { Profile } from "./Profile";
-import { useSignedImage } from "@/hooks/useSignedImage";
 
 type Recruitment = {
   price: number;
@@ -16,7 +16,6 @@ type MatchCardProps = {
   courtName: string;
   matchType: string;
   skillLevel: string;
-  courtImage?: string;
   courtImagePath?: string | null;
 } & (
   | (Recruitment & {
@@ -68,11 +67,6 @@ export function MatchCard(props: MatchCardProps) {
   const { variant, href, dateLabel, courtName, matchType, skillLevel } = props;
   const vertical = variant === "vertical";
   const compact = variant === "home-list" || variant === "ended-list";
-  const signedImage = useSignedImage(props.courtImagePath);
-  const courtImage = signedImage.url ?? props.courtImage;
-  const handleImageError = signedImage.url
-    ? signedImage.handleError
-    : undefined;
   const participantCount =
     props.variant !== "ended-list" &&
     `${props.participantCount}/${props.capacity}`;
@@ -122,14 +116,7 @@ export function MatchCard(props: MatchCardProps) {
             </div>
           </div>
           <div className="relative box-border flex h-52 items-end justify-between gap-(--spacing-gap-small) bg-(--bg-neutral-weak) p-(--spacing-padding-extra-large)">
-            {courtImage && (
-              <img
-                src={courtImage}
-                alt=""
-                onError={handleImageError}
-                className="absolute inset-0 size-full object-cover"
-              />
-            )}
+            <CourtImage path={props.courtImagePath} />
             <div className="relative flex shrink-0 -space-x-4">
               {props.participants?.slice(0, 3).map(({ id, image }) => (
                 <Profile key={id} src={image} size="S" />
@@ -143,22 +130,7 @@ export function MatchCard(props: MatchCardProps) {
           <div
             className={`relative box-border flex items-end justify-end overflow-hidden bg-(--bg-neutral-weak) ${compact ? "h-28 self-center rounded-(--radius-small) p-(--spacing-padding-micro)" : "h-32 rounded-(--radius-medium) p-(--spacing-padding-small)"}`}
           >
-            {courtImage && (
-              <img
-                key={compact ? courtImage : undefined}
-                src={courtImage}
-                alt=""
-                onError={
-                  handleImageError ??
-                  (compact
-                    ? (event) => {
-                        event.currentTarget.hidden = true;
-                      }
-                    : undefined)
-                }
-                className="absolute inset-0 size-full object-cover"
-              />
-            )}
+            <CourtImage path={props.courtImagePath} />
             {price}
           </div>
           <div className="flex min-w-0 flex-col justify-between gap-(--spacing-gap-small)">
