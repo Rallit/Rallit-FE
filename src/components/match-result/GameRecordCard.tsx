@@ -35,7 +35,7 @@ export function GameRecordCard({
           </span>
         )}
       </span>
-      <span className="grid gap-(--spacing-gap-micro)">
+      <span className="grid grid-cols-[minmax(0,1fr)] gap-(--spacing-gap-micro)">
         {rows.map(({ label, side, winner }) => {
           const players = side.userIds.flatMap(
             (id) => participants.find(({ userId }) => userId === id) ?? [],
@@ -78,7 +78,7 @@ export function GameRecordCard({
   );
 
   const className =
-    "box-border grid w-full min-w-0 gap-(--spacing-gap-small) rounded-(--radius-medium) border-0 bg-(--bg-neutral-weak) p-(--spacing-padding-medium) text-start";
+    "box-border grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-(--spacing-gap-small) rounded-(--radius-medium) border-0 bg-(--bg-neutral-weak) p-(--spacing-padding-medium) text-start";
 
   return onClick ? (
     <button
