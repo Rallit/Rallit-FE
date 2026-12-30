@@ -35,9 +35,12 @@ export function UnderCapacityCard({
           <br />
           어떻게 할까요?
         </h2>
-        <p className="typography-body-medium m-0 break-keep text-(color:--fg-neutral-tertiary)">
-          별도 선택이 없으면 모집이 자동 연장됩니다
-        </p>
+        {/* 모집이 마감되면 더 연장할 수 없어 안내를 뺀다. */}
+        {canExtend && (
+          <p className="typography-body-medium m-0 break-keep text-(color:--fg-neutral-tertiary)">
+            별도 선택이 없으면 모집이 자동 연장됩니다
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap gap-(--spacing-gap-small)">
         {CHOICES.map(({ value, label }) => (
