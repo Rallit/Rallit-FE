@@ -27,7 +27,10 @@ export function PlayerSelectMenu({
   // 닫히면 열었던 버튼으로 포커스를 돌려준다.
   useEffect(() => {
     const trigger = document.activeElement;
-    listRef.current?.querySelector("button")?.focus({ preventScroll: true });
+    // 누를 수 있는 사람이 없으면 목록에 포커스를 둬 Esc로 닫을 수 있게 한다.
+    const list = listRef.current;
+    const first = list?.querySelector<HTMLElement>("button:not(:disabled)");
+    (first ?? list)?.focus({ preventScroll: true });
     return () => {
       if (trigger instanceof HTMLElement) {
         trigger.focus({ preventScroll: true });
@@ -45,6 +48,7 @@ export function PlayerSelectMenu({
       <ul
         ref={listRef}
         role="group"
+        tabIndex={-1}
         aria-label={label}
         onKeyDown={(event) => {
           // 시트까지 닫히지 않도록 Esc의 기본 동작을 막는다.
