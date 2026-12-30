@@ -12,9 +12,12 @@ import { useSignedImage } from "@/hooks/useSignedImage";
 export function ScheduleMatchCard({ match }: { match: ScheduleCardInfo }) {
   const confirmed = match.matchStatus === "CONFIRMED";
   const courtImage = useSignedImage(match.courtThumbnailUrl);
-  // 배지는 값이 있을 때만 표시합니다. 순서: 모집중 → D-n → 지역
+  // 배지는 값이 있을 때만 표시합니다. 순서: 모집중 → D-n → 랭킹 → 지역
   const showBadges =
-    !confirmed || match.daysUntil !== undefined || Boolean(match.areaName);
+    !confirmed ||
+    match.daysUntil !== undefined ||
+    Boolean(match.ranked) ||
+    Boolean(match.areaName);
 
   return (
     <article className="box-border grid w-full min-w-0 grid-cols-[112px_minmax(0,1fr)] gap-(--spacing-gap-medium) overflow-hidden rounded-(--radius-large) bg-(--bg-neutral-default) p-(--spacing-padding-small) text-(color:--fg-neutral-default)">
@@ -43,6 +46,11 @@ export function ScheduleMatchCard({ match }: { match: ScheduleCardInfo }) {
               {match.daysUntil !== undefined && (
                 <Badge variant={confirmed ? "blue" : "blue-inverse"} fitContent>
                   {match.daysUntil === 0 ? "D-Day" : `D-${match.daysUntil}`}
+                </Badge>
+              )}
+              {match.ranked && (
+                <Badge variant="blue" fitContent>
+                  랭킹
                 </Badge>
               )}
               {match.areaName && (

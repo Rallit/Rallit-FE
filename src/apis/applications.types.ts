@@ -35,6 +35,8 @@ export type MyApplication = {
   currentParticipantCount: number;
   capacity: number;
   paymentDueAt: string | null;
+  // 아직 응답에 없다. 백엔드가 추가하면 카드에 랭킹 태그가 보인다.
+  ranked?: boolean;
 };
 
 export type ApplicationPayment = {
