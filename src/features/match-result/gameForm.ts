@@ -81,16 +81,30 @@ export function toggleRetired(
   const next = form.loser.userIds.includes(userId)
     ? form
     : togglePlayer(form, "loser", userId);
-  // 둘이 친 매치는 상대가 이긴 쪽이다.
-  const winnerIds =
-    participantIds.length === 2 && next.winner.userIds.length === 0
-      ? participantIds.filter((id) => id !== userId)
-      : next.winner.userIds;
-
-  return {
+  const retired = {
     ...next,
-    winner: { ...next.winner, userIds: winnerIds },
     retiredUserIds: [...next.retiredUserIds, userId],
+  };
+
+  // 둘이 친 매치는 상대가 이긴 쪽이다. 진 쪽에 먼저 넣었어도 옮긴다.
+  const opponentId =
+    participantIds.length === 2
+      ? participantIds.find((id) => id !== userId)
+      : undefined;
+  if (
+    opponentId === undefined ||
+    retired.winner.userIds.length > 0 ||
+    retired.retiredUserIds.includes(opponentId)
+  ) {
+    return retired;
+  }
+  return {
+    ...retired,
+    winner: { ...retired.winner, userIds: [opponentId] },
+    loser: {
+      ...retired.loser,
+      userIds: retired.loser.userIds.filter((id) => id !== opponentId),
+    },
   };
 }
 
