@@ -7,6 +7,8 @@ type GameRecordCardProps = {
   participants: readonly MatchParticipant[];
   // 확정 전에만 마지막 수정자를 보여준다.
   editable: boolean;
+  // 무효 처리된 기록은 흐리게 보여준다.
+  voided?: boolean;
   onClick?: () => void;
 };
 
@@ -15,6 +17,7 @@ export function GameRecordCard({
   game,
   participants,
   editable,
+  voided = false,
   onClick,
 }: GameRecordCardProps) {
   const rows = [
@@ -42,7 +45,10 @@ export function GameRecordCard({
               key={label}
               className="flex items-center gap-(--spacing-gap-small)"
             >
-              <span aria-hidden="true" className="flex shrink-0 -space-x-2">
+              <span
+                aria-hidden="true"
+                className={`flex shrink-0 -space-x-2 ${voided ? "opacity-40" : ""}`}
+              >
                 {players.map(({ userId, profileImageUrl }) => (
                   <Profile
                     key={userId}
@@ -54,10 +60,14 @@ export function GameRecordCard({
                   />
                 ))}
               </span>
-              <span className="typography-label-r-regular min-w-0 flex-1 truncate text-(color:--fg-neutral-secondary)">
+              <span
+                className={`typography-label-r-regular min-w-0 flex-1 truncate ${voided ? "text-(color:--fg-neutral-subtle)" : "text-(color:--fg-neutral-secondary)"}`}
+              >
                 {players.map(({ nickname }) => nickname).join(", ")}
               </span>
-              <span className="typography-label-r-medium shrink-0 text-(color:--fg-neutral-default)">
+              <span
+                className={`typography-label-r-medium shrink-0 ${voided ? "text-(color:--fg-neutral-subtle)" : "text-(color:--fg-neutral-default)"}`}
+              >
                 {side.score === null ? label : `${label} ${side.score}`}
               </span>
             </span>

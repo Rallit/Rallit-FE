@@ -3,9 +3,14 @@ import {
   addMatchGame,
   deleteMatchGame,
   getMatchResult,
+  reportMatchResult,
   updateMatchGame,
 } from "@/apis/matchResults";
-import type { MatchGameInput, MatchResult } from "@/apis/matchResults.types";
+import type {
+  MatchGameInput,
+  MatchResult,
+  MatchReportInput,
+} from "@/apis/matchResults.types";
 
 const REFRESH_MS = 60 * 1000;
 const TIMEOUT_MS = 10_000;
@@ -95,6 +100,9 @@ export function useMatchResult(matchId: number) {
   const deleteGame = (gameId: number) =>
     apply(deleteMatchGame(matchId, gameId));
 
+  const report = (input: MatchReportInput) =>
+    apply(reportMatchResult(matchId, input));
+
   // 다시 조회하다 실패하면 보고 있던 화면을 그대로 둔다.
   return {
     result,
@@ -104,5 +112,6 @@ export function useMatchResult(matchId: number) {
     addGame,
     updateGame,
     deleteGame,
+    report,
   };
 }

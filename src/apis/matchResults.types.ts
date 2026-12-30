@@ -46,3 +46,10 @@ export type MatchResult = {
   playerResults: PlayerResult[];
   report: { count: number; requiredCount: number; reportedByMe: boolean };
 };
+
+export type MatchReportReason = "MISMATCH" | "DISHONEST_INPUT" | "OTHER";
+
+export type MatchReportInput = {
+  reason: MatchReportReason;
+  detail: string | null;
+};

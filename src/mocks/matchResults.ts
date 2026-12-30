@@ -2,8 +2,10 @@ import { ApiError } from "@/apis/client";
 import type {
   MatchGameInput,
   MatchParticipant,
+  MatchReportInput,
   MatchResult,
   PlayerResult,
+  MatchGame,
 } from "@/apis/matchResults.types";
 import { getMockFinishedMatches } from "@/mocks/endedMatches";
 
@@ -50,8 +52,8 @@ function getRecords() {
   // 1~3번은 종료 매치 목록의 카드와 같은 매치다.
   const playerCounts = [4, 6, 2];
 
-  return (records = new Map(
-    getMockFinishedMatches().map(({ resultConfirmAt, match }, index) => [
+  const openRecords = getMockFinishedMatches().map(
+    ({ resultConfirmAt, match }, index): [number, StoredResult] => [
       match.matchId,
       createRecord(
         match.matchId,
@@ -64,8 +66,46 @@ function getRecords() {
         },
         playerCounts[index],
       ),
-    ]),
-  ));
+    ],
+  );
+
+  return (records = new Map([...openRecords, ...createConfirmedRecords()]));
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+
+// 확정 뒤 화면 확인용. 101: 신고 1건, 102: 무효, 103: 신고 기간 지남
+function createConfirmedRecords(): [number, StoredResult][] {
+  const games: MatchGame[] = [1, 2].map((gameId) => ({
+    gameId,
+    winner: { userIds: [1, 2], score: 6 },
+    loser: { userIds: [3, 4], score: 4 },
+    retiredUserIds: [],
+    lastModifiedBy: "은구",
+  }));
+
+  return [
+    { matchId: 101, daysAgo: 1, count: 1, reportedByMe: false },
+    { matchId: 102, daysAgo: 1, count: 3, reportedByMe: true },
+    { matchId: 103, daysAgo: 8, count: 1, reportedByMe: false },
+  ].map(({ matchId, daysAgo, count, reportedByMe }) => {
+    const confirmAt = Date.now() - daysAgo * 24 * HOUR_MS;
+    const endsAt = confirmAt - 72 * HOUR_MS;
+    const record = createRecord(
+      matchId,
+      new Date(confirmAt).toISOString(),
+      {
+        startsAt: new Date(endsAt - 2 * HOUR_MS).toISOString(),
+        endsAt: new Date(endsAt).toISOString(),
+        courtName: "망원유수지 테니스장",
+        matchTypes: ["DOUBLES"],
+      },
+      4,
+    );
+    record.games = structuredClone(games);
+    record.report = { ...record.report, count, reportedByMe };
+    return [matchId, record];
+  });
 }
 
 // 화면 확인용으로 단순하게 계산한다. 실제 포인트 규칙은 서버가 정한다.
@@ -149,5 +189,23 @@ export function updateMockMatchGame(
 export function deleteMockMatchGame(matchId: number, gameId: number) {
   const record = findOpenRecord(matchId);
   record.games = record.games.filter((game) => game.gameId !== gameId);
+  return getMockMatchResult(matchId);
+}
+
+// 목에서는 신고 사유를 저장하지 않는다.
+export function reportMockMatchResult(
+  matchId: number,
+  input: MatchReportInput,
+) {
+  void input;
+  const record = findRecord(matchId);
+  if (record.report.reportedByMe) {
+    throw new ApiError("http", "이미 신고한 매치입니다.", { status: 409 });
+  }
+  record.report = {
+    ...record.report,
+    count: record.report.count + 1,
+    reportedByMe: true,
+  };
   return getMockMatchResult(matchId);
 }

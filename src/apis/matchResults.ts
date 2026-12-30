@@ -1,5 +1,9 @@
 import { ApiError } from "@/apis/client";
-import type { MatchGameInput, MatchResult } from "@/apis/matchResults.types";
+import type {
+  MatchGameInput,
+  MatchReportInput,
+  MatchResult,
+} from "@/apis/matchResults.types";
 import { authMode } from "@/platform/authConfig.web";
 
 // 결과 API가 나오기 전까지는 목 모드에서만 동작한다.
@@ -39,4 +43,11 @@ export async function deleteMatchGame(
   gameId: number,
 ): Promise<MatchResult> {
   return (await loadMock()).deleteMockMatchGame(matchId, gameId);
+}
+
+export async function reportMatchResult(
+  matchId: number,
+  input: MatchReportInput,
+): Promise<MatchResult> {
+  return (await loadMock()).reportMockMatchResult(matchId, input);
 }
