@@ -3,6 +3,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { IconButton } from "@/components/IconButton";
+import { useHostedMatches } from "@/hooks/useHostedMatches";
 import { usePlayerProfile } from "@/hooks/usePlayerProfile";
 import { PlayerProfileCard } from "./PlayerProfileCard";
 import { PlayerProfileSkeleton } from "./PlayerProfileSkeleton";
@@ -29,6 +30,10 @@ export function PlayerProfileSheet({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closed = useRef(false);
   const { state, retry } = usePlayerProfile(userId);
+  // 프로필 응답에 호스팅 매치 건수가 없어 목록을 조회해 셉니다.
+  const { state: hosted } = useHostedMatches(userId);
+  const hostedCount =
+    hosted.status === "success" ? hosted.matches.length : null;
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -117,18 +122,39 @@ export function PlayerProfileSheet({
               )}
             </PlayerProfileCard>
             <PlayerRankingCard />
-            <section className="flex items-center justify-between rounded-(--radius-large) bg-(--bg-neutral-default) p-(--spacing-padding-large)">
-              <h2 className="typography-body-bold m-0 text-(color:--fg-neutral-default)">
-                호스팅 매치
-              </h2>
-              <IconButton
-                aria-label="호스팅 매치 보기"
-                icon={forwardIcon}
-                iconColor="var(--fg-neutral-tertiary)"
-                size="small"
-                onClick={onOpenHostedMatches}
-                className="-m-3"
-              />
+            <section className="flex flex-col gap-(--spacing-gap-micro) rounded-(--radius-large) bg-(--bg-neutral-default) p-(--spacing-padding-large)">
+              <div className="flex items-center justify-between">
+                <h2 className="typography-body-bold m-0 flex gap-(--spacing-gap-micro) text-(color:--fg-neutral-default)">
+                  호스팅 매치
+                  {hostedCount !== null && (
+                    <span
+                      className={
+                        hostedCount > 0
+                          ? "text-(color:--fg-accent-default)"
+                          : "text-(color:--fg-neutral-subtle)"
+                      }
+                    >
+                      {hostedCount}
+                    </span>
+                  )}
+                </h2>
+                {/* 건수를 불러오지 못했으면 시트에서 다시 시도할 수 있게 둡니다. */}
+                {(hosted.status === "error" || Boolean(hostedCount)) && (
+                  <IconButton
+                    aria-label="호스팅 매치 보기"
+                    icon={forwardIcon}
+                    iconColor="var(--fg-neutral-tertiary)"
+                    size="small"
+                    onClick={onOpenHostedMatches}
+                    className="-m-3"
+                  />
+                )}
+              </div>
+              {hostedCount === 0 && (
+                <p className="typography-caption-r-regular m-0 text-(color:--fg-neutral-secondary)">
+                  현재 모집 중인 매치가 없어요.
+                </p>
+              )}
             </section>
           </>
         )}

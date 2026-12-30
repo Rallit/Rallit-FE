@@ -35,13 +35,13 @@ export function HostedMatchesSheet({
               onRetry={retry}
             />
           )}
-          {/* 0건 화면은 시안이 없어 제안 화면의 문구를 임시로 씁니다. */}
+          {/* 0건이면 프로필에서 열 수 없지만, 그사이 모집이 끝난 경우를 위해 둡니다. */}
           {state.status === "success" && state.matches.length === 0 && (
             <p
               role="status"
               className="typography-body-regular m-0 py-6 text-center text-(color:--fg-neutral-tertiary)"
             >
-              모집 중인 매치가 없어요
+              현재 모집 중인 매치가 없어요.
             </p>
           )}
           {state.status === "success" && state.matches.length > 0 && (
