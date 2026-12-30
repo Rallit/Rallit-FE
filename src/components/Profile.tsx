@@ -1,4 +1,5 @@
 import { useState } from "react";
+import profilePlaceholder from "../../assets/images/host-applicant-placeholder.png";
 
 const sizeStyles = {
   XS: "size-5 border-[0.5px]",
@@ -24,7 +25,7 @@ export function Profile({
   onError,
 }: ProfileProps) {
   const [failedSource, setFailedSource] = useState<string>();
-  const hasImage = Boolean(src && src !== failedSource);
+  const source = src && src !== failedSource ? src : profilePlaceholder;
 
   return (
     <span
@@ -35,23 +36,19 @@ export function Profile({
       ]
         .filter(Boolean)
         .join(" ")}
-      role={!hasImage && alt ? "img" : undefined}
-      aria-label={!hasImage && alt ? alt : undefined}
     >
-      {hasImage && (
-        <img
-          key={src}
-          src={src ?? undefined}
-          alt={alt}
-          className="pointer-events-none absolute inset-0 size-full object-cover"
-          onError={(event) => {
-            setFailedSource(
-              event.currentTarget.getAttribute("src") ?? undefined,
-            );
-            onError?.();
-          }}
-        />
-      )}
+      <img
+        key={source}
+        src={source}
+        alt={alt}
+        className="pointer-events-none absolute inset-0 size-full object-cover"
+        onError={(event) => {
+          // 기본 이미지까지 실패했을 때 두 주소를 번갈아 다시 부르지 않는다.
+          if (source !== src) return;
+          setFailedSource(event.currentTarget.getAttribute("src") ?? undefined);
+          onError?.();
+        }}
+      />
     </span>
   );
 }
