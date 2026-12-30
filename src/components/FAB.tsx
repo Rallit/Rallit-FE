@@ -4,11 +4,13 @@ import addIcon from "../../assets/icons/fab-add.svg";
 type FABProps = Omit<ComponentProps<"button">, "children" | "aria-label"> & {
   label: string;
   collapsed?: boolean;
+  icon?: string;
 };
 
 export function FAB({
   label,
   collapsed = false,
+  icon = addIcon,
   type = "button",
   className,
   ...props
@@ -27,7 +29,7 @@ export function FAB({
         .join(" ")}
     >
       {!collapsed && <span className="min-w-0 truncate">{label}</span>}
-      <img src={addIcon} alt="" className="block shrink-0" />
+      <img src={icon} alt="" className="block shrink-0" />
     </button>
   );
 }

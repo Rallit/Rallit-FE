@@ -151,6 +151,12 @@ function notFound() {
   });
 }
 
+// 결제 정보를 입력한 신청의 이름과 입금자명
+const mockPayers = new Map<
+  number,
+  { payerName: string; depositorName: string }
+>();
+
 function toDetail(item: MyApplication): ApplicationDetail {
   const status = item.applicationStatus;
   const accepted =
@@ -213,10 +219,12 @@ function toDetail(item: MyApplication): ApplicationDetail {
         bankName: "카카오뱅크",
         accountNumber: "3333-01-1234567",
         accountHolder: "랠릿",
+        ...mockPayers.get(item.applicationId),
         ...(status === "PAYMENT_REPORTED" && {
           payerName: "홍길동",
           payerPhone: "01012345678",
           depositorName: "홍길동",
+          ...mockPayers.get(item.applicationId),
           paymentReportedAt: mockDateTime(-1, 14),
         }),
       },
@@ -252,4 +260,51 @@ export function cancelMockApplication(applicationId: number) {
     closedAt: new Date().toISOString(),
     paymentDueAt: null,
   });
+}
+
+function findPaymentPending(applicationId: number) {
+  const item = mockApplications.find(
+    (application) => application.applicationId === applicationId,
+  );
+  if (!item) throw notFound();
+  if (item.applicationStatus !== "PAYMENT_PENDING") {
+    throw new ApiError("api", "입금을 기다리는 참가 신청이 아닙니다.", {
+      status: 409,
+      code: "PAYMENT_NOT_PENDING",
+    });
+  }
+  return item;
+}
+
+export function submitMockPaymentInfo(applicationId: number, name: string) {
+  findPaymentPending(applicationId);
+  mockPayers.set(applicationId, { payerName: name, depositorName: name });
+}
+
+function getMockPayer(applicationId: number) {
+  const payer = mockPayers.get(applicationId);
+  if (!payer) {
+    throw new ApiError("api", "결제 정보를 먼저 입력해주세요.", {
+      status: 409,
+      code: "PAYMENT_INFO_REQUIRED",
+    });
+  }
+  return payer;
+}
+
+export function changeMockDepositorName(
+  applicationId: number,
+  depositorName: string,
+) {
+  findPaymentPending(applicationId);
+  mockPayers.set(applicationId, {
+    ...getMockPayer(applicationId),
+    depositorName,
+  });
+}
+
+export function reportMockPayment(applicationId: number) {
+  const item = findPaymentPending(applicationId);
+  getMockPayer(applicationId);
+  item.applicationStatus = "PAYMENT_REPORTED";
 }
