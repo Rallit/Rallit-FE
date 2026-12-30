@@ -1,6 +1,6 @@
 import { ApiError } from "@/apis/client";
 import type {
-  MatchGame,
+  MatchGameInput,
   MatchParticipant,
   MatchResult,
   PlayerResult,
@@ -29,14 +29,13 @@ function createRecord(
   resultConfirmAt: string,
   match: MatchResult["match"],
   playerCount: number,
-  games: MatchGame[] = [],
 ): StoredResult {
   return {
     matchId,
     resultConfirmAt,
     match,
     participants: participants.slice(0, playerCount),
-    games,
+    games: [],
     report: {
       count: 0,
       requiredCount: Math.ceil((playerCount * 3) / 4),
@@ -48,13 +47,6 @@ function createRecord(
 function getRecords() {
   if (records) return records;
 
-  const sampleGame: MatchGame = {
-    gameId: 1,
-    winner: { userIds: [1, 2], score: 6 },
-    loser: { userIds: [3, 4], score: 4 },
-    retiredUserIds: [],
-    lastModifiedBy: "은구",
-  };
   // 1~3번은 종료 매치 목록의 카드와 같은 매치다.
   const playerCounts = [4, 6, 2];
 
@@ -71,7 +63,6 @@ function getRecords() {
           matchTypes: match.matchTypes,
         },
         playerCounts[index],
-        index === 0 ? [sampleGame] : [],
       ),
     ]),
   ));
@@ -119,4 +110,44 @@ export function getMockMatchResult(matchId: number): MatchResult {
     status: voided ? "VOIDED" : confirmed ? "CONFIRMED" : "OPEN",
     playerResults: toPlayerResults(record, voided),
   });
+}
+
+// 목 로그인 사용자의 닉네임
+const EDITOR = participants[0].nickname;
+
+function findOpenRecord(matchId: number) {
+  const record = findRecord(matchId);
+  if (getMockMatchResult(matchId).status !== "OPEN") {
+    throw new ApiError("http", "확정된 기록은 고칠 수 없습니다.", {
+      status: 409,
+    });
+  }
+  return record;
+}
+
+export function addMockMatchGame(matchId: number, input: MatchGameInput) {
+  const record = findOpenRecord(matchId);
+  const gameId = Math.max(0, ...record.games.map((game) => game.gameId)) + 1;
+  record.games.push({ ...input, gameId, lastModifiedBy: EDITOR });
+  return getMockMatchResult(matchId);
+}
+
+export function updateMockMatchGame(
+  matchId: number,
+  gameId: number,
+  input: MatchGameInput,
+) {
+  const record = findOpenRecord(matchId);
+  record.games = record.games.map((game) =>
+    game.gameId === gameId
+      ? { ...input, gameId, lastModifiedBy: EDITOR }
+      : game,
+  );
+  return getMockMatchResult(matchId);
+}
+
+export function deleteMockMatchGame(matchId: number, gameId: number) {
+  const record = findOpenRecord(matchId);
+  record.games = record.games.filter((game) => game.gameId !== gameId);
+  return getMockMatchResult(matchId);
 }

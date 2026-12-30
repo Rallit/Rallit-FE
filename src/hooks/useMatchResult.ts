@@ -1,6 +1,11 @@
-import { useEffect, useState } from "react";
-import { getMatchResult } from "@/apis/matchResults";
-import type { MatchResult } from "@/apis/matchResults.types";
+import { useEffect, useRef, useState } from "react";
+import {
+  addMatchGame,
+  deleteMatchGame,
+  getMatchResult,
+  updateMatchGame,
+} from "@/apis/matchResults";
+import type { MatchGameInput, MatchResult } from "@/apis/matchResults.types";
 
 const REFRESH_MS = 60 * 1000;
 const TIMEOUT_MS = 10_000;
@@ -10,9 +15,11 @@ export function useMatchResult(matchId: number) {
   const [error, setError] = useState<unknown>(null);
   const [now, setNow] = useState(() => Date.now());
   const [attempt, setAttempt] = useState(0);
+  const loadRef = useRef<AbortController>(null);
 
   useEffect(() => {
     const controller = new AbortController();
+    loadRef.current = controller;
 
     async function load() {
       try {
@@ -74,6 +81,28 @@ export function useMatchResult(matchId: number) {
     setAttempt((count) => count + 1);
   }
 
+  // 진행 중이던 조회가 바뀐 기록을 덮어쓰지 않게 취소한다.
+  async function apply(request: Promise<MatchResult>) {
+    const next = await request;
+    loadRef.current?.abort();
+    setResult(next);
+  }
+
+  const addGame = (input: MatchGameInput) =>
+    apply(addMatchGame(matchId, input));
+  const updateGame = (gameId: number, input: MatchGameInput) =>
+    apply(updateMatchGame(matchId, gameId, input));
+  const deleteGame = (gameId: number) =>
+    apply(deleteMatchGame(matchId, gameId));
+
   // 다시 조회하다 실패하면 보고 있던 화면을 그대로 둔다.
-  return { result, error: result ? null : error, now, retry };
+  return {
+    result,
+    error: result ? null : error,
+    now,
+    retry,
+    addGame,
+    updateGame,
+    deleteGame,
+  };
 }
