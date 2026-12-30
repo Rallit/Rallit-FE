@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Player, RecentPlayer } from "@/apis/players.types";
 import { FilterChip } from "@/components/FilterChip";
 import { Header } from "@/components/Header";
@@ -108,7 +108,13 @@ export default function PlayerSearchPage() {
   const { authState } = useAuthContext();
   const profile =
     authState.status === "authenticated" ? authState.user.profile : null;
-  const [selectedChips, setSelectedChips] = useState<RecommendChip[]>([]);
+  const location = useLocation();
+  // 호스팅 매치에서 매치 상세에 다녀와도 고른 추천 조건을 유지합니다.
+  const [selectedChips, setSelectedChips] = useState<RecommendChip[]>(
+    () =>
+      (location.state as { selectedChips?: RecommendChip[] } | null)
+        ?.selectedChips ?? [],
+  );
   const [searchParams, setSearchParams] = useSearchParams();
   const [toast, setToast] = useState<{
     message: string;
@@ -277,7 +283,10 @@ export default function PlayerSearchPage() {
             })
           }
           onOpenHostedMatches={() =>
-            setSearchParams({ player: String(playerId), hosted: "1" })
+            setSearchParams(
+              { player: String(playerId), hosted: "1" },
+              { state: { selectedChips } },
+            )
           }
         >
           {toastMessage}
