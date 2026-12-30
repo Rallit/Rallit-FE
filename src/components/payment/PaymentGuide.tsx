@@ -39,6 +39,8 @@ export function PaymentGuide({
   onClosed,
 }: PaymentGuideProps) {
   const [editing, setEditing] = useState(false);
+  // 저장한 뒤 다시 조회에 실패해도 바뀐 입금자명을 보여준다.
+  const [savedName, setSavedName] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<{ message: string; icon: string }>();
 
@@ -51,6 +53,7 @@ export function PaymentGuide({
   }, []);
 
   const { amount, accountHolder, bankName, accountNumber } = payment;
+  const depositorName = savedName ?? payment.depositorName;
   // 서버에 입금 계좌가 설정되지 않으면 계좌 없이 응답한다.
   const hasAccount = Boolean(accountHolder && bankName && accountNumber);
 
@@ -170,7 +173,7 @@ export function PaymentGuide({
             <div className="flex items-center justify-between gap-(--spacing-gap-small)">
               <dt className="text-(color:--fg-neutral-tertiary)">입금자명</dt>
               <dd className="m-0 flex min-w-0 items-center gap-(--spacing-gap-micro)">
-                <span className="wrap-anywhere">{payment.depositorName}</span>
+                <span className="wrap-anywhere">{depositorName}</span>
                 <button
                   type="button"
                   aria-label="입금자명 수정"
@@ -203,9 +206,12 @@ export function PaymentGuide({
       {editing && (
         <DepositorNameSheet
           applicationId={applicationId}
-          currentName={payment.depositorName ?? ""}
+          currentName={depositorName ?? ""}
           onClose={() => setEditing(false)}
-          onChanged={onRefresh}
+          onChanged={(name) => {
+            setSavedName(name);
+            onRefresh();
+          }}
           onClosed={onClosed}
         />
       )}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { changeDepositorName } from "@/apis/applications";
 import { BottomCTA } from "@/components/BottomCTA";
@@ -10,7 +10,7 @@ type DepositorNameSheetProps = {
   applicationId: number;
   currentName: string;
   onClose: () => void;
-  onChanged: () => void;
+  onChanged: (name: string) => void;
   // 기한이 지났거나 상태가 바뀌어 고칠 수 없을 때
   onClosed: (message: string) => void;
 };
@@ -27,15 +27,26 @@ export function DepositorNameSheet({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
 
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   async function submit(dismiss: () => void) {
     if (submitting || !name.trim()) return;
     setSubmitting(true);
     setError(undefined);
     try {
       await changeDepositorName(applicationId, name.trim());
-      onChanged();
+      // 응답 전에 화면을 벗어났으면 아무것도 하지 않는다.
+      if (!mountedRef.current) return;
+      onChanged(name.trim());
       dismiss();
     } catch (cause) {
+      if (!mountedRef.current) return;
       const closedMessage = getPaymentClosedMessage(cause);
       if (closedMessage) onClosed(closedMessage);
       else {
