@@ -9,6 +9,7 @@ import ApplicationDetailPage from "@/pages/ApplicationDetailPage";
 import AuthCompletePage from "@/pages/AuthCompletePage";
 import EndedMatchesPage from "@/pages/EndedMatchesPage";
 import HomePage from "@/pages/HomePage";
+import MatchResultPage from "@/pages/MatchResultPage";
 import MatchSchedulePage from "@/pages/MatchSchedulePage";
 import MyPage from "@/pages/MyPage";
 import LoginPage from "@/pages/LoginPage";
@@ -29,6 +30,10 @@ import {
   HOST_MATCH_MANAGE_PATH,
 } from "@/features/host-match/form";
 import { ENDED_MATCHES_PATH } from "@/features/home/endedMatches";
+import {
+  MATCH_RESULT_ENABLED,
+  MATCH_RESULT_PATH,
+} from "@/features/match-result/result";
 import {
   APPLICATION_DETAIL_PATH,
   PAYMENT_PATH,
@@ -157,6 +162,9 @@ export default function App() {
           <Route path="/matches/:matchId" element={<MatchDetailPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path={ENDED_MATCHES_PATH} element={<EndedMatchesPage />} />
+          {MATCH_RESULT_ENABLED && (
+            <Route path={MATCH_RESULT_PATH} element={<MatchResultPage />} />
+          )}
           <Route
             path={SCHEDULE_PENDING_PATH}
             element={<PendingApplicationsPage />}
