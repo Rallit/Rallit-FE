@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useOutletContext } from "react-router";
 import { ApiError } from "@/apis/client";
 import {
+  acceptProposal,
   cancelProposalRejection,
   findReceivedProposal,
   getReceivedProposals,
@@ -143,6 +144,9 @@ export function useReceivedProposals() {
     return result;
   }
 
+  const accept = (proposalId: number) =>
+    reply(proposalId, () => acceptProposal(proposalId));
+
   async function reject(proposal: ReceivedProposal) {
     const { proposalId } = proposal;
     const result = await reply(proposalId, () => rejectProposal(proposalId));
@@ -183,6 +187,7 @@ export function useReceivedProposals() {
     rejected,
     clearRejected: () => setRejected(null),
     processing,
+    accept,
     reject,
     undoReject,
     toast,

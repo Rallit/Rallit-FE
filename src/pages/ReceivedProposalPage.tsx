@@ -7,6 +7,7 @@ import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { MatchDetailView } from "@/components/match-detail/MatchDetailView";
 import { ReceivedProposalSheet } from "@/components/players/ReceivedProposalSheet";
+import { getApplicationDetailPath } from "@/features/match-schedule/applicationDetail";
 import { RECEIVED_PROPOSALS_PATH } from "@/features/players/proposal";
 import { useReceivedProposalsContext } from "@/hooks/useReceivedProposals";
 
@@ -19,6 +20,7 @@ export default function ReceivedProposalPage() {
     findProposal,
     retry,
     processing,
+    accept,
     reject,
     toast,
     clearToast,
@@ -52,6 +54,19 @@ export default function ReceivedProposalPage() {
     const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
     if (historyIndex) void navigate(-1);
     else void navigate(RECEIVED_PROPOSALS_PATH, { replace: true });
+  };
+
+  const submitAccept = async () => {
+    if (!proposal) return;
+    setReplying(proposal);
+    const result = await accept(proposalId);
+    // 수락하는 동안 뒤로 갔으면 지금 보는 화면을 옮기지 않습니다.
+    if (!mounted.current) return;
+    if (result.status === "failed") setReplying(null);
+    if (result.status !== "done") return;
+
+    // 뒤로 가도 이미 수락한 제안으로 돌아오지 않게 합니다.
+    void navigate(getApplicationDetailPath(result.value), { replace: true });
   };
 
   const submitReject = async () => {
@@ -112,9 +127,10 @@ export default function ReceivedProposalPage() {
         sheet={
           <ReceivedProposalSheet
             proposal={proposal}
-            rejectDisabled={
+            replyDisabled={
               processing || replying !== null || status === "loading"
             }
+            onAccept={() => void submitAccept()}
             onReject={() => void submitReject()}
             toast={toast?.proposalId === proposalId ? toast.message : null}
             onToastDismiss={clearToast}

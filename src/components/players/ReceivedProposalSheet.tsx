@@ -23,7 +23,9 @@ const DRAG_THRESHOLD = 5;
 
 type ReceivedProposalSheetProps = {
   proposal: ReceivedProposal;
-  rejectDisabled: boolean;
+  // 처리하는 동안 수락과 거절을 함께 막습니다.
+  replyDisabled: boolean;
+  onAccept: () => void;
   onReject: () => void;
   toast: string | null;
   onToastDismiss: () => void;
@@ -31,7 +33,8 @@ type ReceivedProposalSheetProps = {
 
 export function ReceivedProposalSheet({
   proposal: { proposer, message },
-  rejectDisabled,
+  replyDisabled,
+  onAccept,
   onReject,
   toast,
   onToastDismiss,
@@ -147,16 +150,19 @@ export function ReceivedProposalSheet({
               같은 시간대에 넣어 둔 신청은 자동으로 취소돼요.
             </p>
             <div className="py-(--spacing-padding-micro)">
-              {/* 제안 수락 API가 나오면 [수락하기]를 연결합니다. */}
               <BottomCTA
                 layout="horizontal"
                 secondaryAction={{
                   variant: "tertiary",
                   children: "거절하기",
-                  disabled: rejectDisabled,
+                  disabled: replyDisabled,
                   onClick: onReject,
                 }}
-                primaryAction={{ children: "수락하기", disabled: true }}
+                primaryAction={{
+                  children: "수락하기",
+                  disabled: replyDisabled,
+                  onClick: onAccept,
+                }}
               />
             </div>
           </div>

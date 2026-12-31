@@ -87,6 +87,23 @@ export async function findReceivedProposal(
   return proposals.find(isTarget);
 }
 
+// 받은 제안을 수락합니다. 입금을 기다리는 신청이 생기며, 그 신청의 ID를 돌려줍니다.
+export async function acceptProposal(proposalId: number): Promise<number> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { acceptMockProposal } = await import("@/mocks/proposals");
+    return acceptMockProposal(proposalId);
+  }
+
+  const result = await requestWithAuth<{ applicationId: number }>(
+    `/api/v1/proposals/${proposalId}/accept`,
+    { method: "POST", signal: AbortSignal.timeout(REPLY_TIMEOUT_MS) },
+  );
+  if (!Number.isSafeInteger(result?.applicationId)) {
+    throw new ApiError("protocol", "제안 수락 응답을 확인하지 못했습니다.");
+  }
+  return result.applicationId;
+}
+
 // 받은 제안을 거절합니다.
 export async function rejectProposal(proposalId: number): Promise<void> {
   if (import.meta.env.DEV && authMode === "mock") {
