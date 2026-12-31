@@ -48,23 +48,56 @@ export function formatReplyTimeLeft(replyDueAt: string, now: number) {
   };
 }
 
-// 더 이상 답할 수 없는 제안의 안내입니다. 응답을 기다리는 제안이면 undefined입니다.
-export function getEndedProposalCopy({
-  proposalStatus,
-  match,
-}: ReceivedProposal): { title: string; description?: string } | undefined {
-  if (proposalStatus === "PENDING") return undefined;
-  if (proposalStatus !== "EXPIRED") {
+const MATCH_CANCELED_MESSAGE = "매치가 취소됐어요.";
+const MATCH_CLOSED_MESSAGE = "모집이 종료된 매치예요.";
+
+// 매치 때문에 수락할 수 없는 오류입니다. 자리가 찬 경우 등은 제안 상태가 바뀌지 않아 코드로 구분합니다.
+const MATCH_ENDED_MESSAGES: Record<string, string> = {
+  MATCH_CANCELED: MATCH_CANCELED_MESSAGE,
+  MATCH_NOT_RECRUITING: MATCH_CLOSED_MESSAGE,
+  MATCH_RECRUITMENT_CLOSED: MATCH_CLOSED_MESSAGE,
+  RECRUITMENT_FULL: MATCH_CLOSED_MESSAGE,
+};
+
+type EndedProposalCopy = { title: string; description?: string };
+
+const EXPIRED_TITLE = "이미 만료된 제안이에요.";
+
+// 오류만으로 이유를 알 수 없으면 undefined입니다. 이때는 제안의 상태를 확인합니다.
+export function getReplyErrorCopy(
+  error: unknown,
+): EndedProposalCopy | undefined {
+  const code = (error instanceof ApiError && error.code) || "";
+  const description = MATCH_ENDED_MESSAGES[code];
+  return description ? { title: EXPIRED_TITLE, description } : undefined;
+}
+
+// 더 이상 답할 수 없는 제안의 안내입니다.
+export function getEndedProposalCopy(
+  proposal: ReceivedProposal | undefined,
+): EndedProposalCopy {
+  // 임시 문구: 상태를 확인하지 못했거나, 이미 신청한 매치처럼 문구가 정해지지 않은 경우입니다.
+  if (!proposal || proposal.proposalStatus === "PENDING") {
+    return { title: "더 이상 답할 수 없는 제안이에요." };
+  }
+  if (proposal.proposalStatus !== "EXPIRED") {
     return {
       title: "이미 답한 제안이에요.",
       description: "해당 제안에 답장을 보냈어요",
     };
   }
+
+  // 매치가 취소되거나 확정돼도 제안이 만료됩니다.
+  const { matchStatus } = proposal.match;
+  if (matchStatus === "RECRUITING") {
+    return { title: EXPIRED_TITLE, description: "답장 기한이 지났어요." };
+  }
   return {
-    title: "이미 만료된 제안이에요.",
-    // 임시: 매치가 취소되거나 확정돼도 만료됩니다. 이때의 설명은 디자인 확정 전이라 비웁니다.
+    title: EXPIRED_TITLE,
     description:
-      match.matchStatus === "RECRUITING" ? "답장 기한이 지났어요." : undefined,
+      matchStatus === "CANCELED"
+        ? MATCH_CANCELED_MESSAGE
+        : MATCH_CLOSED_MESSAGE,
   };
 }
 
