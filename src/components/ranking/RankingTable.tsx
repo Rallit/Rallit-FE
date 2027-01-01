@@ -76,9 +76,11 @@ function RankingRow({
 
 function RankingRows({
   rankings,
+  period,
   userId,
 }: {
   rankings: Rankings;
+  period: RankingPeriod;
   userId: number;
 }) {
   const { items } = rankings.players;
@@ -101,7 +103,8 @@ function RankingRows({
             아직 등록된 랭킹이 없어요
           </p>
           <p className="typography-caption-r-bold m-0 text-(color:--fg-neutral-tertiary)">
-            이번 주 첫 번째 랭커에 도전해 보세요
+            {period === "WEEK" ? "이번 주" : "이번 달"} 첫 번째 랭커에 도전해
+            보세요
           </p>
         </div>
       </div>
@@ -202,7 +205,11 @@ export function RankingTable({
         <MatchLoadError message="순위표를 불러오지 못했어요." onRetry={retry} />
       )}
       {state.status === "success" && (
-        <RankingRows rankings={state.rankings} userId={userId} />
+        <RankingRows
+          rankings={state.rankings}
+          period={period}
+          userId={userId}
+        />
       )}
     </section>
   );
