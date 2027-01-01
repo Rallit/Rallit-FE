@@ -67,8 +67,22 @@ body {
   }
 }
 
-:root:has(.page-layout) {
+:root:has(.page-layout),
+:root:has(.login-page) {
   overscroll-behavior-y: none;
+}
+
+@media (width <= 480px) {
+  :root:has(.login-page) {
+    background-color: var(--common-black);
+  }
+}
+
+/* iOS는 스크롤할 것이 없는 화면도 끌면 튕겨서, 로그인 화면은 끌기를 막는다. 낮은 화면은 스크롤이 필요해 제외한다. */
+@media (height >= 500px) {
+  .login-page {
+    touch-action: none;
+  }
 }
 
 :root:has(dialog[data-bottom-sheet][open]),
