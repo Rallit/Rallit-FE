@@ -6,6 +6,8 @@ import type {
   MatchDetail,
   MatchListPage,
   MatchListParams,
+  PastMatchFilter,
+  PastMatchPage,
 } from "@/apis/matches.types";
 import { ApiError } from "@/apis/client";
 import { fetchAllPages } from "@/apis/page";
@@ -81,6 +83,39 @@ export async function getFinishedMatches(
     {},
     signal,
   );
+}
+
+// 결과가 확정됐거나 취소된 내 매치를 최신순으로 한 페이지씩 조회한다.
+export async function getPastMatches(
+  filter: PastMatchFilter,
+  page: number,
+  size: number,
+  signal: AbortSignal,
+): Promise<PastMatchPage> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { getMockPastMatches } = await import("@/mocks/pastMatches");
+    signal.throwIfAborted();
+    return getMockPastMatches(filter, page, size);
+  }
+
+  const result = await requestWithAuth<PastMatchPage>(
+    `/api/v1/users/me/matches/past?filter=${filter}&page=${page}&size=${size}`,
+    { signal },
+  );
+  // 빈 페이지에 hasNext가 오면 조회가 끝나지 않으므로 형식 오류로 본다.
+  if (
+    !Array.isArray(result?.items) ||
+    result.page !== page ||
+    typeof result.hasNext !== "boolean" ||
+    (result.hasNext && result.items.length === 0) ||
+    !Number.isSafeInteger(result.totalElements)
+  ) {
+    throw new ApiError(
+      "protocol",
+      "지난 매치 목록 응답 형식이 올바르지 않습니다.",
+    );
+  }
+  return result;
 }
 
 export async function getMatchDetail(

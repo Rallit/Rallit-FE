@@ -14,6 +14,7 @@ import MatchSchedulePage from "@/pages/MatchSchedulePage";
 import MyPage from "@/pages/MyPage";
 import LoginPage from "@/pages/LoginPage";
 import OnboardingPage from "@/pages/OnboardingPage";
+import PastMatchesPage from "@/pages/PastMatchesPage";
 import PaymentPage from "@/pages/PaymentPage";
 import MatchDetailPage from "@/pages/MatchDetailPage";
 import NotificationsPage from "@/pages/NotificationsPage";
@@ -39,6 +40,7 @@ import {
   PAYMENT_PATH,
 } from "@/features/match-schedule/applicationDetail";
 import { SCHEDULE_PENDING_PATH } from "@/features/match-schedule/schedule";
+import { PAST_MATCHES_PATH } from "@/features/my/pastMatches";
 import { RECEIVED_PROPOSALS_PATH } from "@/features/players/proposal";
 import HostMatchCompletePage from "@/pages/HostMatchCompletePage";
 import HostMatchNewPage from "@/pages/HostMatchNewPage";
@@ -147,6 +149,7 @@ export default function App() {
             />
           </Route>
           <Route path="/my/settings" element={<SettingsPage />} />
+          <Route path={PAST_MATCHES_PATH} element={<PastMatchesPage />} />
           <Route path="/players/search" element={<PlayerSearchPage />} />
           <Route
             path={RECEIVED_PROPOSALS_PATH}

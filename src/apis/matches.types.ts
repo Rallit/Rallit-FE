@@ -118,6 +118,22 @@ export type FinishedMatch = {
   match: MatchListItem;
 };
 
+export type PastMatchFilter = "ALL" | "COMPLETED" | "CANCELED" | "HOSTED";
+
+export type PastMatch = {
+  result: "COMPLETED" | "CANCELED";
+  hosted: boolean;
+  applicationId: number | null; // 내가 연 매치는 null
+  match: MatchListItem;
+};
+
+export type PastMatchPage = {
+  items: PastMatch[];
+  page: number;
+  hasNext: boolean;
+  totalElements: number;
+};
+
 export type MatchApplication = {
   applicationId: number;
   matchId: number;

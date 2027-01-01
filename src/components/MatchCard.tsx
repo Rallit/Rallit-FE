@@ -43,6 +43,12 @@ type MatchCardProps = {
       href?: string;
       remaining: { label: string; urgent: boolean };
     }
+  | {
+      variant: "past-list";
+      href?: string;
+      price: number;
+      badge: { label: string; variant: "brand" | "neutral" };
+    }
 );
 
 const priceFormat = new Intl.NumberFormat("ko-KR");
@@ -54,6 +60,8 @@ const cardStyles = {
     "grid-cols-[112px_minmax(0,1fr)] gap-(--spacing-gap-medium) p-(--spacing-padding-small)",
   "ended-list":
     "grid-cols-[112px_minmax(0,1fr)] gap-(--spacing-gap-medium) p-(--spacing-padding-small)",
+  "past-list":
+    "grid-cols-[112px_minmax(0,1fr)] gap-(--spacing-gap-medium) p-(--spacing-padding-small)",
 };
 
 const priceStyles = {
@@ -61,14 +69,17 @@ const priceStyles = {
   list: "typography-caption-r-bold px-(--spacing-padding-small)",
   "home-list":
     "typography-label-r-medium box-border px-(--spacing-padding-small)",
+  "past-list":
+    "typography-label-r-medium box-border px-(--spacing-padding-small)",
 };
 
 export function MatchCard(props: MatchCardProps) {
   const { variant, href, dateLabel, courtName, matchType, skillLevel } = props;
   const vertical = variant === "vertical";
-  const compact = variant === "home-list" || variant === "ended-list";
+  const compact = variant !== "vertical" && variant !== "list";
   const participantCount =
     props.variant !== "ended-list" &&
+    props.variant !== "past-list" &&
     `${props.participantCount}/${props.capacity}`;
   const price = props.variant !== "ended-list" && (
     <span
@@ -142,6 +153,10 @@ export function MatchCard(props: MatchCardProps) {
                     fitContent
                   >
                     {props.remaining.label}
+                  </Badge>
+                ) : props.variant === "past-list" ? (
+                  <Badge variant={props.badge.variant} fitContent>
+                    {props.badge.label}
                   </Badge>
                 ) : (
                   <Badge fitContent={compact}>
