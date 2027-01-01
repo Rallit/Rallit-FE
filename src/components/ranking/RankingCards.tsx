@@ -22,7 +22,7 @@ export function RankingCards({
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-(--spacing-gap-micro)">
-      {/* 카드 폭은 최대 319px입니다. 그림자가 잘리지 않게 위아래를 30px씩 넓힙니다. */}
+      {/* 카드 양옆은 28px입니다. 그림자가 잘리지 않게 위아래를 30px씩 넓힙니다. */}
       <div
         {...drag}
         role="group"
@@ -33,7 +33,7 @@ export function RankingCards({
             list.scrollLeft > (list.scrollWidth - list.clientWidth) / 2 ? 2 : 1,
           )
         }
-        className="relative -mx-(--unit-16) -my-[30px] box-border flex w-[calc(100%+2*var(--unit-16))] snap-x snap-mandatory gap-4 overflow-x-auto px-[max(28px,calc(50%-143.5px))] py-[30px] scrollbar-none select-none"
+        className="relative -mx-(--unit-16) -my-[30px] box-border flex w-[calc(100%+2*var(--unit-16))] snap-x snap-mandatory gap-4 overflow-x-auto px-7 py-[30px] scrollbar-none select-none"
       >
         <div className={itemClass}>
           {state.status === "success" ? (
