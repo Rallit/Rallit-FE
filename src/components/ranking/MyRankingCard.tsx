@@ -22,7 +22,7 @@ function MyRankingContent({ ranking }: { ranking: MyRanking }) {
     { label: "참여", value: `${ranking.matchCount}경기` },
     {
       label: "다음 순위까지",
-      value: rank === 1 ? "-" : `${pointsToNextRank ?? 0}P`,
+      value: pointsToNextRank === null ? "-" : `${pointsToNextRank}P`,
     },
   ];
 
