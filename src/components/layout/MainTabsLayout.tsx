@@ -1,4 +1,4 @@
-import { Outlet, useMatch, useNavigate } from "react-router";
+import { Outlet, useMatch, useNavigate, useSearchParams } from "react-router";
 import { BottomNav } from "@/components/BottomNav";
 import { FAB } from "@/components/FAB";
 import { Header } from "@/components/Header";
@@ -7,15 +7,17 @@ import { HOST_MATCH_NEW_PATH } from "@/features/host-match/form";
 import { useIsPageScrolled } from "@/hooks/useIsPageScrolled";
 import { PageLayout } from "./PageLayout";
 
-// 랭킹(PLY-05) 화면이 생기면 disabled를 빼고 탭 이동을 연결합니다.
 const playerTabs = [
   { value: "social", label: "소셜" },
-  { value: "ranking", label: "랭킹", disabled: true },
+  { value: "ranking", label: "랭킹" },
 ];
 
 export function MainTabsLayout() {
   const navigate = useNavigate();
   const scrolled = useIsPageScrolled();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const playerTab =
+    searchParams.get("tab") === "ranking" ? "ranking" : "social";
   const isHome = Boolean(useMatch({ path: "/", end: true }));
   const isPlayers = Boolean(useMatch({ path: "/players", end: true }));
   const isSchedule = Boolean(useMatch({ path: "/schedule", end: true }));
@@ -38,8 +40,13 @@ export function MainTabsLayout() {
               idPrefix="players"
               size="L"
               items={playerTabs}
-              value="social"
-              onChange={() => {}}
+              value={playerTab}
+              onChange={(tab) =>
+                // 탭을 오가도 뒤로 가기 기록이 쌓이지 않게 합니다.
+                setSearchParams(tab === "ranking" ? { tab } : {}, {
+                  replace: true,
+                })
+              }
             />
           </>
         ) : isSchedule ? (
