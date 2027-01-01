@@ -76,8 +76,15 @@ function createMockUser(userId: number, nickname: string): HostMatchUser {
   };
 }
 
-// 새로고침하기 전까지 거절한 제안을 기억합니다.
+// 새로고침하기 전까지 답한 제안을 기억합니다.
+const acceptedIds = new Set<number>();
 const rejectedIds = new Set<number>();
+
+// 수락하면 입금을 기다리는 목 신청(101)으로 이어집니다.
+export function acceptMockProposal(proposalId: number) {
+  acceptedIds.add(proposalId);
+  return 101;
+}
 
 export function rejectMockProposal(proposalId: number) {
   rejectedIds.add(proposalId);
@@ -114,9 +121,11 @@ export function createMockReceivedProposals(): ReceivedProposal[] {
       proposalStatus:
         minutes <= 0
           ? "EXPIRED"
-          : rejectedIds.has(proposalId)
-            ? "REJECTED"
-            : "PENDING",
+          : acceptedIds.has(proposalId)
+            ? "ACCEPTED"
+            : rejectedIds.has(proposalId)
+              ? "REJECTED"
+              : "PENDING",
       message,
       replyDueAt: new Date(Date.now() + minutes * MINUTE_MS).toISOString(),
       proposer,

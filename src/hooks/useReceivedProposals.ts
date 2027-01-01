@@ -2,17 +2,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useOutletContext } from "react-router";
 import { ApiError } from "@/apis/client";
 import {
+  acceptProposal,
   cancelProposalRejection,
   findReceivedProposal,
   getReceivedProposals,
   rejectProposal,
 } from "@/apis/proposals";
 import type { ReceivedProposal } from "@/apis/proposals.types";
-import { getEndedProposalCopy } from "@/features/players/proposal";
+import {
+  getEndedProposalCopy,
+  getReplyErrorCopy,
+} from "@/features/players/proposal";
 
 const REFRESH_MS = 60 * 1000;
 
-// 임시 문구: 거절을 되돌릴 수 없거나, 끝난 제안의 상태를 확인하지 못했을 때 씁니다.
+// 임시 문구: 거절을 되돌릴 수 없을 때 씁니다.
 const ENDED_MESSAGE = "더 이상 답할 수 없는 제안이에요";
 const FAILED_MESSAGE = "처리하지 못했어요. 다시 시도해주세요";
 
@@ -22,6 +26,11 @@ function isEnded(error: unknown) {
     error instanceof ApiError && (error.status === 404 || error.status === 409)
   );
 }
+
+type ReplyResult<T> =
+  | { status: "done"; value: T }
+  | { status: "ended"; error: unknown }
+  | { status: "failed" | "ignored" };
 
 export function useReceivedProposals() {
   const [status, setStatus] = useState<"loading" | "success" | "error">(
@@ -37,9 +46,10 @@ export function useReceivedProposals() {
     proposalId: number;
     message: string;
   } | null>(null);
-  // 끝난 제안임을 알리는 알림창의 문구입니다.
-  const [ended, setEnded] =
-    useState<ReturnType<typeof getEndedProposalCopy>>(undefined);
+  // 끝난 제안임을 알리는 알림창입니다.
+  const [ended, setEnded] = useState<
+    ({ proposalId: number } & ReturnType<typeof getEndedProposalCopy>) | null
+  >(null);
   // 늦게 온 조회 결과가 다른 제안을 본 뒤에 나오지 않게 마지막 요청만 씁니다.
   const endedRequest = useRef(0);
   const [processing, setProcessing] = useState(false);
@@ -78,27 +88,27 @@ export function useReceivedProposals() {
     if (!locked.current) setStatus("loading");
   }, []);
 
-  async function run(
+  async function run<T>(
     proposalId: number,
-    request: () => Promise<void>,
-  ): Promise<"done" | "ended" | "failed" | "ignored"> {
+    request: () => Promise<T>,
+  ): Promise<ReplyResult<T>> {
     // 화면이 갱신되기 전에 연달아 눌러도 한 번만 보냅니다.
-    if (locked.current) return "ignored";
+    if (locked.current) return { status: "ignored" };
 
     locked.current = true;
     setProcessing(true);
     try {
-      await request();
+      const value = await request();
       setToast(null);
-      return "done";
+      return { status: "done", value };
     } catch (error) {
       if (!isEnded(error)) {
         setToast({ proposalId, message: FAILED_MESSAGE });
-        return "failed";
+        return { status: "failed" };
       }
       setToast(null);
       setStatus("loading");
-      return "ended";
+      return { status: "ended", error };
     } finally {
       locked.current = false;
       setProcessing(false);
@@ -106,35 +116,47 @@ export function useReceivedProposals() {
   }
 
   // 답할 수 없는 이유를 확인해 알림창으로 알립니다.
-  async function showEnded(proposalId: number) {
+  async function showEnded(proposalId: number, error?: unknown) {
     const request = ++endedRequest.current;
     setToast(null);
-    const proposal = await findReceivedProposal(proposalId).catch(
-      () => undefined,
-    );
-    if (request !== endedRequest.current) return;
-
-    const copy = proposal && getEndedProposalCopy(proposal);
-    if (copy) setEnded(copy);
-    else setToast({ proposalId, message: ENDED_MESSAGE });
+    const copy =
+      getReplyErrorCopy(error) ??
+      getEndedProposalCopy(
+        await findReceivedProposal(proposalId).catch(() => undefined),
+      );
+    if (request === endedRequest.current) setEnded({ proposalId, ...copy });
   }
 
-  async function reject(proposal: ReceivedProposal) {
-    const { proposalId } = proposal;
-    const result = await run(proposalId, () => rejectProposal(proposalId));
-    if (result === "done") {
+  const clearEnded = useCallback(() => {
+    endedRequest.current += 1;
+    setEnded(null);
+  }, []);
+
+  // 답한 제안은 목록에서 빼고, 이미 끝난 제안이면 알림창으로 이유를 알립니다.
+  async function reply<T>(proposalId: number, request: () => Promise<T>) {
+    const result = await run(proposalId, request);
+    if (result.status === "done") {
       setProposals((items) =>
         items.filter((item) => item.proposalId !== proposalId),
       );
-      setRejected(proposal);
     }
-    if (result === "ended") void showEnded(proposalId);
+    if (result.status === "ended") void showEnded(proposalId, result.error);
+    return result;
+  }
+
+  const accept = (proposalId: number) =>
+    reply(proposalId, () => acceptProposal(proposalId));
+
+  async function reject(proposal: ReceivedProposal) {
+    const { proposalId } = proposal;
+    const result = await reply(proposalId, () => rejectProposal(proposalId));
+    if (result.status === "done") setRejected(proposal);
     return result;
   }
 
   async function undoReject(proposal: ReceivedProposal) {
     const { proposalId } = proposal;
-    const result = await run(proposalId, () =>
+    const { status: result } = await run(proposalId, () =>
       cancelProposalRejection(proposalId),
     );
     if (result === "failed" || result === "ignored") return;
@@ -165,16 +187,14 @@ export function useReceivedProposals() {
     rejected,
     clearRejected: () => setRejected(null),
     processing,
+    accept,
     reject,
     undoReject,
     toast,
     clearToast: () => setToast(null),
     ended,
     showEnded,
-    clearEnded: () => {
-      endedRequest.current += 1;
-      setEnded(undefined);
-    },
+    clearEnded,
     listScrollTop,
   };
 }
