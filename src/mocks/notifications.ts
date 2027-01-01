@@ -12,7 +12,7 @@ const PAGE_SIZE = 5;
 type MockNotification = Omit<
   NotificationItem,
   "profileImageUrl" | "matchId" | "applicationId" | "proposalId"
-> & { matchId?: number; proposalId?: number };
+> & { matchId?: number; applicationId?: number; proposalId?: number };
 
 // 현재 시각 기준 오프셋으로 만들어, 언제 열어도 모든 구간이 표시되게 합니다.
 function createMockNotifications(now: Date): MockNotification[] {
@@ -50,9 +50,30 @@ function createMockNotifications(now: Date): MockNotification[] {
       read: false,
     },
     {
+      notificationId: 15,
+      type: "PAYMENT_DUE_SOON",
+      category: "PARTICIPATING",
+      applicationId: 106,
+      title: "입금 기한이 곧 끝나요",
+      body: "12.23(수) 14시 · 반포종합운동장 테니스장",
+      createdAt: ago(16 * 1000),
+      read: false,
+    },
+    {
+      notificationId: 16,
+      type: "PROPOSAL_ACCEPTED",
+      category: "HOSTING",
+      proposalId: 803,
+      title: "추천 플레이어 1님이 제안을 수락했어요",
+      body: "12.28(월) 14시 · 망원유수지 테니스장",
+      createdAt: ago(18 * 1000),
+      read: false,
+    },
+    {
       notificationId: 1,
       type: "APPLICATION_ACCEPTED",
       category: "PARTICIPATING",
+      applicationId: 101,
       title: "호스트가 신청을 수락했어요",
       body: "12.23(수) 14시 · 반포종합운동장 테니스장",
       createdAt: ago(20 * 1000),
@@ -71,6 +92,7 @@ function createMockNotifications(now: Date): MockNotification[] {
       notificationId: 3,
       type: "MATCH_REMINDER",
       category: "PARTICIPATING",
+      applicationId: 100,
       title: "내일 10시",
       body: "장충 테니스장",
       createdAt: ago(3 * HOUR_MS),
@@ -90,6 +112,7 @@ function createMockNotifications(now: Date): MockNotification[] {
       notificationId: 5,
       type: "MATCH_CONFIRMED",
       category: "PARTICIPATING",
+      applicationId: 105,
       title: "매치가 확정됐어요",
       body: "12.22(화) 19시 · 반포종합운동장 테니스장",
       createdAt: ago(2 * DAY_MS),
@@ -109,6 +132,7 @@ function createMockNotifications(now: Date): MockNotification[] {
       notificationId: 7,
       type: "MATCH_CONFIRMED",
       category: "PARTICIPATING",
+      applicationId: 105,
       title: "매치가 확정됐어요",
       body: "12.20(일) 15시 · 반포종합운동장 테니스장",
       createdAt: ago(7 * DAY_MS),
@@ -137,6 +161,7 @@ function createMockNotifications(now: Date): MockNotification[] {
       notificationId: 10,
       type: "MATCH_CANCELED",
       category: "PARTICIPATING",
+      applicationId: 204,
       title: "매치가 취소됐어요",
       body: "12.10(목) 14시 · 장충 테니스장",
       createdAt: ago(21 * DAY_MS),
@@ -160,10 +185,10 @@ let notifications: NotificationItem[] | undefined;
 function getMockNotifications() {
   notifications ??= createMockNotifications(new Date()).map((item) => ({
     matchId: 1,
+    applicationId: null,
     proposalId: null,
     ...item,
     profileImageUrl: null,
-    applicationId: null,
   }));
   return notifications;
 }

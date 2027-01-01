@@ -89,6 +89,13 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
     }
   }
 
+  // 뒤로 가기와 닫기는 들어온 화면으로 돌아간다.
+  function goBack() {
+    const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
+    if (historyIndex) void navigate(-1);
+    else backToDetail();
+  }
+
   function leaveWithNotice(message: string) {
     setPaymentNotice(message);
     backToDetail();
@@ -151,7 +158,8 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
       <PaymentGuide
         applicationId={applicationId}
         payment={payable.payment}
-        onClose={backToDetail}
+        onClose={goBack}
+        onReported={backToDetail}
         onRefresh={refresh}
         onClosed={leaveWithNotice}
       />
@@ -160,7 +168,7 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
 
   return (
     <PageLayout
-      header={<Header variant="subpage" title="결제" onBack={backToDetail} />}
+      header={<Header variant="subpage" title="결제" onBack={goBack} />}
       footer={
         payable?.payment && (
           <div className="border-0 border-t border-solid border-(--border-neutral-default) py-(--spacing-padding-large)">

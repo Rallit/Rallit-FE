@@ -23,6 +23,7 @@ type PaymentGuideProps = {
   applicationId: number;
   payment: ApplicationPayment;
   onClose: () => void;
+  onReported: () => void;
   onRefresh: () => void;
   onClosed: (message: string) => void;
 };
@@ -35,6 +36,7 @@ export function PaymentGuide({
   applicationId,
   payment,
   onClose,
+  onReported,
   onRefresh,
   onClosed,
 }: PaymentGuideProps) {
@@ -73,7 +75,7 @@ export function PaymentGuide({
     try {
       await reportPayment(applicationId);
       // 응답 전에 화면을 벗어났으면 이동시키지 않는다.
-      if (mountedRef.current) onClose();
+      if (mountedRef.current) onReported();
     } catch (error) {
       if (!mountedRef.current) return;
       const closedMessage = getPaymentClosedMessage(error);
