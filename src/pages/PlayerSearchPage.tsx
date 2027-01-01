@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Player, RecentPlayer } from "@/apis/players.types";
 import { FilterChip } from "@/components/FilterChip";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { HostedMatchesSheet } from "@/components/players/HostedMatchesSheet";
 import { PlayerProfileSheet } from "@/components/players/PlayerProfileSheet";
 import { ProposalSheet } from "@/components/players/ProposalSheet";
 import { ProfileCard } from "@/components/ProfileCard";
@@ -107,16 +108,24 @@ export default function PlayerSearchPage() {
   const { authState } = useAuthContext();
   const profile =
     authState.status === "authenticated" ? authState.user.profile : null;
-  const [selectedChips, setSelectedChips] = useState<RecommendChip[]>([]);
+  const location = useLocation();
+  // 호스팅 매치에서 매치 상세에 다녀와도 고른 추천 조건을 유지합니다.
+  const [selectedChips, setSelectedChips] = useState<RecommendChip[]>(
+    () =>
+      (location.state as { selectedChips?: RecommendChip[] } | null)
+        ?.selectedChips ?? [],
+  );
   const [searchParams, setSearchParams] = useSearchParams();
   const [toast, setToast] = useState<{
     message: string;
     icon?: string;
   } | null>(null);
-  // 프로필은 주소의 player, 제안 화면은 proposal 값으로 열어 기기의 뒤로 가기로도 닫힙니다.
+  // 프로필은 주소의 player, 제안 화면은 proposal, 호스팅 매치는 hosted 값으로 열어
+  // 기기의 뒤로 가기로도 닫힙니다.
   const playerId = Number(searchParams.get("player"));
   const recipientId = Number(searchParams.get("proposal"));
   const profileOpen = Number.isSafeInteger(playerId) && playerId > 0;
+  const hostedOpen = profileOpen && searchParams.has("hosted");
   const recentPlayers = useRecentPlayers();
   const { players, hasNext, status, loadMore } = usePlayers(
     createPlayerFilter(selectedChips, profile),
@@ -273,9 +282,23 @@ export default function PlayerSearchPage() {
               proposal: String(playerId),
             })
           }
+          onOpenHostedMatches={() =>
+            setSearchParams(
+              { player: String(playerId), hosted: "1" },
+              { state: { selectedChips } },
+            )
+          }
         >
           {toastMessage}
         </PlayerProfileSheet>
+      )}
+      {/* 프로필 위에 보이도록 프로필 다음에 둡니다. */}
+      {hostedOpen && (
+        <HostedMatchesSheet
+          key={`hosted-${playerId}`}
+          userId={playerId}
+          onClose={() => goBack(`/players/search?player=${playerId}`)}
+        />
       )}
       {Number.isSafeInteger(recipientId) && recipientId > 0 && (
         <ProposalSheet

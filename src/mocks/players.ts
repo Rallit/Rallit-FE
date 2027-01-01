@@ -1,3 +1,4 @@
+import type { MatchListItem } from "@/apis/matches.types";
 import type {
   Player,
   PlayerFilter,
@@ -5,6 +6,7 @@ import type {
   PlayerProfile,
   RecentPlayer,
 } from "@/apis/players.types";
+import { mockMatchListPage } from "@/mocks/matches";
 
 const PAGE_SIZE = 6;
 
@@ -115,4 +117,9 @@ export function createMockPlayerProfile(userId: number): PlayerProfile {
     gender: "FEMALE",
     ageGroup: "TWENTIES",
   };
+}
+
+// 매치가 없는 화면도 볼 수 있게 "추천 플레이어 2"(userId 102)는 비워 둡니다.
+export function createMockHostedMatches(userId: number): MatchListItem[] {
+  return userId === 102 ? [] : mockMatchListPage.items;
 }

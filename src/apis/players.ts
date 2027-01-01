@@ -1,4 +1,6 @@
 import { ApiError } from "@/apis/client";
+import type { MatchListItem, MatchListPage } from "@/apis/matches.types";
+import { fetchAllPages } from "@/apis/page";
 import type {
   PlayerFilter,
   PlayerListPage,
@@ -92,4 +94,45 @@ export async function getPlayerProfile(
     );
   }
   return profile;
+}
+
+export async function getHostedMatches(
+  userId: number,
+  signal: AbortSignal,
+): Promise<MatchListItem[]> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { createMockHostedMatches } = await import("@/mocks/players");
+    signal.throwIfAborted();
+    return createMockHostedMatches(userId);
+  }
+
+  return fetchAllPages<MatchListItem>(
+    `/api/v1/users/${userId}/hosted-matches`,
+    {},
+    signal,
+  );
+}
+
+// 전체 건수만 필요해 한 건만 받습니다.
+export async function getHostedMatchCount(
+  userId: number,
+  signal: AbortSignal,
+): Promise<number> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { createMockHostedMatches } = await import("@/mocks/players");
+    signal.throwIfAborted();
+    return createMockHostedMatches(userId).length;
+  }
+
+  const result = await requestWithAuth<Pick<MatchListPage, "totalElements">>(
+    `/api/v1/users/${userId}/hosted-matches?page=0&size=1`,
+    { signal },
+  );
+  if (!Number.isSafeInteger(result?.totalElements)) {
+    throw new ApiError(
+      "protocol",
+      "호스팅 매치 건수 응답 형식이 올바르지 않습니다.",
+    );
+  }
+  return result.totalElements;
 }
