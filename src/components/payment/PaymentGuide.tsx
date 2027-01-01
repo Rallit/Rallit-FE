@@ -6,6 +6,7 @@ import { BottomCTA } from "@/components/BottomCTA";
 import { Header } from "@/components/Header";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { DepositorNameSheet } from "@/components/payment/DepositorNameSheet";
+import { PaymentInfoBox } from "@/components/payment/PaymentInfoBox";
 import { Toast } from "@/components/Toast";
 import {
   formatDueDateTime,
@@ -14,7 +15,6 @@ import {
 } from "@/features/match-schedule/payment";
 import copyIcon from "../../../assets/icons/copy.svg";
 import editIcon from "../../../assets/icons/edit.svg";
-import infoIcon from "../../../assets/icons/info-blue.svg";
 import receiptIcon from "../../../assets/icons/receipt.svg";
 import alertIcon from "../../../assets/icons/toast-alert-round.svg";
 import checkIcon from "../../../assets/icons/toast-check-round.svg";
@@ -58,8 +58,12 @@ export function PaymentGuide({
   const depositorName = savedName ?? payment.depositorName;
   // 서버에 입금 계좌가 설정되지 않으면 계좌 없이 응답한다.
   const hasAccount = Boolean(accountHolder && bankName && accountNumber);
+  // 백엔드 배포 전에는 값이 없으므로 false일 때만 자리가 찬 것으로 본다.
+  const seatFull = payment.seatAvailable === false;
 
   async function copyAccount() {
+    // 송금 직전이라 자리가 남았는지 다시 확인한다.
+    onRefresh();
     try {
       await navigator.clipboard.writeText(accountNumber ?? "");
       setToast({ message: "계좌번호를 복사했어요", icon: checkIcon });
@@ -105,8 +109,9 @@ export function PaymentGuide({
         <div className="border-0 border-t border-solid border-(--border-neutral-default) py-(--spacing-padding-large)">
           <BottomCTA
             primaryAction={{
-              children: "입금했어요",
-              disabled: !hasAccount || submitting,
+              // 자리가 차도 이미 송금한 사람은 눌러야 환불 대상으로 남는다.
+              children: seatFull ? "이미 송금했어요" : "입금했어요",
+              disabled: (!seatFull && !hasAccount) || submitting,
               "aria-busy": submitting,
               onClick: () => void report(),
             }}
@@ -120,23 +125,32 @@ export function PaymentGuide({
             <img src={receiptIcon} alt="" className="block" />
           </span>
           <div className="grid gap-(--spacing-gap-micro)">
+            {/* 임시 문구: 자리가 찬 화면은 시안이 없다. */}
             <h2 className="typography-heading-bold m-0">
-              참가비를 입금해주세요
+              {seatFull ? "자리가 모두 찼어요" : "참가비를 입금해주세요"}
             </h2>
-            <p className={labelClass}>입금 확인 후 매치가 확정돼요.</p>
+            <p className={labelClass}>
+              {seatFull
+                ? "지금은 참가비를 송금하지 마세요."
+                : "입금 확인 후 매치가 확정돼요."}
+            </p>
           </div>
         </div>
 
         <div className="grid gap-(--unit-16) rounded-(--radius-medium) bg-(--bg-neutral-weak) p-(--spacing-padding-large)">
           <div className="grid gap-(--spacing-gap-micro)">
             <div className="flex items-center justify-between">
-              <p className={labelClass}>입금할 금액</p>
-              <Badge variant="blue">입금 대기 중</Badge>
+              <p className={labelClass}>
+                {seatFull ? "참가비" : "입금할 금액"}
+              </p>
+              <Badge variant={seatFull ? "neutral" : "blue"}>
+                {seatFull ? "자리 마감" : "입금 대기 중"}
+              </Badge>
             </div>
             <p className="typography-headline-bold m-0">{formatFee(amount)}</p>
           </div>
           <hr className={dividerClass} />
-          {hasAccount ? (
+          {seatFull ? null : hasAccount ? (
             <>
               <dl className="m-0 grid gap-(--spacing-gap-small)">
                 <div className="grid gap-(--spacing-gap-micro)">
@@ -170,7 +184,7 @@ export function PaymentGuide({
               입금 계좌를 불러올 수 없어요. 잠시 후 다시 확인해주세요.
             </p>
           )}
-          <hr className={dividerClass} />
+          {!seatFull && <hr className={dividerClass} />}
           <dl className="typography-label-r-medium m-0 grid gap-(--spacing-gap-small)">
             <div className="flex items-center justify-between gap-(--spacing-gap-small)">
               <dt className="text-(color:--fg-neutral-tertiary)">입금자명</dt>
@@ -193,16 +207,18 @@ export function PaymentGuide({
           </dl>
         </div>
 
-        <div className="grid gap-(--spacing-gap-small) rounded-(--radius-medium) bg-(--bg-secondary-inverse) p-(--spacing-padding-medium) text-(color:--fg-accent-default)">
-          <p className="typography-label-r-medium m-0 flex items-center gap-(--spacing-gap-small)">
-            <img src={infoIcon} alt="" className="block" />
-            입금 전 확인해 주세요
-          </p>
-          <p className="typography-caption-r-regular m-0 break-keep">
-            등록한 입금자명과 실제 송금 시 표시되는 이름이 같아야 입금 확인이
-            가능해요.
-          </p>
-        </div>
+        {seatFull ? (
+          // 임시 문구
+          <PaymentInfoBox
+            title="이미 송금하셨나요?"
+            description="아래 버튼을 눌러주세요. 입금 내역을 확인한 뒤 참가비 전액을 환불해 드려요."
+          />
+        ) : (
+          <PaymentInfoBox
+            title="입금 전 확인해 주세요"
+            description="등록한 입금자명과 실제 송금 시 표시되는 이름이 같아야 입금 확인이 가능해요."
+          />
+        )}
       </div>
 
       {editing && (

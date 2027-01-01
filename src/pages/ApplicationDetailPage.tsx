@@ -92,11 +92,17 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
     state.error instanceof ApiError &&
     state.error.status === 404;
 
+  const pendingPayment =
+    state.status === "success" && state.data.status === "PAYMENT_PENDING"
+      ? state.data.payment
+      : undefined;
+  const seatFull = pendingPayment?.seatAvailable === false;
+  // 자리가 차면 결제 정보를 입력한 사람만 입금 안내를 다시 볼 수 있다.
   const canPay =
     state.status === "success" &&
-    state.data.status === "PAYMENT_PENDING" &&
-    state.data.payment !== undefined &&
-    Date.parse(state.data.payment.paymentDueAt) > state.now;
+    pendingPayment !== undefined &&
+    Date.parse(pendingPayment.paymentDueAt) > state.now &&
+    (!seatFull || Boolean(pendingPayment.payerName));
 
   return (
     <PageLayout
@@ -106,7 +112,7 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
           <div className="py-(--spacing-padding-large)">
             <BottomCTA
               primaryAction={{
-                children: "참가하기",
+                children: seatFull ? "입금 안내 보기" : "참가하기",
                 onClick: () =>
                   void navigate(getPaymentPath(applicationId), {
                     state: { fromDetail: true },

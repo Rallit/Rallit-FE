@@ -81,6 +81,15 @@ export function getApplicationSummary(detail: ApplicationDetail): Summary {
         description: "24시간 내로 답변이 올 거예요",
       };
     case "PAYMENT_PENDING":
+      // 임시 문구: 자리가 찬 상태는 시안이 없다.
+      if (detail.payment?.seatAvailable === false) {
+        return {
+          badge: "결제 대기",
+          variant: "neutral",
+          title: "자리가 모두 찼어요",
+          description: "지금은 참가비를 송금하지 마세요",
+        };
+      }
       return {
         badge: "결제 대기",
         variant: "neutral",
