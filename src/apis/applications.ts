@@ -2,6 +2,7 @@ import type {
   ApplicationDetail,
   MyApplication,
   PaymentInfoRequest,
+  PaymentReportResult,
 } from "@/apis/applications.types";
 import { ApiError } from "@/apis/client";
 import { fetchAllPages } from "@/apis/page";
@@ -112,18 +113,16 @@ export async function changeDepositorName(
   );
 }
 
-export async function reportPayment(applicationId: number): Promise<void> {
+export async function reportPayment(
+  applicationId: number,
+): Promise<PaymentReportResult> {
   if (import.meta.env.DEV && authMode === "mock") {
     const { reportMockPayment } = await import("@/mocks/applications");
     return reportMockPayment(applicationId);
   }
 
-  await requestWithAuth(
+  return requestWithAuth<PaymentReportResult>(
     `/api/v1/applications/${applicationId}/report-payment`,
-    {
-      method: "POST",
-      signal: AbortSignal.timeout(10_000),
-      expectResult: false,
-    },
+    { method: "POST", signal: AbortSignal.timeout(10_000) },
   );
 }
