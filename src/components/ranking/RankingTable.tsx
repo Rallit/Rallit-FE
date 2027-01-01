@@ -8,6 +8,7 @@ import type {
 import { DropdownMenu } from "@/components/DropdownMenu";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { Profile } from "@/components/Profile";
+import { formatRankChange } from "@/features/ranking/format";
 import { useRankings } from "@/hooks/useRankings";
 import { useSignedImage } from "@/hooks/useSignedImage";
 import dashedLine from "../../../assets/icons/dashed-line.svg";
@@ -21,13 +22,6 @@ const SORTS: Record<RankingSort, { label: string; description: string }> = {
 
 const strongClass =
   "text-[16px] leading-[normal] font-(--font-weight-semi-bold) text-(color:--fg-neutral-default)";
-
-function formatRankChange(change: number | null) {
-  if (!change) return { text: "–", label: "순위 변동 없음" };
-  return change > 0
-    ? { text: `▲${change}`, label: `${change}계단 상승` }
-    : { text: `▼${-change}`, label: `${-change}계단 하락` };
-}
 
 function RankingRow({
   player,
@@ -100,7 +94,7 @@ function RankingRows({
 
   if (top.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-(--spacing-gap-medium) py-(--spacing-padding-extra-large) text-center">
+      <div className="mt-2 flex flex-col items-center gap-(--spacing-gap-medium) py-(--spacing-padding-extra-large) text-center">
         <img src={emptyIcon} alt="" className="block" />
         <div>
           <p className="typography-label-r-bold m-0 text-(color:--fg-neutral-default)">

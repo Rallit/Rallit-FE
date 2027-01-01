@@ -1,4 +1,5 @@
 import { Outlet, useMatch, useNavigate, useSearchParams } from "react-router";
+import { BottomCTA } from "@/components/BottomCTA";
 import { BottomNav } from "@/components/BottomNav";
 import { FAB } from "@/components/FAB";
 import { Header } from "@/components/Header";
@@ -68,6 +69,17 @@ export function MainTabsLayout() {
               onClick={() => void navigate(HOST_MATCH_NEW_PATH)}
               className="absolute right-4 bottom-[calc(100%+16px)]"
             />
+          )}
+          {isPlayers && playerTab === "ranking" && (
+            <div className="absolute inset-x-0 bottom-full py-(--spacing-padding-large)">
+              {/* 이동할 화면(#197)이 만들어지면 연결합니다. */}
+              <BottomCTA
+                primaryAction={{
+                  children: "랭킹 매치 상대 찾기",
+                  disabled: true,
+                }}
+              />
+            </div>
           )}
           <BottomNav />
         </div>

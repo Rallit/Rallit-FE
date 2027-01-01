@@ -1,5 +1,7 @@
 import { ApiError } from "@/apis/client";
 import type {
+  MyRanking,
+  PreviousRanking,
   RankingPeriod,
   RankingSort,
   Rankings,
@@ -31,6 +33,49 @@ export async function getRankings(
   });
   if (!Array.isArray(result?.players?.items) || !Array.isArray(result.nearMe)) {
     throw new ApiError("protocol", "순위표 응답 형식이 올바르지 않습니다.");
+  }
+  return result;
+}
+
+// 순위표의 정렬과 상관없이 언제나 포인트순 순위입니다.
+export async function getMyRanking(
+  period: RankingPeriod,
+  signal: AbortSignal,
+): Promise<MyRanking> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { createMockMyRanking } = await import("@/mocks/rankings");
+    signal.throwIfAborted();
+    return createMockMyRanking(period);
+  }
+
+  const result = await requestWithAuth<MyRanking>(
+    `/api/v1/rankings/me?period=${period}`,
+    { signal },
+  );
+  if (!Number.isSafeInteger(result?.points)) {
+    throw new ApiError("protocol", "내 순위 응답 형식이 올바르지 않습니다.");
+  }
+  return result;
+}
+
+export async function getLastWeekRanking(
+  signal: AbortSignal,
+): Promise<PreviousRanking> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { mockLastWeekRanking } = await import("@/mocks/rankings");
+    signal.throwIfAborted();
+    return mockLastWeekRanking;
+  }
+
+  const result = await requestWithAuth<PreviousRanking>(
+    "/api/v1/rankings/previous?period=WEEK",
+    { signal },
+  );
+  if (!result) {
+    throw new ApiError(
+      "protocol",
+      "지난주 순위 응답 형식이 올바르지 않습니다.",
+    );
   }
   return result;
 }

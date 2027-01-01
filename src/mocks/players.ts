@@ -1,5 +1,6 @@
 import type { MatchListItem } from "@/apis/matches.types";
 import type {
+  FavoritePlayer,
   Player,
   PlayerFilter,
   PlayerListPage,
@@ -48,6 +49,25 @@ export const mockRecentPlayers: RecentPlayer[] = [
     proposalAvailable: true,
   },
 ];
+
+// 상태 한 줄의 다섯 가지 모습(연승, 상승, 하락, 순위, 순위 없음)을 모두 볼 수 있습니다.
+export const mockFavoritePlayers: FavoritePlayer[] = (
+  [
+    ["하린", 1, 1, 4],
+    ["민준", 2, -1, 1],
+    ["예준", 3, 0, 1],
+    ["지우", 4, 2, 0],
+    ["주말마다 테니스 치는 사람", 15, null, 0],
+    ["은구", null, null, 0],
+  ] as const
+).map(([nickname, rank, rankChange, winStreak], index) => ({
+  userId: 301 + index,
+  nickname,
+  profileImageUrl: null,
+  rank,
+  rankChange,
+  winStreak,
+}));
 
 export function createMockPlayerPage(
   filter: PlayerFilter,

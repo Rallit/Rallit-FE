@@ -1,0 +1,6 @@
+export function formatRankChange(change: number | null) {
+  if (!change) return { text: "–", label: "순위 변동 없음" };
+  return change > 0
+    ? { text: `▲${change}`, label: `${change}계단 상승` }
+    : { text: `▼${-change}`, label: `${-change}계단 하락` };
+}

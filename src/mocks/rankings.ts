@@ -1,4 +1,6 @@
 import type {
+  MyRanking,
+  PreviousRanking,
   RankingPeriod,
   RankingPlayer,
   RankingSort,
@@ -42,10 +44,10 @@ const entries: Record<RankingPeriod, Entry[]> = {
   ],
 };
 
-export function createMockRankings(
+function rankPlayers(
   period: RankingPeriod,
   sort: RankingSort,
-): Rankings {
+): RankingPlayer[] {
   const players = entries[period].map(
     ([nickname, ntrp, wins, losses, points, rankChange], index) => ({
       userId: nickname === "나" ? MY_ID : 201 + index,
@@ -63,15 +65,45 @@ export function createMockRankings(
   players.sort((a, b) => amountOf(b) - amountOf(a) || b.points - a.points);
 
   // 서버처럼 점수나 경기 수가 같으면 순위도 같게 매깁니다.
-  const ranked = players.map((player) => ({
+  return players.map((player) => ({
     ...player,
     rank:
       players.findIndex((other) => amountOf(other) === amountOf(player)) + 1,
   }));
+}
+
+export function createMockRankings(
+  period: RankingPeriod,
+  sort: RankingSort,
+): Rankings {
+  const ranked = rankPlayers(period, sort);
   const mine = ranked.findIndex((player) => player.userId === MY_ID);
 
   return {
+    remainingDays: 3,
     players: { items: ranked.slice(0, 4) },
     nearMe: mine < 0 ? [] : ranked.slice(Math.max(0, mine - 1), mine + 2),
   };
 }
+
+export function createMockMyRanking(period: RankingPeriod): MyRanking {
+  const ranked = rankPlayers(period, "POINTS");
+  const mine = ranked.findIndex((player) => player.userId === MY_ID);
+  const { rank, rankChange, points, wins, losses } = ranked[mine];
+
+  return {
+    rank,
+    rankChange,
+    points,
+    wins,
+    losses,
+    winRate: Math.round((wins / (wins + losses)) * 100),
+    matchCount: wins + losses,
+    pointsToNextRank: mine === 0 ? null : ranked[mine - 1].points - points,
+  };
+}
+
+export const mockLastWeekRanking: PreviousRanking = {
+  winner: { nickname: "하린", points: 16 },
+  me: { rank: 12, points: 7 },
+};
