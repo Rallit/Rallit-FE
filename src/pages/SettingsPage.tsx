@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Header } from "@/components/Header";
 import { TextButton } from "@/components/TextButton";
 import { PageLayout } from "@/components/layout/PageLayout";
@@ -11,11 +11,19 @@ import notificationIcon from "../../assets/icons/notification.svg";
 
 // 연결할 화면이 정해지기 전까지는 누를 수 없는 항목으로 둡니다.
 const menus = [
-  { label: "내 계정", icon: accountIcon, hasDetail: true },
+  {
+    label: "내 계정",
+    icon: accountIcon,
+    hasDetail: true,
+    to: "/my/settings/account",
+  },
   { label: "알림 설정", icon: notificationIcon, hasDetail: true },
   { label: "문의하기", icon: chatIcon, hasDetail: false },
   { label: "이용안내", icon: infoIcon, hasDetail: true },
 ];
+
+const rowStyle =
+  "flex items-center justify-between py-(--spacing-padding-medium)";
 
 export default function SettingsPage() {
   const navigate = useNavigate();
@@ -32,28 +40,45 @@ export default function SettingsPage() {
       header={<Header variant="subpage" title="설정" onBack={goBack} />}
     >
       <ul className="m-0 flex list-none flex-col gap-(--spacing-gap-small) p-0 pt-5">
-        {menus.map(({ label, icon, hasDetail }) => (
-          <li
-            key={label}
-            className="flex items-center justify-between py-(--spacing-padding-medium)"
-          >
-            <span className="flex items-center gap-(--spacing-gap-medium)">
-              <img src={icon} alt="" width={24} height={24} className="block" />
-              <span className="typography-body-regular text-(color:--fg-neutral-default)">
-                {label}
+        {menus.map(({ label, icon, hasDetail, to }) => {
+          const content = (
+            <>
+              <span className="flex items-center gap-(--spacing-gap-medium)">
+                <img
+                  src={icon}
+                  alt=""
+                  width={24}
+                  height={24}
+                  className="block"
+                />
+                <span className="typography-body-regular text-(color:--fg-neutral-default)">
+                  {label}
+                </span>
               </span>
-            </span>
-            {hasDetail && (
-              <img
-                src={forwardIcon}
-                alt=""
-                width={20}
-                height={20}
-                className="block"
-              />
-            )}
-          </li>
-        ))}
+              {hasDetail && (
+                <img
+                  src={forwardIcon}
+                  alt=""
+                  width={20}
+                  height={20}
+                  className="block"
+                />
+              )}
+            </>
+          );
+
+          return (
+            <li key={label}>
+              {to ? (
+                <Link to={to} className={`no-underline ${rowStyle}`}>
+                  {content}
+                </Link>
+              ) : (
+                <div className={rowStyle}>{content}</div>
+              )}
+            </li>
+          );
+        })}
       </ul>
       <TextButton
         label="로그아웃"
