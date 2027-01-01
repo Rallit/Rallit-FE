@@ -99,7 +99,12 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const failureCopy = loginFailureCopy[loginFailure ?? "login_failed"];
 
   return (
-    <main className="box-border mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-(--common-black) pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pb-[calc(max(env(safe-area-inset-bottom,0px),34px)+18px)] pl-[env(safe-area-inset-left,0px)]">
+    <main className="login-page box-border mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-(--common-black) pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pb-[calc(max(env(safe-area-inset-bottom,0px),34px)+18px)] pl-[env(safe-area-inset-left,0px)]">
+      {/* iOS 홈 화면 앱은 화면 맨 위에 고정된 요소의 색으로 상태 표시줄을 칠한다. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 mx-auto h-3 max-w-[480px] bg-(--common-black)"
+      />
       <p role="status" className="sr-only">
         {loadingProvider
           ? "로그인 처리 중…"
