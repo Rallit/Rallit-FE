@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 import type { ReceivedProposal } from "@/apis/proposals.types";
 import { Dialog } from "@/components/Dialog";
 import { Header } from "@/components/Header";
@@ -98,6 +98,10 @@ export default function ReceivedProposalPage() {
       }}
     />
   );
+
+  if (!Number.isSafeInteger(proposalId) || proposalId <= 0) {
+    return <Navigate to={RECEIVED_PROPOSALS_PATH} replace />;
+  }
 
   if (!proposal) {
     return (
