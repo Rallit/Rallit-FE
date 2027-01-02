@@ -5,7 +5,7 @@ type PaymentStatusCardProps = {
   title: string;
   // strong은 금액처럼 크게 보여줄 값에 쓴다.
   rows: { label: string; value: ReactNode; strong?: boolean }[];
-  notice: string;
+  notice?: string;
   // 상자 아래쪽에 두는 버튼
   children?: ReactNode;
 };
@@ -37,11 +37,15 @@ export function PaymentStatusCard({
             </div>
           ))}
         </dl>
-        <hr className="m-0 h-px border-0 bg-(--border-neutral-default)" />
-        <p className="typography-caption-r-regular m-0 flex items-center gap-(--spacing-gap-small) break-keep text-(color:--fg-accent-default)">
-          <img src={noticeIcon} alt="" className="block shrink-0" />
-          {notice}
-        </p>
+        {notice && (
+          <>
+            <hr className="m-0 h-px border-0 bg-(--border-neutral-default)" />
+            <p className="typography-caption-r-regular m-0 flex items-center gap-(--spacing-gap-small) break-keep text-(color:--fg-accent-default)">
+              <img src={noticeIcon} alt="" className="block shrink-0" />
+              {notice}
+            </p>
+          </>
+        )}
         {children}
       </div>
     </section>

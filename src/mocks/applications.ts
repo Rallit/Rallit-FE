@@ -167,6 +167,22 @@ const mockClosedApplications: MyApplication[] = [
     courtName: "효창공원 테니스장",
   }),
   createApplication({
+    applicationId: 208,
+    applicationStatus: "EXPIRED",
+    matchId: 21,
+    startsAt: mockDateTime(2, 12),
+    closedAt: mockDateTime(-2, 15),
+    courtName: "잠실 테니스장",
+  }),
+  createApplication({
+    applicationId: 209,
+    applicationStatus: "EXPIRED",
+    matchId: 22,
+    startsAt: mockDateTime(2, 20),
+    closedAt: mockDateTime(-2, 14),
+    courtName: "장충 테니스장",
+  }),
+  createApplication({
     applicationId: 203,
     applicationStatus: "CANCELED",
     cancelReason: "SCHEDULE_CONFLICT",
@@ -212,11 +228,13 @@ const mockExpirations = new Map<
     205,
     {
       reason: "RECRUITMENT_FILLED_AFTER_REPORT",
-      paymentReportedAt: mockDateTime(-2, 18),
+      paymentReportedAt: mockDateTime(-2, 14),
     },
   ],
   [206, { reason: "ACCEPT_DUE_PASSED" }],
   [207, { reason: "PAYMENT_DUE_PASSED" }],
+  [208, { reason: "CONFIRMED_WITH_CURRENT_PLAYERS" }],
+  [209, { reason: "PAYMENT_NOT_RECEIVED" }],
 ]);
 
 function toDetail(item: MyApplication): ApplicationDetail {
@@ -236,7 +254,10 @@ function toDetail(item: MyApplication): ApplicationDetail {
     status,
     appliedAt: item.appliedAt,
     ...(item.applicationId === 109 && { proposedAt: item.appliedAt }),
-    ...(accepted && { acceptedAt: mockDateTime(-1, 12) }),
+    // 만료된 신청은 만료 시각(2일 전)보다 먼저 수락한 것으로 둔다.
+    ...(accepted && {
+      acceptedAt: mockDateTime(status === "EXPIRED" ? -2 : -1, 12),
+    }),
     ...(status === "CONFIRMED" && {
       paymentConfirmedAt: mockDateTime(-1, 15),
       participants: [

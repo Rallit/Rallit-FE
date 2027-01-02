@@ -23,9 +23,12 @@ import {
   getApplicationSteps,
   getApplicationSummary,
   getCancelErrorMessage,
+  getExpireReasonLabel,
+  getExpiryNotice,
   getPaymentPath,
   isAwaitingDeposit,
   isCanceledByHost,
+  isExpiredBeforeReport,
 } from "@/features/match-schedule/applicationDetail";
 import {
   clearPaymentNotice,
@@ -231,10 +234,13 @@ function ApplicationDetailView({
   onCancel,
 }: ApplicationDetailViewProps) {
   const navigate = useNavigate();
-  const { match, host, payment, status } = detail;
+  const { match, host, payment, status, expiration } = detail;
   const summary = getApplicationSummary(detail);
   const steps = getApplicationSteps(detail);
   const awaitingDeposit = isAwaitingDeposit(detail);
+  const expiryNotice = getExpiryNotice(detail);
+  const expireReason = expiration && getExpireReasonLabel(expiration.reason);
+  const expiredBeforeReport = isExpiredBeforeReport(detail);
   const remaining =
     status === "PAYMENT_PENDING" && payment && !awaitingDeposit
       ? formatRemaining(payment.paymentDueAt, now)
@@ -317,6 +323,46 @@ function ApplicationDetailView({
           ]}
           notice="입금 확인이 완료될 때까지 중복 입금하지 않도록 주의해 주세요"
         />
+      )}
+
+      {expiryNotice === "refund" && (
+        <PaymentStatusCard
+          title="환불 안내"
+          rows={[
+            {
+              label: "환불 예정 금액",
+              value: formatFee(match.paymentAmount),
+            },
+            { label: "환불 사유", value: expireReason },
+          ]}
+          notice="실제 입금 내역이 확인되면 등록된 환불 계좌로 환불해 드려요"
+        />
+      )}
+
+      {expiryNotice === "expired" && (
+        <div className="grid gap-(--spacing-gap-medium)">
+          <PaymentStatusCard
+            title="신청 만료 안내"
+            rows={[
+              { label: "만료 사유", value: expireReason },
+              ...(expiredBeforeReport
+                ? [{ label: "입금 상태", value: "입금 확인 요청 없음" }]
+                : []),
+            ]}
+            notice={
+              expiredBeforeReport
+                ? "참가비를 더 이상 입금하지 않아도 돼요"
+                : undefined
+            }
+          />
+          {/* 임시: 카카오 채널 주소가 생기면 [이미 입금하셨나요?]로 바꾼다. */}
+          {detail.acceptedAt && (
+            <p className="typography-caption-r-regular m-0 break-keep text-(color:--fg-neutral-tertiary)">
+              송금하셨는데 환불 안내를 받지 못했다면 랠릿 카카오 채널로 문의해
+              주세요.
+            </p>
+          )}
+        </div>
       )}
 
       {isCanceledByHost(detail) && match.cancellation && (

@@ -101,7 +101,12 @@ function EndedRow({ application }: { application: EndedApplication }) {
     </>
   );
 
-  if (application.cancelReason !== "MATCH_CANCELED") {
+  // 상세 시안이 있는 신청만 연결한다.
+  const linked =
+    application.applicationStatus === "EXPIRED" ||
+    application.cancelReason === "MATCH_CANCELED";
+
+  if (!linked) {
     return <div className={className}>{content}</div>;
   }
 
