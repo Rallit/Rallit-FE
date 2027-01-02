@@ -51,8 +51,14 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
   const { state, canceling, retry, cancel } =
     useApplicationDetail(applicationId);
   const [dialogOpen, setDialogOpen] = useState(false);
-  // 결제 화면에서 돌아온 이유가 있으면 토스트로 보여준다.
-  const [errorMessage, setErrorMessage] = useState(peekPaymentNotice);
+  // 결제 화면에서 돌아온 이유가 있으면 토스트나 알림창으로 보여준다.
+  const [paymentNotice] = useState(peekPaymentNotice);
+  const [errorMessage, setErrorMessage] = useState(
+    paymentNotice?.type === "toast" ? paymentNotice.message : null,
+  );
+  const [alert, setAlert] = useState(
+    paymentNotice?.type === "dialog" ? paymentNotice : null,
+  );
   useEffect(clearPaymentNotice, []);
 
   const mountedRef = useRef(false);
@@ -170,6 +176,15 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
           if (!canceling) setDialogOpen(false);
         }}
         onConfirm={() => void confirmCancel()}
+      />
+      <Dialog
+        variant="alert"
+        open={alert !== null}
+        title={alert?.title ?? ""}
+        description={alert?.description}
+        truncateDescription={false}
+        confirmLabel="확인"
+        onConfirm={() => setAlert(null)}
       />
     </PageLayout>
   );

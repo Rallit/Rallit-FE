@@ -28,10 +28,11 @@ import { getApplicationDetailPath } from "@/features/match-schedule/applicationD
 import {
   formatFee,
   formatPhone,
-  getPaymentClosedMessage,
+  getPaymentClosedNotice,
   isValidPhone,
   setPaymentNotice,
   toPhoneDigits,
+  type PaymentNotice,
 } from "@/features/match-schedule/payment";
 import { useApplicationDetail } from "@/hooks/useApplicationDetail";
 import { useIsPageScrolled } from "@/hooks/useIsPageScrolled";
@@ -97,8 +98,8 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
     else backToDetail();
   }
 
-  function leaveWithNotice(message: string) {
-    setPaymentNotice(message);
+  function leaveWithNotice(notice: PaymentNotice) {
+    setPaymentNotice(notice);
     backToDetail();
   }
 
@@ -108,7 +109,7 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
 
   useEffect(() => {
     if (!closed) return;
-    setPaymentNotice("신청 상태가 바뀌었어요");
+    setPaymentNotice({ type: "toast", message: "신청 상태가 바뀌었어요" });
     backToDetail();
     // 상태가 바뀐 순간에만 이동한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -137,9 +138,14 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
       setSubmitting(false);
     } catch (error) {
       if (!mountedRef.current) return;
-      const closedMessage = getPaymentClosedMessage(error);
-      if (closedMessage) {
-        leaveWithNotice(closedMessage);
+      const closedNotice = getPaymentClosedNotice(error);
+      if (closedNotice) {
+        // 계좌를 보기 전이라 문의 안내 없이 토스트로 알린다.
+        leaveWithNotice(
+          closedNotice.type === "dialog"
+            ? { type: "toast", message: closedNotice.title }
+            : closedNotice,
+        );
         return;
       }
       setErrorMessage("처리하지 못했어요. 다시 시도해주세요");
@@ -164,6 +170,10 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
         onReported={backToDetail}
         onRefresh={refresh}
         onClosed={leaveWithNotice}
+        onInfoRequired={() => {
+          setErrorMessage("결제 정보를 먼저 입력해주세요");
+          refresh();
+        }}
       />
     );
   }

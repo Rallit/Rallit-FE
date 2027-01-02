@@ -124,6 +124,10 @@ export function getApplicationSummary(detail: ApplicationDetail): Summary {
         badge: "만료",
         variant: "neutral",
         title: "만료된 신청이에요",
+        // 수락된 뒤 만료됐으면 송금했을 수 있다.
+        description: detail.acceptedAt
+          ? "송금하셨는데 환불 안내를 받지 못했다면 랠릿 카카오 채널로 문의해 주세요."
+          : undefined,
       };
     case "CANCELED":
       return isCanceledByHost(detail)

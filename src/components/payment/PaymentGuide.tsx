@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { reportPayment } from "@/apis/applications";
 import type { ApplicationPayment } from "@/apis/applications.types";
+import { ApiError } from "@/apis/client";
 import { Badge } from "@/components/Badge";
 import { BottomCTA } from "@/components/BottomCTA";
 import { Header } from "@/components/Header";
@@ -11,7 +12,9 @@ import { Toast } from "@/components/Toast";
 import {
   formatDueDateTime,
   formatFee,
-  getPaymentClosedMessage,
+  getPaymentClosedNotice,
+  SEAT_TAKEN_NOTICE,
+  type PaymentNotice,
 } from "@/features/match-schedule/payment";
 import copyIcon from "../../../assets/icons/copy.svg";
 import editIcon from "../../../assets/icons/edit.svg";
@@ -25,7 +28,8 @@ type PaymentGuideProps = {
   onClose: () => void;
   onReported: () => void;
   onRefresh: () => void;
-  onClosed: (message: string) => void;
+  onClosed: (notice: PaymentNotice) => void;
+  onInfoRequired: () => void;
 };
 
 const labelClass =
@@ -39,6 +43,7 @@ export function PaymentGuide({
   onReported,
   onRefresh,
   onClosed,
+  onInfoRequired,
 }: PaymentGuideProps) {
   const [editing, setEditing] = useState(false);
   // 저장한 뒤 다시 조회에 실패해도 바뀐 입금자명을 보여준다.
@@ -77,14 +82,21 @@ export function PaymentGuide({
     setSubmitting(true);
     setToast(undefined);
     try {
-      await reportPayment(applicationId);
+      const { status } = await reportPayment(applicationId);
       // 응답 전에 화면을 벗어났으면 이동시키지 않는다.
-      if (mountedRef.current) onReported();
+      if (!mountedRef.current) return;
+      if (status === "EXPIRED") onClosed(SEAT_TAKEN_NOTICE);
+      else onReported();
     } catch (error) {
       if (!mountedRef.current) return;
-      const closedMessage = getPaymentClosedMessage(error);
-      if (closedMessage) {
-        onClosed(closedMessage);
+      const closedNotice = getPaymentClosedNotice(error);
+      if (closedNotice) {
+        onClosed(closedNotice);
+        return;
+      }
+      if (error instanceof ApiError && error.code === "PAYMENT_INFO_REQUIRED") {
+        setSubmitting(false);
+        onInfoRequired();
         return;
       }
       setToast({
