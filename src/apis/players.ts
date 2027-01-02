@@ -124,6 +124,7 @@ async function requestFavoriteChange(userId: number, favorite: boolean) {
   await requestWithAuth(`/api/v1/users/me/favorite-players/${userId}`, {
     method: favorite ? "PUT" : "DELETE",
     expectResult: false,
+    signal: AbortSignal.timeout(10_000),
   });
 }
 
