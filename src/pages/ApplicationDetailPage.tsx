@@ -405,12 +405,13 @@ function ApplicationDetailView({
 
       {status === "CONFIRMED" && (
         <details open className="group">
-          <summary className="typography-label-l-medium flex cursor-pointer list-none items-center justify-between text-(color:--fg-neutral-secondary) [&::-webkit-details-marker]:hidden">
+          <summary className="typography-body-medium flex cursor-pointer list-none items-center justify-between text-(color:--fg-neutral-secondary) [&::-webkit-details-marker]:hidden">
             취소 환불 규정
-            <img
-              src={chevronIcon}
-              alt=""
-              className="block group-open:rotate-180"
+            {/* 아이콘 파일은 Select와 함께 써서 색은 여기서만 입힌다. */}
+            <span
+              aria-hidden="true"
+              className="block size-6 bg-(--fg-neutral-secondary) group-open:rotate-180"
+              style={{ mask: `url("${chevronIcon}") center no-repeat` }}
             />
           </summary>
           <p className="typography-caption-r-regular m-0 mt-3 rounded-(--radius-small) bg-(--bg-neutral-weak) px-(--spacing-padding-medium) py-(--spacing-padding-large) text-(color:--fg-neutral-secondary)">

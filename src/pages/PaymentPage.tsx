@@ -206,7 +206,7 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
             </div>
           )}
 
-          <Section title="매치 정보">
+          <Section title="매치 정보" tight>
             <MatchSummary match={payable.match} />
           </Section>
 
@@ -373,13 +373,14 @@ function MatchSummary({ match }: { match: ApplicationDetail["match"] }) {
 type SectionProps = {
   title?: string;
   divided?: boolean;
+  tight?: boolean;
   children: React.ReactNode;
 };
 
-function Section({ title, divided, children }: SectionProps) {
+function Section({ title, divided, tight, children }: SectionProps) {
   return (
     <section
-      className={`grid gap-(--spacing-gap-large) py-(--spacing-padding-large-plus) ${divided ? "-mx-(--unit-16) border-0 border-t-8 border-solid border-(--border-neutral-weak) px-(--unit-16)" : ""}`}
+      className={`grid py-(--spacing-padding-large-plus) ${tight ? "gap-(--spacing-gap-small)" : "gap-(--spacing-gap-large)"} ${divided ? "-mx-(--unit-16) border-0 border-t-8 border-solid border-(--border-neutral-weak) px-(--unit-16)" : ""}`}
     >
       {title && <h2 className="typography-body-bold m-0">{title}</h2>}
       {children}

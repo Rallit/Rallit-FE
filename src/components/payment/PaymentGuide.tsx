@@ -135,7 +135,7 @@ export function PaymentGuide({
         </div>
       }
     >
-      <div className="grid gap-(--spacing-gap-extra-large) py-(--spacing-padding-large-plus)">
+      <div className="grid gap-(--spacing-gap-extra-large) pt-(--unit-32) pb-(--spacing-padding-large-plus)">
         <div className="grid justify-items-center gap-(--spacing-gap-medium) text-center">
           <span className="grid size-10 place-items-center rounded-(--radius-medium) bg-(--bg-neutral-weak)">
             <img src={receiptIcon} alt="" className="block" />
@@ -153,88 +153,98 @@ export function PaymentGuide({
           </div>
         </div>
 
-        <div className="grid gap-(--unit-16) rounded-(--radius-medium) bg-(--bg-neutral-weak) p-(--spacing-padding-large)">
-          <div className="grid gap-(--spacing-gap-micro)">
-            <div className="flex items-center justify-between">
-              <p className={labelClass}>
-                {seatFull ? "참가비" : "입금할 금액"}
+        <div className="grid gap-(--spacing-gap-medium)">
+          <div className="grid gap-(--unit-16) rounded-(--radius-medium) bg-(--bg-neutral-weak) p-(--spacing-padding-large)">
+            <div className="grid gap-(--spacing-gap-micro)">
+              <div className="flex items-center justify-between">
+                <p className={labelClass}>
+                  {seatFull ? "참가비" : "입금할 금액"}
+                </p>
+                <Badge variant={seatFull ? "neutral" : "blue"} fitContent>
+                  {seatFull ? "자리 마감" : "입금 대기 중"}
+                </Badge>
+              </div>
+              <p className="typography-headline-bold m-0">
+                {formatFee(amount)}
               </p>
-              <Badge variant={seatFull ? "neutral" : "blue"}>
-                {seatFull ? "자리 마감" : "입금 대기 중"}
-              </Badge>
             </div>
-            <p className="typography-headline-bold m-0">{formatFee(amount)}</p>
-          </div>
-          <hr className={dividerClass} />
-          {seatFull ? null : hasAccount ? (
-            <>
-              <dl className="m-0 grid gap-(--spacing-gap-small)">
-                <div className="grid gap-(--spacing-gap-micro)">
-                  <dt className={labelClass}>예금주</dt>
-                  <dd className="typography-headline-bold m-0 wrap-anywhere">
-                    {accountHolder}
-                  </dd>
-                </div>
-                <div className="grid gap-(--spacing-gap-micro)">
-                  <dt className={labelClass}>입금 계좌</dt>
-                  <dd className="m-0 flex flex-wrap items-center justify-between gap-x-(--spacing-gap-small)">
-                    <span className="typography-headline-bold">{bankName}</span>
-                    <span className="typography-body-bold wrap-anywhere">
-                      {accountNumber}
-                    </span>
-                  </dd>
-                </div>
-              </dl>
-              <button
-                type="button"
-                onClick={() => void copyAccount()}
-                className="typography-label-r-medium flex w-full cursor-pointer items-center justify-center gap-(--spacing-gap-small) rounded-(--radius-small) border border-solid border-(--border-neutral-default) bg-transparent py-(--spacing-padding-small) text-(color:--fg-neutral-default)"
-              >
-                <img src={copyIcon} alt="" className="block" />
-                계좌번호 복사
-              </button>
-            </>
-          ) : (
-            // 임시 문구: 계좌가 없을 때의 시안이 없다.
-            <p role="alert" className={`${labelClass} break-keep`}>
-              입금 계좌를 불러올 수 없어요. 잠시 후 다시 확인해주세요.
-            </p>
-          )}
-          {!seatFull && <hr className={dividerClass} />}
-          <dl className="typography-label-r-medium m-0 grid gap-(--spacing-gap-small)">
-            <div className="flex items-center justify-between gap-(--spacing-gap-small)">
-              <dt className="text-(color:--fg-neutral-tertiary)">입금자명</dt>
-              <dd className="m-0 flex min-w-0 items-center gap-(--spacing-gap-micro)">
-                <span className="wrap-anywhere">{depositorName}</span>
+            <hr className={dividerClass} />
+            {seatFull ? null : hasAccount ? (
+              <>
+                <dl className="m-0 grid gap-(--spacing-gap-small)">
+                  <div className="grid gap-(--spacing-gap-micro)">
+                    <dt className={labelClass}>예금주</dt>
+                    <dd className="typography-headline-bold m-0 wrap-anywhere">
+                      {accountHolder}
+                    </dd>
+                  </div>
+                  <div className="grid gap-(--spacing-gap-micro)">
+                    <dt className={labelClass}>입금 계좌</dt>
+                    <dd className="m-0 flex flex-wrap items-center justify-between gap-x-(--spacing-gap-small)">
+                      <span className="typography-headline-bold">
+                        {bankName}
+                      </span>
+                      <span className="typography-body-bold wrap-anywhere">
+                        {accountNumber}
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
                 <button
                   type="button"
-                  aria-label="입금자명 수정"
-                  onClick={() => setEditing(true)}
-                  className="grid size-5 cursor-pointer place-items-center border-0 bg-transparent p-0"
+                  onClick={() => void copyAccount()}
+                  className="typography-label-r-medium flex w-full cursor-pointer items-center justify-center gap-(--spacing-gap-small) rounded-(--radius-small) border border-solid border-(--border-neutral-default) bg-transparent py-(--spacing-padding-small) text-(color:--fg-neutral-default)"
                 >
-                  <img src={editIcon} alt="" className="block" />
+                  <img src={copyIcon} alt="" className="block" />
+                  계좌번호 복사
                 </button>
-              </dd>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-(--spacing-gap-small)">
-              <dt className="text-(color:--fg-neutral-tertiary)">입금 기한</dt>
-              <dd className="m-0">{formatDueDateTime(payment.paymentDueAt)}</dd>
-            </div>
-          </dl>
-        </div>
+              </>
+            ) : (
+              // 임시 문구: 계좌가 없을 때의 시안이 없다.
+              <p role="alert" className={`${labelClass} break-keep`}>
+                입금 계좌를 불러올 수 없어요. 잠시 후 다시 확인해주세요.
+              </p>
+            )}
+            {!seatFull && <hr className={dividerClass} />}
+            <dl className="typography-label-r-medium m-0 grid gap-(--spacing-gap-small)">
+              <div className="flex items-center justify-between gap-(--spacing-gap-small)">
+                <dt className="text-(color:--fg-neutral-tertiary)">입금자명</dt>
+                <dd className="m-0 flex min-w-0 items-center gap-(--spacing-gap-micro)">
+                  <span className="wrap-anywhere">{depositorName}</span>
+                  <button
+                    type="button"
+                    aria-label="입금자명 수정"
+                    onClick={() => setEditing(true)}
+                    className="grid size-5 cursor-pointer place-items-center border-0 bg-transparent p-0"
+                  >
+                    <img src={editIcon} alt="" className="block" />
+                  </button>
+                </dd>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-x-(--spacing-gap-small)">
+                <dt className="text-(color:--fg-neutral-tertiary)">
+                  입금 기한
+                </dt>
+                <dd className="m-0">
+                  {formatDueDateTime(payment.paymentDueAt)}
+                </dd>
+              </div>
+            </dl>
+          </div>
 
-        {seatFull ? (
-          // 임시 문구
-          <PaymentInfoBox
-            title="이미 송금하셨나요?"
-            description="아래 버튼을 눌러주세요. 입금 내역을 확인한 뒤 참가비 전액을 환불해 드려요."
-          />
-        ) : (
-          <PaymentInfoBox
-            title="입금 전 확인해 주세요"
-            description="등록한 입금자명과 실제 송금 시 표시되는 이름이 같아야 입금 확인이 가능해요."
-          />
-        )}
+          {seatFull ? (
+            // 임시 문구
+            <PaymentInfoBox
+              title="이미 송금하셨나요?"
+              description="아래 버튼을 눌러주세요. 입금 내역을 확인한 뒤 참가비 전액을 환불해 드려요."
+            />
+          ) : (
+            <PaymentInfoBox
+              title="입금 전 확인해 주세요"
+              description="등록한 입금자명과 실제 송금 시 표시되는 이름이 같아야 입금 확인이 가능해요."
+            />
+          )}
+        </div>
       </div>
 
       {editing && (
