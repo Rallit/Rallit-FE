@@ -5,11 +5,8 @@ import { FilterChip } from "@/components/FilterChip";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
-import { HostedMatchesSheet } from "@/components/players/HostedMatchesSheet";
-import { PlayerProfileSheet } from "@/components/players/PlayerProfileSheet";
-import { ProposalSheet } from "@/components/players/ProposalSheet";
+import { PlayerSheets } from "@/components/players/PlayerSheets";
 import { ProfileCard } from "@/components/ProfileCard";
-import { Toast } from "@/components/Toast";
 import { formatExperience } from "@/features/match-detail/format";
 import {
   createPlayerFilter,
@@ -22,7 +19,6 @@ import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { usePlayers } from "@/hooks/usePlayers";
 import { useRecentPlayers } from "@/hooks/useRecentPlayers";
 import { useSignedImage } from "@/hooks/useSignedImage";
-import warningIcon from "../../assets/icons/toast-warning-round.svg";
 import profilePlaceholder from "../../assets/images/host-applicant-placeholder.png";
 
 const chips: { value: RecommendChip; label: string }[] = [
@@ -115,17 +111,7 @@ export default function PlayerSearchPage() {
       (location.state as { selectedChips?: RecommendChip[] } | null)
         ?.selectedChips ?? [],
   );
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [toast, setToast] = useState<{
-    message: string;
-    icon?: string;
-  } | null>(null);
-  // 프로필은 주소의 player, 제안 화면은 proposal, 호스팅 매치는 hosted 값으로 열어
-  // 기기의 뒤로 가기로도 닫힙니다.
-  const playerId = Number(searchParams.get("player"));
-  const recipientId = Number(searchParams.get("proposal"));
-  const profileOpen = Number.isSafeInteger(playerId) && playerId > 0;
-  const hostedOpen = profileOpen && searchParams.has("hosted");
+  const [, setSearchParams] = useSearchParams();
   const recentPlayers = useRecentPlayers();
   const { players, hasNext, status, loadMore } = usePlayers(
     createPlayerFilter(selectedChips, profile),
@@ -134,10 +120,10 @@ export default function PlayerSearchPage() {
   const autoLoad = status === "success" && hasNext;
   const sentinel = useInfiniteScroll(autoLoad, loadMore);
 
-  const goBack = (fallback: string, steps = 1) => {
+  const goBack = () => {
     const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
-    if (historyIndex && historyIndex >= steps) void navigate(-steps);
-    else void navigate(fallback, { replace: true });
+    if (historyIndex) void navigate(-1);
+    else void navigate("/players", { replace: true });
   };
 
   const openProfile = (player: Player) =>
@@ -150,24 +136,11 @@ export default function PlayerSearchPage() {
         : [...current, chip],
     );
 
-  const toastMessage = (
-    <Toast
-      message={toast?.message ?? null}
-      icon={toast?.icon}
-      onDismiss={() => setToast(null)}
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--unit-16)+env(safe-area-inset-bottom,0px))] z-20 mx-auto box-border flex max-w-[480px] justify-center px-(--unit-16)"
-    />
-  );
-
   return (
     <PageLayout
       background="weak"
       header={
-        <Header
-          variant="subpage"
-          title="플레이어 찾기"
-          onBack={() => goBack("/players")}
-        />
+        <Header variant="subpage" title="플레이어 찾기" onBack={goBack} />
       }
     >
       <div className="grid gap-10 pt-5 pb-12">
@@ -271,63 +244,7 @@ export default function PlayerSearchPage() {
         </section>
       </div>
 
-      {profileOpen && (
-        <PlayerProfileSheet
-          key={`profile-${playerId}`}
-          userId={playerId}
-          onClose={() => goBack("/players/search")}
-          onPropose={() =>
-            setSearchParams({
-              player: String(playerId),
-              proposal: String(playerId),
-            })
-          }
-          onOpenHostedMatches={() =>
-            setSearchParams(
-              { player: String(playerId), hosted: "1" },
-              { state: { selectedChips } },
-            )
-          }
-          onFavoriteFailed={() =>
-            setToast({
-              message: "처리하지 못했어요. 다시 시도해주세요",
-              icon: warningIcon,
-            })
-          }
-        >
-          {toastMessage}
-        </PlayerProfileSheet>
-      )}
-      {/* 프로필 위에 보이도록 프로필 다음에 둡니다. */}
-      {hostedOpen && (
-        <HostedMatchesSheet
-          key={`hosted-${playerId}`}
-          userId={playerId}
-          onClose={() => goBack(`/players/search?player=${playerId}`)}
-        />
-      )}
-      {Number.isSafeInteger(recipientId) && recipientId > 0 && (
-        <ProposalSheet
-          key={recipientId}
-          userId={recipientId}
-          onClose={(sent) =>
-            // 제안을 보냈으면 프로필도 닫고 플레이어 찾기로 돌아갑니다.
-            goBack(
-              sent || !profileOpen
-                ? "/players/search"
-                : `/players/search?player=${playerId}`,
-              sent && profileOpen ? 2 : 1,
-            )
-          }
-          onSent={(nickname) =>
-            setToast({ message: `${nickname}님에게 경기를 제안했어요` })
-          }
-          onFailedAfterClose={(message) =>
-            setToast({ message, icon: warningIcon })
-          }
-        />
-      )}
-      {!profileOpen && toastMessage}
+      <PlayerSheets path="/players/search" pageState={{ selectedChips }} />
     </PageLayout>
   );
 }
