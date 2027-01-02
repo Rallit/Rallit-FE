@@ -74,7 +74,7 @@ export function ApplySheet({ match, onClose, onApplied }: ApplySheetProps) {
               <h3 className="typography-label-r-medium m-0 text-(color:--fg-neutral-default)">
                 취소, 환불 규정
               </h3>
-              <p className="typography-label-r-regular m-0 text-(color:--fg-neutral-secondary)">
+              <p className="typography-label-r-regular m-0 break-keep text-(color:--fg-neutral-secondary)">
                 {REFUND_POLICY.map((line) => (
                   <span key={line} className="block">
                     {line}
