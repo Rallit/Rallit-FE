@@ -51,8 +51,14 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
   const { state, canceling, retry, cancel } =
     useApplicationDetail(applicationId);
   const [dialogOpen, setDialogOpen] = useState(false);
-  // 결제 화면에서 돌아온 이유가 있으면 토스트로 보여준다.
-  const [errorMessage, setErrorMessage] = useState(peekPaymentNotice);
+  // 결제 화면에서 돌아온 이유가 있으면 토스트나 알림창으로 보여준다.
+  const [paymentNotice] = useState(peekPaymentNotice);
+  const [errorMessage, setErrorMessage] = useState(
+    paymentNotice?.type === "toast" ? paymentNotice.message : null,
+  );
+  const [alert, setAlert] = useState(
+    paymentNotice?.type === "dialog" ? paymentNotice : null,
+  );
   useEffect(clearPaymentNotice, []);
 
   const mountedRef = useRef(false);
@@ -92,11 +98,17 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
     state.error instanceof ApiError &&
     state.error.status === 404;
 
+  const pendingPayment =
+    state.status === "success" && state.data.status === "PAYMENT_PENDING"
+      ? state.data.payment
+      : undefined;
+  const seatFull = pendingPayment?.seatAvailable === false;
+  // 자리가 차면 결제 정보를 입력한 사람만 입금 안내를 다시 볼 수 있다.
   const canPay =
     state.status === "success" &&
-    state.data.status === "PAYMENT_PENDING" &&
-    state.data.payment !== undefined &&
-    Date.parse(state.data.payment.paymentDueAt) > state.now;
+    pendingPayment !== undefined &&
+    Date.parse(pendingPayment.paymentDueAt) > state.now &&
+    (!seatFull || Boolean(pendingPayment.payerName));
 
   return (
     <PageLayout
@@ -106,7 +118,7 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
           <div className="py-(--spacing-padding-large)">
             <BottomCTA
               primaryAction={{
-                children: "참가하기",
+                children: seatFull ? "입금 안내 보기" : "참가하기",
                 onClick: () =>
                   void navigate(getPaymentPath(applicationId), {
                     state: { fromDetail: true },
@@ -164,6 +176,15 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
           if (!canceling) setDialogOpen(false);
         }}
         onConfirm={() => void confirmCancel()}
+      />
+      <Dialog
+        variant="alert"
+        open={alert !== null}
+        title={alert?.title ?? ""}
+        description={alert?.description}
+        truncateDescription={false}
+        confirmLabel="확인"
+        onConfirm={() => setAlert(null)}
       />
     </PageLayout>
   );

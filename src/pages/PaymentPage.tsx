@@ -11,6 +11,7 @@ import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { PaymentGuide } from "@/components/payment/PaymentGuide";
+import { PaymentInfoBox } from "@/components/payment/PaymentInfoBox";
 import { SummaryBox } from "@/components/SummaryBox";
 import { TextInputField } from "@/components/TextInputField";
 import { Toast } from "@/components/Toast";
@@ -27,10 +28,11 @@ import { getApplicationDetailPath } from "@/features/match-schedule/applicationD
 import {
   formatFee,
   formatPhone,
-  getPaymentClosedMessage,
+  getPaymentClosedNotice,
   isValidPhone,
   setPaymentNotice,
   toPhoneDigits,
+  type PaymentNotice,
 } from "@/features/match-schedule/payment";
 import { useApplicationDetail } from "@/hooks/useApplicationDetail";
 import { useIsPageScrolled } from "@/hooks/useIsPageScrolled";
@@ -96,8 +98,8 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
     else backToDetail();
   }
 
-  function leaveWithNotice(message: string) {
-    setPaymentNotice(message);
+  function leaveWithNotice(notice: PaymentNotice) {
+    setPaymentNotice(notice);
     backToDetail();
   }
 
@@ -107,7 +109,7 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
 
   useEffect(() => {
     if (!closed) return;
-    setPaymentNotice("신청 상태가 바뀌었어요");
+    setPaymentNotice({ type: "toast", message: "신청 상태가 바뀌었어요" });
     backToDetail();
     // 상태가 바뀐 순간에만 이동한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -136,9 +138,14 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
       setSubmitting(false);
     } catch (error) {
       if (!mountedRef.current) return;
-      const closedMessage = getPaymentClosedMessage(error);
-      if (closedMessage) {
-        leaveWithNotice(closedMessage);
+      const closedNotice = getPaymentClosedNotice(error);
+      if (closedNotice) {
+        // 계좌를 보기 전이라 문의 안내 없이 토스트로 알린다.
+        leaveWithNotice(
+          closedNotice.type === "dialog"
+            ? { type: "toast", message: closedNotice.title }
+            : closedNotice,
+        );
         return;
       }
       setErrorMessage("처리하지 못했어요. 다시 시도해주세요");
@@ -151,6 +158,7 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
     state.error instanceof ApiError &&
     state.error.status === 404;
   const payable = detail && !closed ? detail : null;
+  const seatFull = payable?.payment?.seatAvailable === false;
 
   // 결제 정보를 이미 입력했으면 입금 안내를 보여준다.
   if (payable?.payment?.payerName) {
@@ -162,6 +170,10 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
         onReported={backToDetail}
         onRefresh={refresh}
         onClosed={leaveWithNotice}
+        onInfoRequired={() => {
+          setErrorMessage("결제 정보를 먼저 입력해주세요");
+          refresh();
+        }}
       />
     );
   }
@@ -176,8 +188,10 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
               primaryAction={{
                 type: "submit",
                 form: FORM_ID,
-                children: `${formatFee(payable.payment.amount)} 입금하기`,
-                disabled: !filled || submitting,
+                children: seatFull
+                  ? "자리가 모두 찼어요"
+                  : `${formatFee(payable.payment.amount)} 입금하기`,
+                disabled: seatFull || !filled || submitting,
                 "aria-busy": submitting,
               }}
             />
@@ -187,6 +201,16 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
     >
       {payable ? (
         <form id={FORM_ID} onSubmit={(event) => void submit(event)}>
+          {seatFull && (
+            // 임시 문구
+            <div className="pt-(--spacing-padding-large-plus)">
+              <PaymentInfoBox
+                title="자리가 모두 찼어요"
+                description="지금은 참가비를 송금하지 마세요. 자리가 다시 나면 이어서 진행할 수 있어요."
+              />
+            </div>
+          )}
+
           <Section title="매치 정보">
             <MatchSummary match={payable.match} />
           </Section>

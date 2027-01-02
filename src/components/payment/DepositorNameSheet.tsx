@@ -4,7 +4,10 @@ import { changeDepositorName } from "@/apis/applications";
 import { BottomCTA } from "@/components/BottomCTA";
 import { BottomSheet } from "@/components/BottomSheet";
 import { TextInputField } from "@/components/TextInputField";
-import { getPaymentClosedMessage } from "@/features/match-schedule/payment";
+import {
+  getPaymentClosedNotice,
+  type PaymentNotice,
+} from "@/features/match-schedule/payment";
 
 type DepositorNameSheetProps = {
   applicationId: number;
@@ -12,7 +15,7 @@ type DepositorNameSheetProps = {
   onClose: () => void;
   onChanged: (name: string) => void;
   // 기한이 지났거나 상태가 바뀌어 고칠 수 없을 때
-  onClosed: (message: string) => void;
+  onClosed: (notice: PaymentNotice) => void;
 };
 
 // 임시 화면: 입금자명 수정은 시안이 없다.
@@ -47,8 +50,8 @@ export function DepositorNameSheet({
       dismiss();
     } catch (cause) {
       if (!mountedRef.current) return;
-      const closedMessage = getPaymentClosedMessage(cause);
-      if (closedMessage) onClosed(closedMessage);
+      const closedNotice = getPaymentClosedNotice(cause);
+      if (closedNotice) onClosed(closedNotice);
       else {
         setError("수정하지 못했어요. 다시 시도해주세요");
         setSubmitting(false);

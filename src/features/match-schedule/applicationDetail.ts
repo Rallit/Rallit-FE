@@ -81,6 +81,15 @@ export function getApplicationSummary(detail: ApplicationDetail): Summary {
         description: "24시간 내로 답변이 올 거예요",
       };
     case "PAYMENT_PENDING":
+      // 임시 문구: 자리가 찬 상태는 시안이 없다.
+      if (detail.payment?.seatAvailable === false) {
+        return {
+          badge: "결제 대기",
+          variant: "neutral",
+          title: "자리가 모두 찼어요",
+          description: "지금은 참가비를 송금하지 마세요",
+        };
+      }
       return {
         badge: "결제 대기",
         variant: "neutral",
@@ -115,6 +124,10 @@ export function getApplicationSummary(detail: ApplicationDetail): Summary {
         badge: "만료",
         variant: "neutral",
         title: "만료된 신청이에요",
+        // 수락된 뒤 만료됐으면 송금했을 수 있다.
+        description: detail.acceptedAt
+          ? "송금하셨는데 환불 안내를 받지 못했다면 랠릿 카카오 채널로 문의해 주세요."
+          : undefined,
       };
     case "CANCELED":
       return isCanceledByHost(detail)

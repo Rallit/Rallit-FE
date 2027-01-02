@@ -50,6 +50,13 @@ export type ApplicationPayment = {
   accountNumber?: string;
   accountHolder?: string;
   paymentReportedAt?: string;
+  // 입금 대기일 때만 있다. false면 자리가 모두 찬 상태다.
+  seatAvailable?: boolean;
+};
+
+// 자리를 못 잡아도 성공으로 응답하므로 status로 구분한다.
+export type PaymentReportResult = {
+  status: ApplicationStatus;
 };
 
 export type ApplicationParticipant = {

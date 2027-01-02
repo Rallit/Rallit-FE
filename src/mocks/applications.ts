@@ -95,6 +95,13 @@ const mockApplications: MyApplication[] = [
     startsAt: mockDateTime(6, 14),
     paymentDueAt: mockDateTime(5, 14),
   }),
+  createApplication({
+    applicationId: 108,
+    applicationStatus: "PAYMENT_PENDING",
+    matchId: 16,
+    startsAt: mockDateTime(6, 18),
+    paymentDueAt: mockDateTime(5, 18),
+  }),
 ];
 
 // 서버처럼 최근에 끝난 신청부터 둔다.
@@ -151,18 +158,25 @@ function notFound() {
   });
 }
 
-// 결제 정보를 입력한 신청의 이름과 입금자명
+// 결제 정보를 입력한 신청의 이름과 입금자명. 106은 입력을 마친 상태로 둔다.
 const mockPayers = new Map<
   number,
   { payerName: string; depositorName: string }
->();
+>([[106, { payerName: "홍길동", depositorName: "홍길동" }]]);
+
+// 자리가 찬 신청. 106은 결제 정보 입력 후, 108은 입력 전이다.
+const mockFullSeatIds = new Set([106, 108]);
+// 입금 완료를 알리면 만료되는 신청. 107은 화면을 보는 사이에 자리가 찬다.
+const mockExpiringIds = new Set([106, 107]);
 
 function toDetail(item: MyApplication): ApplicationDetail {
   const status = item.applicationStatus;
   const accepted =
     status === "PAYMENT_PENDING" ||
     status === "PAYMENT_REPORTED" ||
-    status === "CONFIRMED";
+    status === "CONFIRMED" ||
+    // 수락된 뒤 만료된 신청에도 수락 시각이 남는다.
+    status === "EXPIRED";
   const host = { userId: 1, nickname: "호스트 A", profileImageUrl: null };
 
   return {
@@ -219,6 +233,9 @@ function toDetail(item: MyApplication): ApplicationDetail {
         bankName: "카카오뱅크",
         accountNumber: "3333-01-1234567",
         accountHolder: "랠릿",
+        ...(status === "PAYMENT_PENDING" && {
+          seatAvailable: !mockFullSeatIds.has(item.applicationId),
+        }),
         ...mockPayers.get(item.applicationId),
         ...(status === "PAYMENT_REPORTED" && {
           payerName: "홍길동",
@@ -246,7 +263,11 @@ export function getMockApplicationDetail(applicationId: number) {
   return toDetail(item);
 }
 
-export function cancelMockApplication(applicationId: number) {
+// 진행 중인 신청을 끝난 신청으로 옮긴다.
+function closeMockApplication(
+  applicationId: number,
+  applicationStatus: "CANCELED" | "EXPIRED",
+) {
   const index = mockApplications.findIndex(
     (application) => application.applicationId === applicationId,
   );
@@ -255,11 +276,15 @@ export function cancelMockApplication(applicationId: number) {
   const [application] = mockApplications.splice(index, 1);
   mockClosedApplications.unshift({
     ...application,
-    applicationStatus: "CANCELED",
+    applicationStatus,
     cancelReason: null,
     closedAt: new Date().toISOString(),
     paymentDueAt: null,
   });
+}
+
+export function cancelMockApplication(applicationId: number) {
+  closeMockApplication(applicationId, "CANCELED");
 }
 
 function findPaymentPending(applicationId: number) {
@@ -306,5 +331,10 @@ export function changeMockDepositorName(
 export function reportMockPayment(applicationId: number) {
   const item = findPaymentPending(applicationId);
   getMockPayer(applicationId);
+  if (mockExpiringIds.has(applicationId)) {
+    closeMockApplication(applicationId, "EXPIRED");
+    return { status: "EXPIRED" as const };
+  }
   item.applicationStatus = "PAYMENT_REPORTED";
+  return { status: item.applicationStatus };
 }
