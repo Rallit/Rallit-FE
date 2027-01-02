@@ -22,6 +22,7 @@ import {
   formatRemaining,
   getApplicationSteps,
   getApplicationSummary,
+  getCancelCopy,
   getCancelErrorMessage,
   getExpireReasonLabel,
   getExpiryNotice,
@@ -152,6 +153,9 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
     );
   }
 
+  const cancelCopy =
+    state.status === "success" ? getCancelCopy(state.data) : null;
+
   return (
     <PageLayout
       header={<Header variant="subpage" title="현황" onBack={goBack} />}
@@ -193,10 +197,8 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
           state.status === "success" &&
           canCancelApplication(state.data, state.now)
         }
-        title="매치 신청을 취소하시겠어요?"
-        description={
-          "호스트에게 보낸 신청이 삭제돼요.\n모집기간 내에 다시 신청할 수 있어요."
-        }
+        title={cancelCopy?.title ?? ""}
+        description={cancelCopy?.description}
         truncateDescription={false}
         cancelLabel="돌아가기"
         confirmLabel="취소하기"
@@ -242,7 +244,9 @@ function ApplicationDetailView({
   const expireReason = expiration && getExpireReasonLabel(expiration.reason);
   const expiredBeforeReport = isExpiredBeforeReport(detail);
   const remaining =
-    status === "PAYMENT_PENDING" && payment && !awaitingDeposit
+    status === "PAYMENT_PENDING" &&
+    payment &&
+    (!awaitingDeposit || detail.proposedAt)
       ? formatRemaining(payment.paymentDueAt, now)
       : null;
   // 자리를 잡았거나 만료, 호스트 취소로 끝난 신청은 언제든 조회되고
@@ -387,7 +391,7 @@ function ApplicationDetailView({
         />
         {canCancelApplication(detail, now) && (
           <TextButton
-            label="신청 취소"
+            label={getCancelCopy(detail).button}
             onClick={onCancel}
             className="justify-self-end text-(color:--fg-accent-assistive)!"
           />

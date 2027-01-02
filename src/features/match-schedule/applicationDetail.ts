@@ -175,7 +175,8 @@ export function getApplicationSummary(detail: ApplicationDetail): Summary {
           description: "지금은 참가비를 송금하지 마세요",
         };
       }
-      if (isAwaitingDeposit(detail)) {
+      // 제안을 수락한 신청은 "호스트가 수락했어요"가 맞지 않아 결제 대기 문구를 둔다.
+      if (isAwaitingDeposit(detail) && !detail.proposedAt) {
         return {
           badge: "입금 대기",
           variant: "neutral",
@@ -243,12 +244,20 @@ export function getApplicationSteps(
     done,
     time: iso && formatStepTime(iso),
   });
+  // 제안으로 참가했으면 신청과 수락의 주체가 반대다.
+  const { proposedAt } = detail;
+  const applied = step(
+    proposedAt ? "매치 제안" : "참가 신청",
+    true,
+    proposedAt ?? appliedAt,
+  );
+  const acceptLabel = proposedAt ? "제안 수락" : "호스트의 수락";
 
   if (status === "EXPIRED" && expiration) {
     const { paymentReportedAt, expiredAt } = expiration;
     return [
-      step("참가 신청", true, appliedAt),
-      ...(acceptedAt ? [step("호스트의 수락", true, acceptedAt)] : []),
+      applied,
+      ...(acceptedAt ? [step(acceptLabel, true, acceptedAt)] : []),
       ...(paymentReportedAt ? [step("입금", true, paymentReportedAt)] : []),
       { ...step("신청 만료", true, expiredAt), expired: true },
     ];
@@ -263,8 +272,8 @@ export function getApplicationSteps(
   const reported = status === "PAYMENT_REPORTED";
 
   return [
-    step("참가 신청", true, appliedAt),
-    step("호스트의 수락", status !== "PENDING", acceptedAt),
+    applied,
+    step(acceptLabel, status !== "PENDING", acceptedAt),
     step(
       reported || isAwaitingDeposit(detail) ? "입금 확인 요청" : "결제",
       reported,
@@ -283,6 +292,22 @@ export function canCancelApplication(
     (status === "PENDING" || status === "PAYMENT_PENDING") &&
     Date.parse(match.startsAt) > now
   );
+}
+
+export function getCancelCopy({ proposedAt }: ApplicationDetail) {
+  return proposedAt
+    ? {
+        button: "참가 취소",
+        title: "제안 수락을 취소하시겠어요?",
+        description:
+          "수락 전 상태로 돌아갈 수 없어요.\n직접 검색해서 다시 신청할 수 있어요.",
+      }
+    : {
+        button: "신청 취소",
+        title: "매치 신청을 취소하시겠어요?",
+        description:
+          "호스트에게 보낸 신청이 삭제돼요.\n모집기간 내에 다시 신청할 수 있어요.",
+      };
 }
 
 // 임시 문구: 취소 실패 안내는 디자인 확정 전이다.
