@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { setFavoritePlayer } from "@/apis/players";
 import type { FavoritePlayer } from "@/apis/players.types";
+import { Dialog } from "@/components/Dialog";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { IconButton } from "@/components/IconButton";
@@ -108,7 +109,13 @@ export default function FavoritePlayersPage() {
   // 편집 중 하트를 끈 회원입니다. 완료를 눌러야 해제합니다.
   const [uncheckedIds, setUncheckedIds] = useState<number[]>([]);
   const [failed, setFailed] = useState(false);
+  const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const players = state.status === "success" ? state.players : [];
+  // 편집하는 사이 목록이 바뀌어 빠진 회원은 제외합니다.
+  const targetIds =
+    state.status === "success"
+      ? uncheckedIds.filter((id) => players.some(({ userId }) => userId === id))
+      : uncheckedIds;
 
   const goBack = () => {
     const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
@@ -125,10 +132,6 @@ export default function FavoritePlayersPage() {
 
   const complete = async () => {
     setFailed(false);
-    // 편집하는 사이 목록이 바뀌어 빠진 회원은 제외합니다.
-    const targetIds = uncheckedIds.filter((id) =>
-      players.some(({ userId }) => userId === id),
-    );
     if (targetIds.length > 0) {
       setSaving(true);
       const results = await Promise.allSettled(
@@ -160,7 +163,9 @@ export default function FavoritePlayersPage() {
         <Header
           variant="subpage"
           title="관심 플레이어"
-          onBack={goBack}
+          onBack={() =>
+            targetIds.length > 0 && !saving ? setExitDialogOpen(true) : goBack()
+          }
           textAction={
             players.length > 0
               ? {
@@ -255,6 +260,15 @@ export default function FavoritePlayersPage() {
         className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--unit-16)+env(safe-area-inset-bottom,0px))] z-20 mx-auto box-border flex max-w-[480px] justify-center px-(--unit-16)"
       />
       <PlayerSheets path={FAVORITE_PLAYERS_PATH} />
+      <Dialog
+        open={exitDialogOpen}
+        title="변경을 취소하고 나가시겠어요?"
+        description="수정한 사항이 적용되지 않아요."
+        cancelLabel="계속 편집하기"
+        confirmLabel="나가기"
+        onCancel={() => setExitDialogOpen(false)}
+        onConfirm={goBack}
+      />
     </PageLayout>
   );
 }
