@@ -108,7 +108,11 @@ export default function MatchSchedulePage() {
               전체보기
             </Link>
           </div>
-          {summaryRows.length > 0 && (
+          {summaryRows.length === 0 ? (
+            <p className="typography-body-regular m-0 flex min-h-[84px] items-center justify-center text-center text-(color:--fg-neutral-tertiary)">
+              참여 대기 중인 신청이 없어요.
+            </p>
+          ) : (
             <ul className="m-0 grid list-none p-0">
               {summaryRows.map((application) => (
                 <li

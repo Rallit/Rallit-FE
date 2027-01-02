@@ -206,11 +206,14 @@ function ApplicationDetailView({
     status === "PAYMENT_PENDING" && payment
       ? formatRemaining(payment.paymentDueAt, now)
       : null;
-  // 확정된 매치는 참가 확정자만, 그 밖에는 모집 중인 매치만 조회된다.
+  // 자리를 잡았거나 만료, 호스트 취소로 끝난 신청은 언제든 조회되고
+  // 그 밖에는 시작 전의 모집 중인 매치만 조회된다.
   const detailAvailable =
-    (match.status === "RECRUITING" ||
-      (match.status === "CONFIRMED" && status === "CONFIRMED")) &&
-    Date.parse(match.startsAt) > now;
+    status === "CONFIRMED" ||
+    status === "PAYMENT_REPORTED" ||
+    status === "EXPIRED" ||
+    isCanceledByHost(detail) ||
+    (match.status === "RECRUITING" && Date.parse(match.startsAt) > now);
 
   return (
     <div className="grid min-w-0 gap-(--spacing-gap-extra-large) pt-3 pb-(--spacing-gap-extra-large)">

@@ -40,7 +40,7 @@ import {
 import { getActionErrorMessage } from "@/features/match-schedule/hostMatch";
 import { useHorizontalMouseDrag } from "@/hooks/useHorizontalMouseDrag";
 import { useHostMatch } from "@/hooks/useHostMatch";
-import forwardIcon from "../../assets/icons/forward.svg";
+import forwardIcon from "../../assets/icons/forward-large.svg";
 import moreIcon from "../../assets/icons/meatball.svg";
 import alertIcon from "../../assets/icons/toast-alert-round.svg";
 
@@ -327,8 +327,9 @@ function HostMatchManageView({
                   {formatMatchTypes(match.matchTypes)}
                 </p>
               </div>
-              {/* 확정된 매치 상세는 경기 시작 전에만 조회된다. */}
+              {/* 확정된 매치 상세는 경기 시작 전에만 보여 준다. */}
               {(match.status === "RECRUITING" ||
+                canceled ||
                 (match.status === "CONFIRMED" && !started)) && (
                 <IconButton
                   aria-label="매치 상세 보기"

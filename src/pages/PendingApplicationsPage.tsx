@@ -178,9 +178,11 @@ export default function PendingApplicationsPage() {
               state.data.ended.length === 0 && (
                 <p
                   role="status"
-                  className="typography-body-medium m-0 py-6 text-center text-(color:--fg-neutral-tertiary)"
+                  className="typography-body-regular m-0 flex h-[400px] items-center justify-center text-center whitespace-pre-line text-(color:--fg-neutral-tertiary)"
                 >
-                  참여 대기 중인 신청이 없어요
+                  {
+                    "참여 대기 중인 신청이 없어요.\n맞는 매치를 찾아 신청해 보세요."
+                  }
                 </p>
               )}
             <PendingSection
