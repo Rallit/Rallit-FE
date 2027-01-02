@@ -5,6 +5,7 @@ import notificationIcon from "../../assets/icons/notification.svg";
 import settingsIcon from "../../assets/icons/settings.svg";
 import sheetCloseIcon from "../../assets/icons/sheet-close.svg";
 import { IconButton } from "./IconButton";
+import { TextButton } from "./TextButton";
 
 type HeaderProps =
   | { variant: "logo"; onNotifications: MouseEventHandler<HTMLButtonElement> }
@@ -24,6 +25,12 @@ type HeaderProps =
         label: string;
         disabled?: boolean;
         onClick?: MouseEventHandler<HTMLButtonElement>;
+      };
+      textAction?: {
+        label: string;
+        accent?: boolean;
+        disabled?: boolean;
+        onClick: MouseEventHandler<HTMLButtonElement>;
       };
     }
   | {
@@ -118,6 +125,14 @@ export function Header(props: HeaderProps) {
           disabled={props.action.disabled}
           onClick={props.action.onClick}
           className="col-start-3 -ml-2.5"
+        />
+      )}
+      {props.textAction && (
+        <TextButton
+          label={props.textAction.label}
+          disabled={props.textAction.disabled}
+          onClick={props.textAction.onClick}
+          className={`col-start-3 row-start-1 justify-self-end ${props.textAction.accent ? "text-(color:--fg-accent-default)!" : ""}`}
         />
       )}
     </header>

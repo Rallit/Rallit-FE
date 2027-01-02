@@ -100,6 +100,25 @@ export async function getFavoritePlayers(
   return result.items;
 }
 
+export async function getAllFavoritePlayers(
+  signal: AbortSignal,
+): Promise<FavoritePlayer[]> {
+  await favoriteChange;
+  signal.throwIfAborted();
+
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { getMockFavoritePlayers } = await import("@/mocks/players");
+    signal.throwIfAborted();
+    return getMockFavoritePlayers();
+  }
+
+  return fetchAllPages<FavoritePlayer>(
+    "/api/v1/users/me/favorite-players",
+    {},
+    signal,
+  );
+}
+
 // 누른 순서대로 저장되게 앞 변경이 끝난 뒤 보내고, 조회도 변경이 끝난 뒤 합니다.
 let favoriteChange = Promise.resolve();
 

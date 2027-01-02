@@ -56,23 +56,27 @@ export const mockRecentPlayers: RecentPlayer[] = [
 ];
 
 // 상태 한 줄의 다섯 가지 모습(연승, 상승, 하락, 순위, 순위 없음)을 모두 볼 수 있습니다.
-let mockFavoritePlayers: FavoritePlayer[] = (
+const favoriteSeed: FavoritePlayer[] = (
   [
-    ["하린", 1, 1, 4],
-    ["민준", 2, -1, 1],
-    ["예준", 3, 0, 1],
-    ["지우", 4, 2, 0],
-    ["주말마다 테니스 치는 사람", 15, null, 0],
-    ["은구", null, null, 0],
+    ["하린", 1, 1, 4, 16, 80],
+    ["민준", 2, -1, 1, 13, 80],
+    ["예준", 3, 0, 1, 11, 75],
+    ["지우", 4, 2, 0, 10, 75],
+    ["주말마다 테니스 치는 사람", 15, null, 0, 4, 50],
+    ["은구", null, null, 0, 0, null],
   ] as const
-).map(([nickname, rank, rankChange, winStreak], index) => ({
+).map(([nickname, rank, rankChange, winStreak, points, winRate], index) => ({
   userId: 301 + index,
   nickname,
   profileImageUrl: null,
   rank,
   rankChange,
   winStreak,
+  points,
+  winRate,
 }));
+
+let mockFavoritePlayers = favoriteSeed;
 
 export function getMockFavoritePlayers() {
   return mockFavoritePlayers;
@@ -93,17 +97,22 @@ export function setMockFavoritePlayer(userId: number, favorite: boolean) {
           rank: null,
           rankChange: null,
           winStreak: 0,
+          points: 0,
+          winRate: null,
         },
       ]
     : others;
 }
 
 function findMockPlayer(userId: number) {
-  return (
+  const player =
     [...mockRecentPlayers, ...mockPlayers].find(
-      (player) => player.userId === userId,
-    ) ?? mockPlayers[0]
+      (candidate) => candidate.userId === userId,
+    ) ?? mockPlayers[0];
+  const favorite = favoriteSeed.find(
+    (candidate) => candidate.userId === userId,
   );
+  return { ...player, nickname: favorite?.nickname ?? player.nickname };
 }
 
 export function createMockPlayerPage(
