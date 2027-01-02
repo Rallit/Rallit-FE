@@ -1,12 +1,13 @@
+import { useNavigate } from "react-router";
 import type { FavoritePlayer } from "@/apis/players.types";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { TextButton } from "@/components/TextButton";
+import { FAVORITE_PLAYERS_PATH } from "@/features/players/favorites";
 import { formatRankChange } from "@/features/ranking/format";
 import { useFavoritePlayers } from "@/hooks/useFavoritePlayers";
 import { useHorizontalMouseDrag } from "@/hooks/useHorizontalMouseDrag";
 import { useSignedImage } from "@/hooks/useSignedImage";
-import forwardIcon from "../../../assets/icons/forward-large.svg";
-import playerIcon from "../../../assets/icons/player-secondary.svg";
+import likeIcon from "../../../assets/icons/like.svg";
 import profilePlaceholder from "../../../assets/images/host-applicant-placeholder.png";
 
 // 연승, 순위 변동, 순위 중 먼저 해당하는 하나만 보여 줍니다.
@@ -56,27 +57,26 @@ function FavoritePlayerItem({ player }: { player: FavoritePlayer }) {
   );
 }
 
-// 관심 플레이어를 추가하는 화면이 정해지지 않아 안내만 보여 줍니다.
 function FavoritePlayersEmpty() {
   return (
     <section className="mt-3 mb-1 flex items-center gap-(--spacing-gap-medium) rounded-(--radius-large) bg-(--bg-neutral-default) p-(--spacing-padding-large)">
       <span className="grid size-10 shrink-0 place-items-center rounded-(--radius-medium) bg-(--bg-neutral-weak)">
-        <img src={playerIcon} alt="" className="block" />
+        <img src={likeIcon} alt="" className="block" />
       </span>
       <div className="grid min-w-0 flex-1 gap-(--spacing-gap-micro)">
         <h2 className="typography-body-bold m-0 text-(color:--fg-neutral-strong)">
           관심 플레이어 추가하기
         </h2>
         <p className="typography-label-r-regular m-0 text-(color:--fg-neutral-secondary)">
-          상대의 성장을 한 눈에 확인할 수 있어요
+          프로필을 확인하고 추가해보세요
         </p>
       </div>
-      <img src={forwardIcon} alt="" className="block shrink-0" />
     </section>
   );
 }
 
 export function FavoritePlayers() {
+  const navigate = useNavigate();
   const { state, retry } = useFavoritePlayers();
   const mouseDrag = useHorizontalMouseDrag();
 
@@ -96,7 +96,10 @@ export function FavoritePlayers() {
         >
           관심 플레이어
         </h2>
-        <TextButton label="전체보기" disabled />
+        <TextButton
+          label="전체보기"
+          onClick={() => void navigate(FAVORITE_PLAYERS_PATH)}
+        />
       </div>
 
       {state.status === "loading" && (
