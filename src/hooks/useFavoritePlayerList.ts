@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getAllFavoritePlayers } from "@/apis/players";
 import type { FavoritePlayer } from "@/apis/players.types";
 
@@ -12,9 +12,15 @@ export function useFavoritePlayerList(paused: boolean) {
   const [state, setState] = useState<FavoritePlayerListState>({
     status: "loading",
   });
+  // 해제한 회원을 뺀 목록은 최신이라 다시 불러오지 못해도 그대로 둡니다.
+  const keepOnFailure = useRef(false);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused) {
+      // 프로필에서 하트를 바꿀 수 있어 앞서 불러온 목록은 믿을 수 없습니다.
+      keepOnFailure.current = false;
+      return;
+    }
     const controller = new AbortController();
     const { signal } = controller;
 
@@ -24,9 +30,10 @@ export function useFavoritePlayerList(paused: boolean) {
       })
       .catch(() => {
         if (signal.aborted) return;
-        // 이미 보여 준 목록이 있으면 그대로 둡니다.
         setState((current) =>
-          current.status === "success" ? current : { status: "error" },
+          current.status === "success" && keepOnFailure.current
+            ? current
+            : { status: "error" },
         );
       });
 
@@ -40,6 +47,7 @@ export function useFavoritePlayerList(paused: boolean) {
 
   // 해제한 회원을 목록에서 빼고 바뀐 순위를 다시 불러옵니다.
   const remove = useCallback((userIds: number[]) => {
+    keepOnFailure.current = true;
     setState((current) =>
       current.status === "success"
         ? {

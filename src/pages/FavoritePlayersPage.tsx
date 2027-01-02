@@ -98,9 +98,10 @@ function FavoritePlayersEmpty() {
 export default function FavoritePlayersPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const playerId = Number(searchParams.get("player"));
   // 프로필에서 하트를 바꿨을 수 있어 닫을 때 다시 불러옵니다.
   const { state, retry, remove } = useFavoritePlayerList(
-    searchParams.has("player"),
+    Number.isSafeInteger(playerId) && playerId > 0,
   );
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -123,16 +124,21 @@ export default function FavoritePlayersPage() {
     );
 
   const complete = async () => {
-    if (uncheckedIds.length > 0) {
+    setFailed(false);
+    // 편집하는 사이 목록이 바뀌어 빠진 회원은 제외합니다.
+    const targetIds = uncheckedIds.filter((id) =>
+      players.some(({ userId }) => userId === id),
+    );
+    if (targetIds.length > 0) {
       setSaving(true);
       const results = await Promise.allSettled(
-        uncheckedIds.map((userId) => setFavoritePlayer(userId, false)),
+        targetIds.map((userId) => setFavoritePlayer(userId, false)),
       );
       setSaving(false);
       const isRemoved = (_: number, index: number) =>
         results[index].status === "fulfilled";
-      const removedIds = uncheckedIds.filter(isRemoved);
-      const remainingIds = uncheckedIds.filter(
+      const removedIds = targetIds.filter(isRemoved);
+      const remainingIds = targetIds.filter(
         (userId) => !removedIds.includes(userId),
       );
       setUncheckedIds(remainingIds);
@@ -143,6 +149,7 @@ export default function FavoritePlayersPage() {
         return;
       }
     }
+    setUncheckedIds([]);
     setEditing(false);
   };
 
