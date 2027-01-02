@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
 
 export type DropdownMenuItem = {
   label: string;
+  /** 있으면 이름 아래에 설명을, 선택한 항목에는 체크를 표시합니다. */
+  description?: string;
   onSelect: () => void;
   tone?: "default" | "danger";
   /** 생략하면 일반 메뉴, true 또는 false를 전달하면 단일 선택 항목입니다. */
@@ -112,23 +114,43 @@ export function DropdownMenu({
           .filter(Boolean)
           .join(" ")}
       >
-        {items.map(({ label, onSelect, tone = "default", selected }) => (
-          <li key={label} role="none">
-            <button
-              type="button"
-              role={selected === undefined ? "menuitem" : "menuitemradio"}
-              aria-checked={selected}
-              tabIndex={-1}
-              onClick={() => {
-                close(true);
-                onSelect();
-              }}
-              className={`typography-label-r-medium box-border flex w-full cursor-pointer appearance-none items-center border-0 bg-(--bg-neutral-default) bg-[linear-gradient(var(--menu-overlay),var(--menu-overlay))] p-(--spacing-padding-medium) text-start [--menu-overlay:transparent] hover:[--menu-overlay:var(--bg-state-hover)] active:[--menu-overlay:var(--bg-state-pressed)] ${toneStyles[tone]}`}
-            >
-              {label}
-            </button>
-          </li>
-        ))}
+        {items.map((item) => {
+          const { label, description, onSelect, selected } = item;
+          const tone = item.tone ?? "default";
+          return (
+            <li key={label} role="none">
+              <button
+                type="button"
+                role={selected === undefined ? "menuitem" : "menuitemradio"}
+                aria-checked={selected}
+                tabIndex={-1}
+                onClick={() => {
+                  close(true);
+                  onSelect();
+                }}
+                className={`typography-label-r-medium box-border flex w-full cursor-pointer appearance-none items-center border-0 bg-(--bg-neutral-default) bg-[linear-gradient(var(--menu-overlay),var(--menu-overlay))] p-(--spacing-padding-medium) text-start [--menu-overlay:transparent] hover:[--menu-overlay:var(--bg-state-hover)] active:[--menu-overlay:var(--bg-state-pressed)] ${description && selected ? "text-(color:--fg-accent-default)" : toneStyles[tone]}`}
+              >
+                {description ? (
+                  <>
+                    <span className="grid flex-1 gap-0.5">
+                      <span
+                        className={`text-[15px] ${selected ? "font-(--font-weight-semi-bold)" : ""}`}
+                      >
+                        {label}
+                      </span>
+                      <span className="typography-caption-r-medium text-(color:--fg-neutral-tertiary)">
+                        {description}
+                      </span>
+                    </span>
+                    {selected && <span aria-hidden="true">✓</span>}
+                  </>
+                ) : (
+                  label
+                )}
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </>
   );

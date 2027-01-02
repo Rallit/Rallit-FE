@@ -14,6 +14,17 @@ export type RecentPlayer = Player & {
   proposalAvailable: boolean;
 };
 
+// 순위와 연승은 모두 이번 달 기준입니다.
+export type FavoritePlayer = Pick<
+  Player,
+  "userId" | "nickname" | "profileImageUrl"
+> & {
+  // 이번 달 순위가 없으면 null입니다.
+  rank: number | null;
+  rankChange: number | null;
+  winStreak: number;
+};
+
 export type PlayerProfile = RecentPlayer &
   Pick<OnboardingProfile, "gender" | "ageGroup" | "preferredMatchTypes"> & {
     recentMatchDate: string | null;

@@ -2,6 +2,7 @@ import { ApiError } from "@/apis/client";
 import type { MatchListItem, MatchListPage } from "@/apis/matches.types";
 import { fetchAllPages } from "@/apis/page";
 import type {
+  FavoritePlayer,
   PlayerFilter,
   PlayerListPage,
   PlayerProfile,
@@ -71,6 +72,29 @@ export async function getRecentPlayers(
     );
   }
   return result;
+}
+
+// 랭킹 탭 위쪽에 보일 첫 페이지만 받습니다. 순위가 높은 회원부터 옵니다.
+export async function getFavoritePlayers(
+  signal: AbortSignal,
+): Promise<FavoritePlayer[]> {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { mockFavoritePlayers } = await import("@/mocks/players");
+    signal.throwIfAborted();
+    return mockFavoritePlayers;
+  }
+
+  const result = await requestWithAuth<{ items: FavoritePlayer[] }>(
+    `/api/v1/users/me/favorite-players?page=0&size=${PAGE_SIZE}`,
+    { signal },
+  );
+  if (!Array.isArray(result?.items)) {
+    throw new ApiError(
+      "protocol",
+      "관심 플레이어 응답 형식이 올바르지 않습니다.",
+    );
+  }
+  return result.items;
 }
 
 export async function getPlayerProfile(

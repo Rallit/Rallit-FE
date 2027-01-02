@@ -5,6 +5,7 @@ import { PageLayout } from "@/components/layout/PageLayout";
 import { MainTabsLayout } from "@/components/layout/MainTabsLayout";
 import { ReceivedProposalsLayout } from "@/components/layout/ReceivedProposalsLayout";
 import { useAuthContext } from "@/hooks/useAuthContext";
+import AccountPage from "@/pages/AccountPage";
 import ApplicationDetailPage from "@/pages/ApplicationDetailPage";
 import AuthCompletePage from "@/pages/AuthCompletePage";
 import EndedMatchesPage from "@/pages/EndedMatchesPage";
@@ -150,6 +151,7 @@ export default function App() {
           </Route>
           <Route path="/my/settings" element={<SettingsPage />} />
           <Route path={PAST_MATCHES_PATH} element={<PastMatchesPage />} />
+          <Route path="/my/settings/account" element={<AccountPage />} />
           <Route path="/players/search" element={<PlayerSearchPage />} />
           <Route
             path={RECEIVED_PROPOSALS_PATH}
