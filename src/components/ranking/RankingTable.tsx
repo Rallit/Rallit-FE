@@ -8,7 +8,7 @@ import type {
 import { DropdownMenu } from "@/components/DropdownMenu";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { Profile } from "@/components/Profile";
-import { formatRankChange } from "@/features/ranking/format";
+import { formatRankChange, formatRecord } from "@/features/ranking/format";
 import { useRankings } from "@/hooks/useRankings";
 import { useSignedImage } from "@/hooks/useSignedImage";
 import dashedLine from "../../../assets/icons/dashed-line.svg";
@@ -52,9 +52,7 @@ function RankingRow({
             aria-hidden="true"
             className="h-[11px] w-px bg-(--border-neutral-default)"
           />
-          <span>
-            {player.wins}승 {player.losses}패
-          </span>
+          <span>{formatRecord(player)}</span>
         </p>
       </div>
       <div className="grid shrink-0 justify-items-end gap-0.5">

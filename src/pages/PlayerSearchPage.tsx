@@ -288,6 +288,12 @@ export default function PlayerSearchPage() {
               { state: { selectedChips } },
             )
           }
+          onFavoriteFailed={() =>
+            setToast({
+              message: "처리하지 못했어요. 다시 시도해주세요",
+              icon: warningIcon,
+            })
+          }
         >
           {toastMessage}
         </PlayerProfileSheet>

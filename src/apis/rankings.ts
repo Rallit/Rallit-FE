@@ -1,6 +1,6 @@
 import { ApiError } from "@/apis/client";
 import type {
-  MyRanking,
+  PlayerRanking,
   PreviousRanking,
   RankingPeriod,
   RankingSort,
@@ -38,22 +38,23 @@ export async function getRankings(
 }
 
 // 순위표의 정렬과 상관없이 언제나 포인트순 순위입니다.
-export async function getMyRanking(
+export async function getPlayerRanking(
+  userId: number | "me",
   period: RankingPeriod,
   signal: AbortSignal,
-): Promise<MyRanking> {
+): Promise<PlayerRanking> {
   if (import.meta.env.DEV && authMode === "mock") {
-    const { createMockMyRanking } = await import("@/mocks/rankings");
+    const { createMockPlayerRanking } = await import("@/mocks/rankings");
     signal.throwIfAborted();
-    return createMockMyRanking(period);
+    return createMockPlayerRanking(userId, period);
   }
 
-  const result = await requestWithAuth<MyRanking>(
-    `/api/v1/rankings/me?period=${period}`,
+  const result = await requestWithAuth<PlayerRanking>(
+    `/api/v1/rankings/${userId}?period=${period}`,
     { signal },
   );
   if (!Number.isSafeInteger(result?.points)) {
-    throw new ApiError("protocol", "내 순위 응답 형식이 올바르지 않습니다.");
+    throw new ApiError("protocol", "회원 순위 응답 형식이 올바르지 않습니다.");
   }
   return result;
 }

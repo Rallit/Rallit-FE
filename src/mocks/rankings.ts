@@ -1,5 +1,5 @@
 import type {
-  MyRanking,
+  PlayerRanking,
   PreviousRanking,
   RankingPeriod,
   RankingPlayer,
@@ -9,6 +9,12 @@ import type {
 
 // 목 로그인 회원(apis/auth.mock.ts)의 ID입니다.
 const MY_ID = 1;
+
+// 월간과 주간에서 같은 회원은 ID도 같게, 월간 순서로 정합니다.
+const playerIdOf = (nickname: string) =>
+  nickname === "나"
+    ? MY_ID
+    : 201 + entries.MONTH.findIndex(([name]) => name === nickname);
 
 type Entry = [
   nickname: string,
@@ -49,12 +55,13 @@ function rankPlayers(
   sort: RankingSort,
 ): RankingPlayer[] {
   const players = entries[period].map(
-    ([nickname, ntrp, wins, losses, points, rankChange], index) => ({
-      userId: nickname === "나" ? MY_ID : 201 + index,
+    ([nickname, ntrp, wins, losses, points, rankChange]) => ({
+      userId: playerIdOf(nickname),
       nickname,
       profileImageUrl: null,
       ntrp,
       wins,
+      draws: 0,
       losses,
       points,
       rankChange,
@@ -86,20 +93,39 @@ export function createMockRankings(
   };
 }
 
-export function createMockMyRanking(period: RankingPeriod): MyRanking {
+// 순위표에 없는 회원은 이번 기간에 참여하지 않은 모습입니다.
+export function createMockPlayerRanking(
+  userId: number | "me",
+  period: RankingPeriod,
+): PlayerRanking {
   const ranked = rankPlayers(period, "POINTS");
-  const mine = ranked.findIndex((player) => player.userId === MY_ID);
-  const { rank, rankChange, points, wins, losses } = ranked[mine];
+  const targetId = userId === "me" ? MY_ID : userId;
+  const index = ranked.findIndex((player) => player.userId === targetId);
+  if (index < 0) {
+    return {
+      rank: null,
+      rankChange: null,
+      points: 0,
+      wins: 0,
+      draws: 0,
+      losses: 0,
+      winRate: null,
+      matchCount: 0,
+      pointsToNextRank: null,
+    };
+  }
+  const { rank, rankChange, points, wins, draws, losses } = ranked[index];
 
   return {
     rank,
     rankChange,
     points,
     wins,
+    draws,
     losses,
     winRate: Math.round((wins / (wins + losses)) * 100),
     matchCount: wins + losses,
-    pointsToNextRank: mine === 0 ? null : ranked[mine - 1].points - points,
+    pointsToNextRank: index === 0 ? null : ranked[index - 1].points - points,
   };
 }
 

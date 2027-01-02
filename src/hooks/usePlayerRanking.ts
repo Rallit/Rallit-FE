@@ -1,23 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
-import { getMyRanking } from "@/apis/rankings";
-import type { MyRanking, RankingPeriod } from "@/apis/rankings.types";
+import { getPlayerRanking } from "@/apis/rankings";
+import type { PlayerRanking, RankingPeriod } from "@/apis/rankings.types";
 
-type MyRankingState =
-  { status: "loading" | "error" } | { status: "success"; ranking: MyRanking };
+type PlayerRankingState =
+  | { status: "loading" | "error" }
+  | { status: "success"; ranking: PlayerRanking };
 
-export function useMyRanking(period: RankingPeriod) {
+export function usePlayerRanking(userId: number | "me", period: RankingPeriod) {
   const [attempt, setAttempt] = useState(0);
-  const key = `${period}:${attempt}`;
+  const key = `${userId}:${period}:${attempt}`;
   const [result, setResult] = useState<{
     key: string;
-    state: MyRankingState;
+    state: PlayerRankingState;
   }>();
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
 
-    getMyRanking(period, signal)
+    getPlayerRanking(userId, period, signal)
       .then((ranking) => {
         if (!signal.aborted)
           setResult({ key, state: { status: "success", ranking } });
@@ -27,9 +28,9 @@ export function useMyRanking(period: RankingPeriod) {
       });
 
     return () => controller.abort();
-  }, [period, key]);
+  }, [userId, period, key]);
 
-  const state: MyRankingState =
+  const state: PlayerRankingState =
     result?.key === key ? result.state : { status: "loading" };
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
 

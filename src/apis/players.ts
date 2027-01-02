@@ -78,10 +78,13 @@ export async function getRecentPlayers(
 export async function getFavoritePlayers(
   signal: AbortSignal,
 ): Promise<FavoritePlayer[]> {
+  await favoriteChange;
+  signal.throwIfAborted();
+
   if (import.meta.env.DEV && authMode === "mock") {
-    const { mockFavoritePlayers } = await import("@/mocks/players");
+    const { getMockFavoritePlayers } = await import("@/mocks/players");
     signal.throwIfAborted();
-    return mockFavoritePlayers;
+    return getMockFavoritePlayers();
   }
 
   const result = await requestWithAuth<{ items: FavoritePlayer[] }>(
@@ -97,10 +100,41 @@ export async function getFavoritePlayers(
   return result.items;
 }
 
+// 누른 순서대로 저장되게 앞 변경이 끝난 뒤 보내고, 조회도 변경이 끝난 뒤 합니다.
+let favoriteChange = Promise.resolve();
+
+export function setFavoritePlayer(
+  userId: number,
+  favorite: boolean,
+): Promise<void> {
+  const change = favoriteChange.then(() =>
+    requestFavoriteChange(userId, favorite),
+  );
+  favoriteChange = change.catch(() => {});
+  return change;
+}
+
+async function requestFavoriteChange(userId: number, favorite: boolean) {
+  if (import.meta.env.DEV && authMode === "mock") {
+    const { setMockFavoritePlayer } = await import("@/mocks/players");
+    setMockFavoritePlayer(userId, favorite);
+    return;
+  }
+
+  await requestWithAuth(`/api/v1/users/me/favorite-players/${userId}`, {
+    method: favorite ? "PUT" : "DELETE",
+    expectResult: false,
+    signal: AbortSignal.timeout(10_000),
+  });
+}
+
 export async function getPlayerProfile(
   userId: number,
   signal: AbortSignal,
 ): Promise<PlayerProfile> {
+  await favoriteChange;
+  signal.throwIfAborted();
+
   if (import.meta.env.DEV && authMode === "mock") {
     const { createMockPlayerProfile } = await import("@/mocks/players");
     signal.throwIfAborted();
