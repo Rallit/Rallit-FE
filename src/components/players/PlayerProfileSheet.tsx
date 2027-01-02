@@ -119,7 +119,10 @@ export function PlayerProfileSheet({
                 </ActionButton>
               )}
             </PlayerProfileCard>
-            <PlayerRankingCard />
+            <PlayerRankingCard
+              userId={userId}
+              headToHead={state.profile.headToHead}
+            />
             <section className="flex flex-col gap-(--spacing-gap-micro) rounded-(--radius-large) bg-(--bg-neutral-default) p-(--spacing-padding-large)">
               <div className="flex items-center justify-between">
                 <h2 className="typography-body-bold m-0 flex gap-(--spacing-gap-micro) text-(color:--fg-neutral-default)">

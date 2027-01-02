@@ -1,5 +1,5 @@
 import type {
-  MyRanking,
+  PlayerRanking,
   PreviousRanking,
   RankingPeriod,
   RankingPlayer,
@@ -87,10 +87,28 @@ export function createMockRankings(
   };
 }
 
-export function createMockMyRanking(period: RankingPeriod): MyRanking {
+// 순위표에 없는 회원은 이번 기간에 참여하지 않은 모습입니다.
+export function createMockPlayerRanking(
+  userId: number | "me",
+  period: RankingPeriod,
+): PlayerRanking {
   const ranked = rankPlayers(period, "POINTS");
-  const mine = ranked.findIndex((player) => player.userId === MY_ID);
-  const { rank, rankChange, points, wins, draws, losses } = ranked[mine];
+  const targetId = userId === "me" ? MY_ID : userId;
+  const index = ranked.findIndex((player) => player.userId === targetId);
+  if (index < 0) {
+    return {
+      rank: null,
+      rankChange: null,
+      points: 0,
+      wins: 0,
+      draws: 0,
+      losses: 0,
+      winRate: null,
+      matchCount: 0,
+      pointsToNextRank: null,
+    };
+  }
+  const { rank, rankChange, points, wins, draws, losses } = ranked[index];
 
   return {
     rank,
@@ -101,7 +119,7 @@ export function createMockMyRanking(period: RankingPeriod): MyRanking {
     losses,
     winRate: Math.round((wins / (wins + losses)) * 100),
     matchCount: wins + losses,
-    pointsToNextRank: mine === 0 ? null : ranked[mine - 1].points - points,
+    pointsToNextRank: index === 0 ? null : ranked[index - 1].points - points,
   };
 }
 

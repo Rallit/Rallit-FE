@@ -59,8 +59,11 @@ export function PlayerProfileCard({
             <h2 className="typography-heading-bold m-0 min-w-0 wrap-anywhere text-(color:--fg-neutral-default)">
               {profile.nickname}
             </h2>
-            {/* 랭킹 API가 없어 시안의 값을 임시로 보여줍니다. main 배포 전에 교체합니다. */}
-            <Badge fitContent>10월 3위</Badge>
+            {profile.rankBadge && (
+              <Badge fitContent>
+                {profile.rankBadge.month}월 {profile.rankBadge.rank}위
+              </Badge>
+            )}
           </div>
           <p className="typography-label-r-medium m-0 flex flex-wrap items-center gap-x-(--spacing-gap-small) text-(color:--fg-neutral-secondary)">
             <span>{formatPlayerSkill(profile)}</span>

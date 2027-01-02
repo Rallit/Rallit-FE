@@ -24,6 +24,8 @@ const timeSlots: Player["preferredTimeSlots"] = [
   "WEEKEND_AFTERNOON",
 ];
 
+const lastMonth = new Date().getMonth() || 12;
+
 const mockPlayers = Array.from({ length: 14 }, (_, index): Player => ({
   userId: 101 + index,
   nickname: `추천 플레이어 ${index + 1}`,
@@ -118,6 +120,8 @@ function createMockMyProfile(): PlayerProfile {
     proposalAvailable: true,
     gender: "FEMALE",
     ageGroup: "TWENTIES",
+    rankBadge: { month: lastMonth, rank: 12 },
+    headToHead: null,
   };
 }
 
@@ -127,6 +131,8 @@ export function createMockPlayerProfile(userId: number): PlayerProfile {
     [...mockRecentPlayers, ...mockPlayers].find(
       (candidate) => candidate.userId === userId,
     ) ?? mockPlayers[0];
+  // 배지와 나와의 전적이 없는 모습은 ID가 짝수인 회원에서 볼 수 있습니다.
+  const hasRecord = userId % 2 === 1;
 
   return {
     proposalAvailable: true,
@@ -136,6 +142,8 @@ export function createMockPlayerProfile(userId: number): PlayerProfile {
     recentMatchDate: null,
     gender: "FEMALE",
     ageGroup: "TWENTIES",
+    rankBadge: hasRecord ? { month: lastMonth, rank: 3 } : null,
+    headToHead: hasRecord ? { myWins: 1, draws: 0, myLosses: 1 } : null,
   };
 }
 

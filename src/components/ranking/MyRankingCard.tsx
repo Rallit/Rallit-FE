@@ -1,13 +1,13 @@
-import type { MyRanking, RankingPeriod } from "@/apis/rankings.types";
+import type { PlayerRanking, RankingPeriod } from "@/apis/rankings.types";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { Profile } from "@/components/Profile";
 import { formatRankChange, formatRecord } from "@/features/ranking/format";
 import { useAuthContext } from "@/hooks/useAuthContext";
-import { useMyRanking } from "@/hooks/useMyRanking";
+import { usePlayerRanking } from "@/hooks/usePlayerRanking";
 import { useSignedImage } from "@/hooks/useSignedImage";
 import rankSymbol from "../../../assets/icons/rank-symbol-white.svg";
 
-function MyRankingContent({ ranking }: { ranking: MyRanking }) {
+function MyRankingContent({ ranking }: { ranking: PlayerRanking }) {
   const { authState } = useAuthContext();
   const image = useSignedImage(
     authState.status === "authenticated"
@@ -78,7 +78,7 @@ function MyRankingContent({ ranking }: { ranking: MyRanking }) {
 }
 
 export function MyRankingCard({ period }: { period: RankingPeriod }) {
-  const { state, retry } = useMyRanking(period);
+  const { state, retry } = usePlayerRanking("me", period);
 
   return (
     <section

@@ -25,7 +25,7 @@ export type Rankings = {
   nearMe: RankingPlayer[];
 };
 
-export type MyRanking = {
+export type PlayerRanking = {
   // 이 기간에 확정된 랭킹 매치가 없으면 null(미참여)입니다.
   rank: number | null;
   rankChange: number | null;
