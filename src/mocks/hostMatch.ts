@@ -167,6 +167,31 @@ const mockHostMatches: Record<number, HostMatchManage> = {
       },
     ],
   },
+  // 지난 매치에서 들어오는 취소된 매치
+  16: {
+    match: {
+      matchId: 16,
+      status: "CANCELED",
+      matchTypes: ["MIXED_DOUBLES"],
+      startsAt: mockDateTime(-5, 14),
+      endsAt: mockDateTime(-5, 16),
+      ...base,
+      cancellation: {
+        reason: "WEATHER",
+        detail: null,
+        canceledAt: mockDateTime(-6, 18),
+      },
+    },
+    recruitment: {
+      capacity: 4,
+      currentParticipantCount: 1,
+      male: seat(1),
+      female: seat(2),
+      underCapacityFollowUpRequired: false,
+    },
+    pendingApplications: [],
+    participants: [{ host: true, user: host }],
+  },
 };
 
 function findMatch(matchId: number) {

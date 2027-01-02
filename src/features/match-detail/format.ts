@@ -13,6 +13,7 @@ export const matchTypeLabels: Record<MatchType, string> = {
 function toKst(iso: string) {
   const date = new Date(Date.parse(iso) + KST_OFFSET_MS);
   return {
+    year: date.getUTCFullYear(),
     month: date.getUTCMonth() + 1,
     day: date.getUTCDate(),
     weekday: WEEKDAYS[date.getUTCDay()],
@@ -99,6 +100,10 @@ export function formatDateTime(iso: string) {
 export function formatMatchDate(iso: string) {
   const time = toKst(iso);
   return `${time.month}.${time.day}(${time.weekday})`;
+}
+
+export function formatMatchDateWithYear(iso: string) {
+  return `${toKst(iso).year}.${formatMatchDate(iso)}`;
 }
 
 export function formatTimeRange(startIso: string, endIso: string) {
