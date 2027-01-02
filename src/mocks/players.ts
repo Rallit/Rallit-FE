@@ -24,7 +24,10 @@ const timeSlots: Player["preferredTimeSlots"] = [
   "WEEKEND_AFTERNOON",
 ];
 
-const lastMonth = new Date().getMonth() || 12;
+const today = new Date();
+const lastMonth = new Date(Date.UTC(today.getFullYear(), today.getMonth() - 1))
+  .toISOString()
+  .slice(0, 7);
 
 const mockPlayers = Array.from({ length: 14 }, (_, index): Player => ({
   userId: 101 + index,

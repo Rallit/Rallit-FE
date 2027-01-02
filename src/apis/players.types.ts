@@ -28,8 +28,8 @@ export type FavoritePlayer = Pick<
 export type PlayerProfile = RecentPlayer &
   Pick<OnboardingProfile, "gender" | "ageGroup" | "preferredMatchTypes"> & {
     recentMatchDate: string | null;
-    // 지난달 순위입니다. 없으면 null입니다.
-    rankBadge: { month: number; rank: number } | null;
+    // 지난달 순위입니다. month는 "2026-12" 형식이고, 순위가 없으면 null입니다.
+    rankBadge: { month: string; rank: number } | null;
     // 나와 겨룬 전적입니다. 내 프로필이거나 겨룬 매치가 없으면 null입니다.
     headToHead: { myWins: number; draws: number; myLosses: number } | null;
     // 내 프로필이면 언제나 false입니다.

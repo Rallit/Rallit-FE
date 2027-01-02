@@ -61,7 +61,8 @@ export function PlayerProfileCard({
             </h2>
             {profile.rankBadge && (
               <Badge fitContent>
-                {profile.rankBadge.month}월 {profile.rankBadge.rank}위
+                {Number(profile.rankBadge.month.slice(5))}월{" "}
+                {profile.rankBadge.rank}위
               </Badge>
             )}
           </div>
