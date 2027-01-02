@@ -241,7 +241,7 @@ export function MatchDetailView({
             <h2 className="typography-headline-bold m-0 text-(color:--fg-neutral-default)">
               취소, 환불 규정
             </h2>
-            <p className="typography-body-regular m-0 mt-3 text-(color:--fg-neutral-secondary)">
+            <p className="typography-body-regular m-0 mt-3 break-keep text-(color:--fg-neutral-secondary)">
               {REFUND_POLICY.map((line) => (
                 <span key={line} className="block">
                   {line}

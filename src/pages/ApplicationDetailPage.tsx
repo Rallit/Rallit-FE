@@ -14,10 +14,7 @@ import { PageLayout } from "@/components/layout/PageLayout";
 import { CourtMap } from "@/components/match-detail/CourtMap";
 import { TextButton } from "@/components/TextButton";
 import { Toast } from "@/components/Toast";
-import {
-  FREE_CANCEL_NOTICE,
-  REFUND_POLICY,
-} from "@/features/match-detail/copy";
+import { REFUND_POLICY } from "@/features/match-detail/copy";
 import {
   canCancelApplication,
   formatRemaining,
@@ -280,7 +277,7 @@ function ApplicationDetailView({
             />
           </summary>
           <p className="typography-caption-r-regular m-0 mt-3 rounded-(--radius-small) bg-(--bg-neutral-weak) px-(--spacing-padding-medium) py-(--spacing-padding-large) text-(color:--fg-neutral-secondary)">
-            {[...REFUND_POLICY, FREE_CANCEL_NOTICE].map((line) => (
+            {REFUND_POLICY.map((line) => (
               <span key={line} className="block">
                 {line}
               </span>

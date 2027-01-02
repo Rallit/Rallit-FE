@@ -74,9 +74,9 @@ export function isReservableDate(
 export function getMinStartHour(date: string | null, now = new Date()) {
   if (date === null) return 0;
   if (!isReservableDate(date, now)) return LAST_HOUR;
-  // 시작 1시간 전 정각은 이미 마감입니다. 23시대에는 다음 날 1시부터 가능합니다.
+  // 시작 2시간 전 정각부터는 모집이 마감된다. 22시대에는 다음 날 1시부터 가능하다.
   const earliest = seoulTime(now);
-  earliest.setUTCHours(earliest.getUTCHours() + 2, 0, 0, 0);
+  earliest.setUTCHours(earliest.getUTCHours() + 3, 0, 0, 0);
   const firstDay = earliest.toISOString().slice(0, 10);
   if (date < firstDay) return LAST_HOUR;
   return date === firstDay ? earliest.getUTCHours() : 0;

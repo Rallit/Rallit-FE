@@ -15,10 +15,7 @@ import { PaymentInfoBox } from "@/components/payment/PaymentInfoBox";
 import { SummaryBox } from "@/components/SummaryBox";
 import { TextInputField } from "@/components/TextInputField";
 import { Toast } from "@/components/Toast";
-import {
-  FREE_CANCEL_NOTICE,
-  REFUND_POLICY,
-} from "@/features/match-detail/copy";
+import { REFUND_POLICY } from "@/features/match-detail/copy";
 import {
   formatMatchDate,
   formatMatchTypes,
@@ -306,7 +303,7 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
                   onChange={setRefundAgreed}
                 />
                 <p className="typography-caption-r-regular m-0 rounded-(--radius-small) bg-(--bg-neutral-weak) px-(--spacing-padding-medium) py-(--spacing-padding-large) text-(color:--fg-neutral-secondary)">
-                  {[...REFUND_POLICY, FREE_CANCEL_NOTICE].map((line) => (
+                  {REFUND_POLICY.map((line) => (
                     <span key={line} className="block">
                       {line}
                     </span>
