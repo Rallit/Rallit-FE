@@ -39,6 +39,8 @@ export type MyApplication = {
   areaName: string | null;
   courtThumbnailUrl: string | null;
   participationFee: number;
+  // 게스트가 입금하는 금액 (참가비 + 수수료)
+  paymentAmount: number;
   minNtrp: number | null;
   maxNtrp: number | null;
   currentParticipantCount: number;

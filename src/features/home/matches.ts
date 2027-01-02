@@ -35,7 +35,7 @@ export function toHomeMatch(match: MatchListItem): HomeMatch {
     courtImagePath: match.courtThumbnailUrl,
     matchType: formatGenderedMatchTypes(match),
     skillLevel: formatNtrpRange(match.minNtrp, match.maxNtrp),
-    price: match.participationFee,
+    price: match.paymentAmount,
     participantCount: match.currentParticipantCount,
     capacity: match.capacity,
     recruitmentLabel: matchStatusLabels[match.matchStatus],

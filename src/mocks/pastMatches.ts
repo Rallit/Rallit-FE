@@ -63,6 +63,7 @@ function toPastMatch({
       areaName: null,
       courtThumbnailUrl: null,
       participationFee: 20000,
+      paymentAmount: 21000,
       minNtrp: 2,
       maxNtrp: null,
       currentParticipantCount: 4,

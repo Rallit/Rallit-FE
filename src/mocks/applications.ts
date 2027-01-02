@@ -29,6 +29,7 @@ function createApplication(sample: Sample): MyApplication {
     areaName: "마포구",
     courtThumbnailUrl: null,
     participationFee: 20000,
+    paymentAmount: 21000,
     minNtrp: 2,
     maxNtrp: null,
     currentParticipantCount: 2,
@@ -240,7 +241,6 @@ const mockExpirations = new Map<
 function toDetail(item: MyApplication): ApplicationDetail {
   const status = item.applicationStatus;
   const expiration = mockExpirations.get(item.applicationId);
-  const paymentAmount = item.participationFee + 1000;
   const accepted =
     status === "PAYMENT_PENDING" ||
     status === "PAYMENT_REPORTED" ||
@@ -279,7 +279,7 @@ function toDetail(item: MyApplication): ApplicationDetail {
       startsAt: item.startsAt,
       endsAt: item.endsAt,
       participationFee: item.participationFee,
-      paymentAmount,
+      paymentAmount: item.paymentAmount,
       recruitmentDeadline: item.startsAt,
       maleRecruitCount: 2,
       femaleRecruitCount: 2,
@@ -303,7 +303,7 @@ function toDetail(item: MyApplication): ApplicationDetail {
     host: { ...host, ntrp: 3 },
     ...((status === "PAYMENT_PENDING" || status === "PAYMENT_REPORTED") && {
       payment: {
-        amount: paymentAmount,
+        amount: item.paymentAmount,
         paymentDueAt: item.paymentDueAt ?? mockDateTime(1, 12),
         bankName: "카카오뱅크",
         accountNumber: "3333-01-1234567",

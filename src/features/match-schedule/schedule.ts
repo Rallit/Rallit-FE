@@ -21,7 +21,8 @@ export type ScheduleCardInfo = {
   startsAt: string;
   courtName: string;
   matchTypes: MatchType[];
-  participationFee: number;
+  // 게스트에게는 수수료를 더한 금액, 호스트에게는 참가비
+  price: number;
   matchStatus: ScheduleMatchStatus;
   currentParticipantCount: number;
   capacity: number;
@@ -134,7 +135,7 @@ function toCardInfo(
     startsAt: item.startsAt,
     courtName: item.courtName,
     matchTypes: item.matchTypes,
-    participationFee: item.participationFee,
+    price: "applicationId" in item ? item.paymentAmount : item.participationFee,
     currentParticipantCount: item.currentParticipantCount,
     capacity: item.capacity,
     minNtrp: item.minNtrp,

@@ -23,7 +23,7 @@ export function ScheduleMatchCard({ match }: { match: ScheduleCardInfo }) {
       <div className="relative box-border flex h-28 items-end justify-end self-center overflow-hidden rounded-(--radius-small) bg-(--bg-neutral-weak) p-(--spacing-padding-micro)">
         <CourtImage path={match.courtThumbnailUrl} />
         <span className="typography-label-r-medium relative box-border max-w-full rounded-(--radius-small) bg-(--bg-layer-overlay) px-(--spacing-padding-small) py-(--spacing-padding-micro) text-center text-(color:--fg-neutral-inverse) wrap-anywhere">
-          {formatPrice(match.participationFee)}
+          {formatPrice(match.price)}
         </span>
       </div>
       <div className="flex min-w-0 flex-col justify-between gap-(--spacing-gap-small)">

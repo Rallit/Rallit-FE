@@ -122,6 +122,11 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
     });
   }
 
+  const matchingFee =
+    state.status === "success"
+      ? state.data.match.paymentAmount - state.data.match.participationFee
+      : 0;
+
   let footer = null;
   if (canPay && seatFull) {
     footer = (
@@ -138,12 +143,12 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
     // 결제 정보를 입력한 뒤에는 본문의 입금 안내 상자에서 입금하러 간다.
     footer = (
       <div className="flex items-center gap-(--spacing-gap-large) border-0 border-t border-solid border-(--border-neutral-default) p-(--spacing-padding-large)">
-        <div className="grid w-[113px] shrink-0 gap-(--spacing-gap-micro)">
+        <div className="grid min-w-[113px] shrink-0 gap-(--spacing-gap-micro) whitespace-nowrap">
           <p className="typography-heading-bold m-0">
-            {formatFee(state.data.match.participationFee)}
+            {formatFee(state.data.match.paymentAmount)}
           </p>
           <p className="typography-caption-r-medium m-0 text-(color:--fg-neutral-tertiary)">
-            참가비
+            매칭 수수료 {formatFee(matchingFee)} 포함
           </p>
         </div>
         <ActionButton size="M" className="flex-1" onClick={openPayment}>
