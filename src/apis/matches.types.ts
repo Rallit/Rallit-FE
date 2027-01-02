@@ -49,7 +49,8 @@ export type MatchDetail = {
   matchTypes: MatchType[];
   startsAt: string;
   endsAt: string;
-  participationFee: number;
+  participationFee: number; // 호스트가 정한 참가비
+  paymentAmount: number; // 게스트가 낼 금액(참가비 + 수수료)
   minNtrp: number | null;
   maxNtrp: number | null;
   currentParticipantCount: number;
@@ -95,7 +96,8 @@ export type MatchListItem = {
   areaCode: string | null;
   areaName: string | null;
   courtThumbnailUrl: string | null;
-  participationFee: number;
+  participationFee: number; // 호스트가 정한 참가비
+  paymentAmount: number; // 게스트가 낼 금액(참가비 + 수수료)
   minNtrp: number | null;
   maxNtrp: number | null;
   currentParticipantCount: number;

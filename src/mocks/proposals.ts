@@ -32,6 +32,7 @@ function createMockMatch(
     areaName: "마포구",
     courtThumbnailUrl: null,
     participationFee: 20000,
+    paymentAmount: 21000,
     minNtrp: 2,
     maxNtrp: null,
     currentParticipantCount,

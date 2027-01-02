@@ -37,7 +37,7 @@ function getPastMatchPath({ result, hosted, applicationId, match }: PastMatch) {
 }
 
 export function toPastMatchCard(item: PastMatch) {
-  const { match, result } = item;
+  const { match, result, hosted } = item;
   return {
     href: getPastMatchPath(item),
     badge: {
@@ -50,6 +50,6 @@ export function toPastMatchCard(item: PastMatch) {
     courtImagePath: match.courtThumbnailUrl,
     matchType: formatGenderedMatchTypes(match),
     skillLevel: formatNtrpRange(match.minNtrp, match.maxNtrp),
-    price: match.participationFee,
+    price: hosted ? match.participationFee : match.paymentAmount,
   };
 }

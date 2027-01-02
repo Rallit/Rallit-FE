@@ -26,6 +26,7 @@ export function createMockMatchDetail(matchId: number): MatchDetail {
     startsAt: "2026-12-23T14:00:00+09:00",
     endsAt: "2026-12-23T16:00:00+09:00",
     participationFee: 20000,
+    paymentAmount: 21000,
     minNtrp: 3.0,
     maxNtrp: null,
     currentParticipantCount: 2,

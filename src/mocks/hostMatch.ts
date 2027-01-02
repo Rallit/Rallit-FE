@@ -236,6 +236,7 @@ export function getMockHostMatches(): MatchListItem[] {
       areaName: "서초구",
       courtThumbnailUrl: null,
       participationFee: 20000,
+      paymentAmount: 21000,
       minNtrp: 2,
       maxNtrp: null,
       currentParticipantCount: recruitment.currentParticipantCount,
