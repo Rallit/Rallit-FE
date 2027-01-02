@@ -120,7 +120,7 @@ export function isExpiredBeforeReport(detail: ApplicationDetail) {
   );
 }
 
-// 모집이 끝나 만료된 사유. 그 밖의 사유는 제목 시안이 없다.
+// 모집이 끝나 만료된 사유
 const CLOSED_REASONS: ApplicationExpireReason[] = [
   "RECRUITMENT_FILLED",
   "CONFIRMED_WITH_CURRENT_PLAYERS",
@@ -148,11 +148,15 @@ function getExpiredSummary(detail: ApplicationDetail): Summary {
     };
   }
   const closed = CLOSED_REASONS.includes(expiration.reason);
+  // 모집 인원 마감만 시안의 제목을 쓴다.
+  const filled = expiration.reason === "RECRUITMENT_FILLED";
   return {
     badge: "신청 만료",
     variant: "alert",
-    title: closed ? "매치 모집이 종료되었어요" : "만료된 신청이에요",
-    description: closed ? "더 이상 해당 매치에 참여할 수 없어요." : undefined,
+    title: filled ? "매치 모집이 종료되었어요" : "만료된 신청이에요",
+    description: closed
+      ? "더 이상 해당 매치에 참여할 수 없어요."
+      : "참가를 원할 경우 다시 신청해주세요",
   };
 }
 

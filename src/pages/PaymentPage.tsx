@@ -150,6 +150,10 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
     state.error.status === 404;
   const payable = detail && !closed ? detail : null;
   const seatFull = payable?.payment?.seatAvailable === false;
+  // 서버가 주는 입금 금액과 참가비의 차이가 수수료다.
+  const matchingFee = payable?.payment
+    ? payable.payment.amount - payable.match.participationFee
+    : 0;
 
   // 결제 정보를 이미 입력했으면 입금 안내를 보여준다.
   if (payable?.payment?.payerName) {
@@ -259,11 +263,19 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
                   {formatFee(payable.payment?.amount ?? 0)}
                 </dd>
               </div>
-              <div className="typography-label-r-regular flex justify-between text-(color:--fg-neutral-secondary)">
-                <dt>매치 참가비</dt>
-                <dd className="m-0">
-                  {formatFee(payable.match.participationFee)}
-                </dd>
+              <div className="typography-label-r-regular grid gap-(--spacing-gap-micro) text-(color:--fg-neutral-tertiary)">
+                <div className="flex justify-between">
+                  <dt>매치 참가비</dt>
+                  <dd className="m-0">
+                    {formatFee(payable.match.participationFee)}
+                  </dd>
+                </div>
+                {matchingFee > 0 && (
+                  <div className="flex justify-between">
+                    <dt>매칭 수수료</dt>
+                    <dd className="m-0">{formatFee(matchingFee)}</dd>
+                  </div>
+                )}
               </div>
             </dl>
           </Section>
