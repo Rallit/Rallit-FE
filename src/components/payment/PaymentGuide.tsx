@@ -65,6 +65,8 @@ export function PaymentGuide({
   const hasAccount = Boolean(accountHolder && bankName && accountNumber);
   // 백엔드 배포 전에는 값이 없으므로 false일 때만 자리가 찬 것으로 본다.
   const seatFull = payment.seatAvailable === false;
+  // 계좌를 복사한 직후 자리가 찬 것으로 확인되면 복사 안내 대신 알린다.
+  const copiedButFull = seatFull && toast?.icon === checkIcon;
 
   async function copyAccount() {
     // 송금 직전이라 자리가 남았는지 다시 확인한다.
@@ -96,6 +98,8 @@ export function PaymentGuide({
       }
       if (error instanceof ApiError && error.code === "PAYMENT_INFO_REQUIRED") {
         setSubmitting(false);
+        // 다시 조회하지 못해 이 화면에 남아도 이유가 보이게 한다.
+        setToast({ message: "결제 정보를 먼저 입력해주세요", icon: alertIcon });
         onInfoRequired();
         return;
       }
@@ -247,8 +251,12 @@ export function PaymentGuide({
       )}
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom,0px))] z-20 mx-auto box-border flex max-w-[480px] justify-center px-(--unit-16)">
         <Toast
-          message={toast?.message ?? null}
-          icon={toast?.icon ?? alertIcon}
+          message={
+            copiedButFull
+              ? "자리가 찼어요. 송금하지 마세요"
+              : (toast?.message ?? null)
+          }
+          icon={copiedButFull ? alertIcon : (toast?.icon ?? alertIcon)}
           onDismiss={() => setToast(undefined)}
         />
       </div>
