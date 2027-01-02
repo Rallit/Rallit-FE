@@ -3,13 +3,11 @@ import type {
   MyApplicationStatus,
 } from "@/apis/matches.types";
 
-// 임시 문구: 환불 규정은 기획 확정 전, 시안 문구를 사용합니다.
 export const REFUND_POLICY = [
-  "경기 3일 전까지: 전액 환불",
-  "3일 전 ~ 당일: 50% 환불",
+  "참가 확정 전: 전액 환불",
+  "확정 후 경기 24시간 전까지: 전액 환불",
+  "확정 후 경기 24시간 이내: 환불 없음",
 ];
-export const FREE_CANCEL_NOTICE =
-  "호스트 수락 전에는 언제든 무료로 취소할 수 있어요.";
 export const APPLIED_TOAST = "호스트가 수락하면 알려드릴게요";
 
 // 임시 문구: 신청 불가 사유별 버튼 문구는 디자인 확정 전

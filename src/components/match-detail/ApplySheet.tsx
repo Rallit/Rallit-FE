@@ -7,10 +7,7 @@ import { BottomCTA } from "@/components/BottomCTA";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Checkbox } from "@/components/Checkbox";
 import { SummaryBox } from "@/components/SummaryBox";
-import {
-  FREE_CANCEL_NOTICE,
-  REFUND_POLICY,
-} from "@/features/match-detail/copy";
+import { REFUND_POLICY } from "@/features/match-detail/copy";
 import {
   formatMatchDate,
   formatGenderedMatchTypes,
@@ -78,7 +75,7 @@ export function ApplySheet({ match, onClose, onApplied }: ApplySheetProps) {
                 취소, 환불 규정
               </h3>
               <p className="typography-label-r-regular m-0 text-(color:--fg-neutral-secondary)">
-                {[...REFUND_POLICY, FREE_CANCEL_NOTICE].map((line) => (
+                {REFUND_POLICY.map((line) => (
                   <span key={line} className="block">
                     {line}
                   </span>
