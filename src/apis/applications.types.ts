@@ -13,6 +13,15 @@ export type ApplicationCancelReason =
   | "OTHER"
   | "MATCH_CANCELED";
 
+export type ApplicationExpireReason =
+  | "ACCEPT_DUE_PASSED"
+  | "PAYMENT_DUE_PASSED"
+  | "PAYMENT_NOT_RECEIVED"
+  | "MATCH_STARTED"
+  | "RECRUITMENT_FILLED"
+  | "RECRUITMENT_FILLED_AFTER_REPORT"
+  | "CONFIRMED_WITH_CURRENT_PLAYERS";
+
 export type MyApplication = {
   applicationId: number;
   applicationStatus: ApplicationStatus;
@@ -30,13 +39,14 @@ export type MyApplication = {
   areaName: string | null;
   courtThumbnailUrl: string | null;
   participationFee: number;
+  // 게스트가 입금하는 금액 (참가비 + 수수료)
+  paymentAmount: number;
   minNtrp: number | null;
   maxNtrp: number | null;
   currentParticipantCount: number;
   capacity: number;
   paymentDueAt: string | null;
-  // 아직 응답에 없다. 백엔드가 추가하면 카드에 랭킹 태그가 보인다.
-  ranked?: boolean;
+  ranked: boolean;
 };
 
 export type ApplicationPayment = {
@@ -73,8 +83,6 @@ export type PaymentInfoRequest = {
   // 하이픈 없이 숫자만 보낸다.
   phone: string;
   privacyAgreed: boolean;
-  thirdPartyAgreed: boolean;
-  paymentTermsAgreed: boolean;
   refundPolicyAgreed: boolean;
 };
 
@@ -84,6 +92,8 @@ export type ApplicationDetail = {
   status: ApplicationStatus;
   appliedAt: string;
   refundPolicyAgreedAt?: string;
+  // 경기 제안을 수락해 생긴 신청에만 있다. 이때 acceptedAt은 제안을 수락한 시각이다.
+  proposedAt?: string;
   acceptedAt?: string;
   paymentConfirmedAt?: string;
   match: {
@@ -93,6 +103,8 @@ export type ApplicationDetail = {
     startsAt: string;
     endsAt: string;
     participationFee: number;
+    // 게스트가 낼 금액. 참가비에 수수료가 더해져 있다.
+    paymentAmount: number;
     recruitmentDeadline: string;
     maleRecruitCount: number;
     femaleRecruitCount: number;
@@ -118,5 +130,11 @@ export type ApplicationDetail = {
   cancellation?: {
     reason?: ApplicationCancelReason;
     canceledAt: string;
+  };
+  // 만료된 신청에만 있다.
+  expiration?: {
+    reason: ApplicationExpireReason;
+    expiredAt: string;
+    paymentReportedAt?: string;
   };
 };

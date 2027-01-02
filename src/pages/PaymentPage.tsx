@@ -39,11 +39,7 @@ import radioIcon from "../../assets/icons/radio-selected.svg";
 import alertIcon from "../../assets/icons/toast-alert-round.svg";
 import upIcon from "../../assets/icons/up.svg";
 
-const AGREEMENTS = [
-  "(필수) 개인정보 수집·이용 동의",
-  "(필수) 개인정보 제 3자 정보 제공 동의",
-  "(필수) 결제 서비스 이용약관 동의",
-];
+const AGREEMENTS = ["(필수) 개인정보 수집·이용 동의"];
 
 const FORM_ID = "payment-form";
 
@@ -125,8 +121,6 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
         name: name.trim(),
         phone,
         privacyAgreed: paymentAgreed,
-        thirdPartyAgreed: paymentAgreed,
-        paymentTermsAgreed: paymentAgreed,
         refundPolicyAgreed: refundAgreed,
       });
       // 입금자명이 채워진 상세를 다시 받으면 입금 안내로 바뀐다.
@@ -156,6 +150,10 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
     state.error.status === 404;
   const payable = detail && !closed ? detail : null;
   const seatFull = payable?.payment?.seatAvailable === false;
+  // 서버가 주는 입금 금액과 참가비의 차이가 수수료다.
+  const matchingFee = payable?.payment
+    ? payable.payment.amount - payable.match.participationFee
+    : 0;
 
   // 결제 정보를 이미 입력했으면 입금 안내를 보여준다.
   if (payable?.payment?.payerName) {
@@ -208,7 +206,7 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
             </div>
           )}
 
-          <Section title="매치 정보">
+          <Section title="매치 정보" tight>
             <MatchSummary match={payable.match} />
           </Section>
 
@@ -265,11 +263,19 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
                   {formatFee(payable.payment?.amount ?? 0)}
                 </dd>
               </div>
-              <div className="typography-label-r-regular flex justify-between text-(color:--fg-neutral-secondary)">
-                <dt>매치 참가비</dt>
-                <dd className="m-0">
-                  {formatFee(payable.match.participationFee)}
-                </dd>
+              <div className="typography-label-r-regular grid gap-(--spacing-gap-micro) text-(color:--fg-neutral-tertiary)">
+                <div className="flex justify-between">
+                  <dt>매치 참가비</dt>
+                  <dd className="m-0">
+                    {formatFee(payable.match.participationFee)}
+                  </dd>
+                </div>
+                {matchingFee > 0 && (
+                  <div className="flex justify-between">
+                    <dt>매칭 수수료</dt>
+                    <dd className="m-0">{formatFee(matchingFee)}</dd>
+                  </div>
+                )}
               </div>
             </dl>
           </Section>
@@ -367,13 +373,14 @@ function MatchSummary({ match }: { match: ApplicationDetail["match"] }) {
 type SectionProps = {
   title?: string;
   divided?: boolean;
+  tight?: boolean;
   children: React.ReactNode;
 };
 
-function Section({ title, divided, children }: SectionProps) {
+function Section({ title, divided, tight, children }: SectionProps) {
   return (
     <section
-      className={`grid gap-(--spacing-gap-large) py-(--spacing-padding-large-plus) ${divided ? "-mx-(--unit-16) border-0 border-t-8 border-solid border-(--border-neutral-weak) px-(--unit-16)" : ""}`}
+      className={`grid py-(--spacing-padding-large-plus) ${tight ? "gap-(--spacing-gap-small)" : "gap-(--spacing-gap-large)"} ${divided ? "-mx-(--unit-16) border-0 border-t-8 border-solid border-(--border-neutral-weak) px-(--unit-16)" : ""}`}
     >
       {title && <h2 className="typography-body-bold m-0">{title}</h2>}
       {children}

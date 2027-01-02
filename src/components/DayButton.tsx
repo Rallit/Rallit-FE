@@ -20,10 +20,6 @@ export function DayButton({
   className,
   ...props
 }: DayButtonProps) {
-  const dayStyle =
-    selected && !today
-      ? "typography-label-l-bold"
-      : "typography-label-l-medium";
   const captionColor = selected
     ? "text-(color:--fg-neutral-inverse)"
     : today
@@ -37,7 +33,7 @@ export function DayButton({
       aria-pressed={selected}
       aria-current={today ? "date" : undefined}
       className={[
-        "relative box-border flex h-15 w-12 shrink-0 cursor-pointer appearance-none flex-col items-center justify-center rounded-(--radius-medium) border-0 px-0 py-(--spacing-padding-small) disabled:cursor-default",
+        "relative box-border flex h-15 w-12 shrink-0 cursor-pointer appearance-none flex-col items-center justify-start rounded-(--radius-medium) border-0 px-0 py-(--spacing-padding-small) disabled:cursor-default",
         selected
           ? "bg-(--bg-secondary-default) text-(color:--fg-neutral-inverse)"
           : "bg-(--bg-neutral-default) text-(color:--fg-neutral-secondary)",
@@ -46,7 +42,7 @@ export function DayButton({
         .filter(Boolean)
         .join(" ")}
     >
-      <span className={dayStyle}>{day}</span>
+      <span className="typography-label-l-medium">{day}</span>
       <span className={`typography-caption-r-medium ${captionColor}`}>
         {today ? "오늘" : weekday}
       </span>

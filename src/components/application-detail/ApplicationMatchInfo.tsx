@@ -6,7 +6,7 @@ import {
   formatMatchTypes,
   formatTimeRange,
 } from "@/features/match-detail/format";
-import forwardIcon from "../../../assets/icons/forward.svg";
+import forwardIcon from "../../../assets/icons/forward-subtle.svg";
 
 type ApplicationMatchInfoProps = {
   match: ApplicationDetail["match"];
@@ -26,6 +26,8 @@ export function ApplicationMatchInfo({
           <IconButton
             aria-label="매치 상세 보기"
             icon={forwardIcon}
+            iconColor="var(--fg-neutral-default)"
+            size="small"
             onClick={onOpen}
             className="-m-3"
           />

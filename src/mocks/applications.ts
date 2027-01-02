@@ -1,5 +1,6 @@
 import type {
   ApplicationDetail,
+  ApplicationExpireReason,
   MyApplication,
 } from "@/apis/applications.types";
 import { ApiError } from "@/apis/client";
@@ -28,11 +29,13 @@ function createApplication(sample: Sample): MyApplication {
     areaName: "마포구",
     courtThumbnailUrl: null,
     participationFee: 20000,
+    paymentAmount: 21000,
     minNtrp: 2,
     maxNtrp: null,
     currentParticipantCount: 2,
     capacity: 4,
     paymentDueAt: null,
+    ranked: false,
     ...sample,
   };
 }
@@ -102,6 +105,14 @@ const mockApplications: MyApplication[] = [
     startsAt: mockDateTime(6, 18),
     paymentDueAt: mockDateTime(5, 18),
   }),
+  // 경기 제안을 수락해 생긴 신청
+  createApplication({
+    applicationId: 109,
+    applicationStatus: "PAYMENT_PENDING",
+    matchId: 17,
+    startsAt: mockDateTime(7, 14),
+    paymentDueAt: mockDateTime(6, 14),
+  }),
 ];
 
 // 서버처럼 최근에 끝난 신청부터 둔다.
@@ -131,6 +142,46 @@ const mockClosedApplications: MyApplication[] = [
     startsAt: mockDateTime(1, 19),
     closedAt: mockDateTime(-2, 19),
     courtName: "망원한강공원 테니스장",
+  }),
+  createApplication({
+    applicationId: 205,
+    applicationStatus: "EXPIRED",
+    matchId: 18,
+    startsAt: mockDateTime(2, 14),
+    closedAt: mockDateTime(-2, 18),
+    courtName: "난지 테니스장",
+  }),
+  createApplication({
+    applicationId: 206,
+    applicationStatus: "EXPIRED",
+    matchId: 19,
+    startsAt: mockDateTime(2, 16),
+    closedAt: mockDateTime(-2, 17),
+    courtName: "월드컵공원 테니스장",
+  }),
+  createApplication({
+    applicationId: 207,
+    applicationStatus: "EXPIRED",
+    matchId: 20,
+    startsAt: mockDateTime(2, 18),
+    closedAt: mockDateTime(-2, 16),
+    courtName: "효창공원 테니스장",
+  }),
+  createApplication({
+    applicationId: 208,
+    applicationStatus: "EXPIRED",
+    matchId: 21,
+    startsAt: mockDateTime(2, 12),
+    closedAt: mockDateTime(-2, 15),
+    courtName: "잠실 테니스장",
+  }),
+  createApplication({
+    applicationId: 209,
+    applicationStatus: "EXPIRED",
+    matchId: 22,
+    startsAt: mockDateTime(2, 20),
+    closedAt: mockDateTime(-2, 14),
+    courtName: "장충 테니스장",
   }),
   createApplication({
     applicationId: 203,
@@ -169,21 +220,44 @@ const mockFullSeatIds = new Set([106, 108]);
 // 입금 완료를 알리면 만료되는 신청. 107은 화면을 보는 사이에 자리가 찬다.
 const mockExpiringIds = new Set([106, 107]);
 
+const mockExpirations = new Map<
+  number,
+  { reason: ApplicationExpireReason; paymentReportedAt?: string }
+>([
+  [202, { reason: "RECRUITMENT_FILLED" }],
+  [
+    205,
+    {
+      reason: "RECRUITMENT_FILLED_AFTER_REPORT",
+      paymentReportedAt: mockDateTime(-2, 14),
+    },
+  ],
+  [206, { reason: "ACCEPT_DUE_PASSED" }],
+  [207, { reason: "PAYMENT_DUE_PASSED" }],
+  [208, { reason: "CONFIRMED_WITH_CURRENT_PLAYERS" }],
+  [209, { reason: "PAYMENT_NOT_RECEIVED" }],
+]);
+
 function toDetail(item: MyApplication): ApplicationDetail {
   const status = item.applicationStatus;
+  const expiration = mockExpirations.get(item.applicationId);
   const accepted =
     status === "PAYMENT_PENDING" ||
     status === "PAYMENT_REPORTED" ||
     status === "CONFIRMED" ||
     // 수락된 뒤 만료된 신청에도 수락 시각이 남는다.
-    status === "EXPIRED";
+    (status === "EXPIRED" && expiration?.reason !== "ACCEPT_DUE_PASSED");
   const host = { userId: 1, nickname: "호스트 A", profileImageUrl: null };
 
   return {
     applicationId: item.applicationId,
     status,
     appliedAt: item.appliedAt,
-    ...(accepted && { acceptedAt: mockDateTime(-1, 12) }),
+    ...(item.applicationId === 109 && { proposedAt: item.appliedAt }),
+    // 만료된 신청은 만료 시각(2일 전)보다 먼저 수락한 것으로 둔다.
+    ...(accepted && {
+      acceptedAt: mockDateTime(status === "EXPIRED" ? -2 : -1, 12),
+    }),
     ...(status === "CONFIRMED" && {
       paymentConfirmedAt: mockDateTime(-1, 15),
       participants: [
@@ -205,6 +279,7 @@ function toDetail(item: MyApplication): ApplicationDetail {
       startsAt: item.startsAt,
       endsAt: item.endsAt,
       participationFee: item.participationFee,
+      paymentAmount: item.paymentAmount,
       recruitmentDeadline: item.startsAt,
       maleRecruitCount: 2,
       femaleRecruitCount: 2,
@@ -228,7 +303,7 @@ function toDetail(item: MyApplication): ApplicationDetail {
     host: { ...host, ntrp: 3 },
     ...((status === "PAYMENT_PENDING" || status === "PAYMENT_REPORTED") && {
       payment: {
-        amount: item.participationFee,
+        amount: item.paymentAmount,
         paymentDueAt: item.paymentDueAt ?? mockDateTime(1, 12),
         bankName: "카카오뱅크",
         accountNumber: "3333-01-1234567",
@@ -245,6 +320,9 @@ function toDetail(item: MyApplication): ApplicationDetail {
           paymentReportedAt: mockDateTime(-1, 14),
         }),
       },
+    }),
+    ...(expiration && {
+      expiration: { ...expiration, expiredAt: item.closedAt ?? "" },
     }),
     ...(status === "CANCELED" && {
       cancellation: {
@@ -332,6 +410,10 @@ export function reportMockPayment(applicationId: number) {
   const item = findPaymentPending(applicationId);
   getMockPayer(applicationId);
   if (mockExpiringIds.has(applicationId)) {
+    mockExpirations.set(applicationId, {
+      reason: "RECRUITMENT_FILLED_AFTER_REPORT",
+      paymentReportedAt: new Date().toISOString(),
+    });
     closeMockApplication(applicationId, "EXPIRED");
     return { status: "EXPIRED" as const };
   }

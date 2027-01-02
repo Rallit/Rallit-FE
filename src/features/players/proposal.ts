@@ -105,7 +105,11 @@ export function getEndedProposalCopy(
 export function toProposalMatches(matches: readonly ProposableMatch[]) {
   return matches.map(({ proposalBlockReason: reason, ...match }) => ({
     matchId: match.matchId,
-    card: { ...toHomeMatch(match), region: match.areaName ?? undefined },
+    card: {
+      ...toHomeMatch(match),
+      region: match.areaName ?? undefined,
+      price: match.participationFee, // 내가 연 매치라 수수료를 넣지 않습니다.
+    },
     blockedMessage: reason
       ? (BLOCKED_CARD_MESSAGES[reason] ?? PROPOSAL_ERROR_MESSAGES[reason])
       : undefined,

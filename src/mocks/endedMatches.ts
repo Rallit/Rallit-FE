@@ -49,6 +49,7 @@ export function getMockFinishedMatches(): FinishedMatch[] {
         areaName: null,
         courtThumbnailUrl: null,
         participationFee: 20000,
+        paymentAmount: 21000,
         minNtrp: null,
         maxNtrp: null,
         currentParticipantCount: 4,
