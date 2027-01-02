@@ -1,9 +1,10 @@
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import forwardIcon from "../../assets/icons/forward.svg";
 import proposalReceivedIcon from "../../assets/icons/proposal-received.svg";
 import proposalSentIcon from "../../assets/icons/proposal-sent.svg";
 import profilePlaceholder from "../../assets/images/host-applicant-placeholder.png";
 import { Profile } from "@/components/Profile";
+import { RankingTab } from "@/components/ranking/RankingTab";
 import { useProposalCounts } from "@/hooks/useProposalCounts";
 
 const proposalCards = [
@@ -11,7 +12,7 @@ const proposalCards = [
   { key: "sent", label: "보낸 제안", icon: proposalSentIcon },
 ] as const;
 
-export default function PlayersPage() {
+function SocialTab() {
   const navigate = useNavigate();
   const counts = useProposalCounts();
   return (
@@ -86,4 +87,9 @@ export default function PlayersPage() {
       </section>
     </div>
   );
+}
+
+export default function PlayersPage() {
+  const [searchParams] = useSearchParams();
+  return searchParams.get("tab") === "ranking" ? <RankingTab /> : <SocialTab />;
 }
