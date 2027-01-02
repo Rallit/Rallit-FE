@@ -10,6 +10,12 @@ import type {
 // 목 로그인 회원(apis/auth.mock.ts)의 ID입니다.
 const MY_ID = 1;
 
+// 월간과 주간에서 같은 회원은 ID도 같게, 월간 순서로 정합니다.
+const playerIdOf = (nickname: string) =>
+  nickname === "나"
+    ? MY_ID
+    : 201 + entries.MONTH.findIndex(([name]) => name === nickname);
+
 type Entry = [
   nickname: string,
   ntrp: RankingPlayer["ntrp"],
@@ -49,8 +55,8 @@ function rankPlayers(
   sort: RankingSort,
 ): RankingPlayer[] {
   const players = entries[period].map(
-    ([nickname, ntrp, wins, losses, points, rankChange], index) => ({
-      userId: nickname === "나" ? MY_ID : 201 + index,
+    ([nickname, ntrp, wins, losses, points, rankChange]) => ({
+      userId: playerIdOf(nickname),
       nickname,
       profileImageUrl: null,
       ntrp,
