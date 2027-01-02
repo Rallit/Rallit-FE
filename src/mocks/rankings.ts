@@ -55,6 +55,7 @@ function rankPlayers(
       profileImageUrl: null,
       ntrp,
       wins,
+      draws: 0,
       losses,
       points,
       rankChange,
@@ -89,13 +90,14 @@ export function createMockRankings(
 export function createMockMyRanking(period: RankingPeriod): MyRanking {
   const ranked = rankPlayers(period, "POINTS");
   const mine = ranked.findIndex((player) => player.userId === MY_ID);
-  const { rank, rankChange, points, wins, losses } = ranked[mine];
+  const { rank, rankChange, points, wins, draws, losses } = ranked[mine];
 
   return {
     rank,
     rankChange,
     points,
     wins,
+    draws,
     losses,
     winRate: Math.round((wins / (wins + losses)) * 100),
     matchCount: wins + losses,

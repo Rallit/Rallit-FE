@@ -12,6 +12,7 @@ export type RankingPlayer = {
   profileImageUrl: string | null;
   ntrp: Player["ntrp"];
   wins: number;
+  draws: number;
   losses: number;
   points: number;
 };
@@ -30,6 +31,7 @@ export type MyRanking = {
   rankChange: number | null;
   points: number;
   wins: number;
+  draws: number;
   losses: number;
   // 승과 패가 없으면 null입니다.
   winRate: number | null;

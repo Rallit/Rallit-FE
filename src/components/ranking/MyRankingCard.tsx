@@ -1,7 +1,7 @@
 import type { MyRanking, RankingPeriod } from "@/apis/rankings.types";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { Profile } from "@/components/Profile";
-import { formatRankChange } from "@/features/ranking/format";
+import { formatRankChange, formatRecord } from "@/features/ranking/format";
 import { useAuthContext } from "@/hooks/useAuthContext";
 import { useMyRanking } from "@/hooks/useMyRanking";
 import { useSignedImage } from "@/hooks/useSignedImage";
@@ -17,7 +17,7 @@ function MyRankingContent({ ranking }: { ranking: MyRanking }) {
   const { rank, rankChange, points, pointsToNextRank } = ranking;
   const change = formatRankChange(rankChange);
   const stats = [
-    { label: "전적", value: `${ranking.wins}승 ${ranking.losses}패` },
+    { label: "전적", value: formatRecord(ranking) },
     { label: "승률", value: `${ranking.winRate ?? 0}%` },
     { label: "참여", value: `${ranking.matchCount}경기` },
     {
