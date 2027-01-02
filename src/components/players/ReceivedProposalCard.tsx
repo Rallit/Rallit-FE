@@ -86,7 +86,7 @@ export function ReceivedProposalCard({
         <Divider orientation="vertical" length={16} className="h-3!" />
         <span>{formatGenderedMatchTypes(match)}</span>
         <Divider orientation="vertical" length={16} className="h-3!" />
-        <span>1인 {formatPrice(match.participationFee)}</span>
+        <span>1인 {formatPrice(match.paymentAmount)}</span>
         <Divider orientation="vertical" length={16} className="h-3!" />
         <span className="flex items-center gap-(--spacing-gap-micro)">
           <span className="sr-only">참가자 {participants.length}명</span>

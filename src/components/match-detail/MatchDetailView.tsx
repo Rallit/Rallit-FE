@@ -10,6 +10,7 @@ import { CourtImage } from "@/components/CourtImage";
 import { Divider } from "@/components/Divider";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
+import { useAuthContext } from "@/hooks/useAuthContext";
 import { useSignedImage } from "@/hooks/useSignedImage";
 import { ProfileCard } from "@/components/ProfileCard";
 import { PageLayout } from "@/components/layout/PageLayout";
@@ -48,6 +49,7 @@ export function MatchDetailView({
   onBack,
   sheet,
 }: MatchDetailViewProps) {
+  const { authState } = useAuthContext();
   const [retryCount, setRetryCount] = useState(0);
   const [result, setResult] = useState<DetailResult>();
   const requestKey = `${matchId}:${retryCount}`;
@@ -98,6 +100,9 @@ export function MatchDetailView({
     match?.myApplicationStatus ?? (applied ? "PENDING" : null);
   const ineligibleMessage =
     match && !sheet ? getIneligibleMessage(match.applicationBlockReason) : null;
+  const isHost =
+    authState.status === "authenticated" &&
+    authState.user.id === match?.host.userId;
   const hostImage = useSignedImage(match?.host.profileImageUrl);
 
   return (
@@ -108,7 +113,9 @@ export function MatchDetailView({
           <div className="flex items-center gap-(--spacing-gap-large) border-0 border-t border-solid border-(--border-neutral-default) p-(--spacing-padding-large)">
             <div className="flex w-[113px] shrink-0 flex-col gap-(--spacing-gap-micro)">
               <p className="typography-heading-bold m-0 text-(color:--fg-neutral-default)">
-                {formatPrice(match.participationFee)}
+                {formatPrice(
+                  isHost ? match.participationFee : match.paymentAmount,
+                )}
               </p>
               <p className="typography-caption-r-medium m-0 text-(color:--fg-neutral-tertiary)">
                 호스트 수락 후 입금 안내

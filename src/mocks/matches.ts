@@ -30,6 +30,7 @@ const items = formats.map((format, index): MatchListItem => ({
   areaName: null,
   courtThumbnailUrl: null,
   participationFee: 20000,
+  paymentAmount: 21000,
   minNtrp: 3,
   maxNtrp: null,
   currentParticipantCount: 2,
