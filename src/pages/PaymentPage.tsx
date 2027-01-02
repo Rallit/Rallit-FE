@@ -39,11 +39,7 @@ import radioIcon from "../../assets/icons/radio-selected.svg";
 import alertIcon from "../../assets/icons/toast-alert-round.svg";
 import upIcon from "../../assets/icons/up.svg";
 
-const AGREEMENTS = [
-  "(필수) 개인정보 수집·이용 동의",
-  "(필수) 개인정보 제 3자 정보 제공 동의",
-  "(필수) 결제 서비스 이용약관 동의",
-];
+const AGREEMENTS = ["(필수) 개인정보 수집·이용 동의"];
 
 const FORM_ID = "payment-form";
 
@@ -125,8 +121,6 @@ function PaymentLoader({ applicationId }: { applicationId: number }) {
         name: name.trim(),
         phone,
         privacyAgreed: paymentAgreed,
-        thirdPartyAgreed: paymentAgreed,
-        paymentTermsAgreed: paymentAgreed,
         refundPolicyAgreed: refundAgreed,
       });
       // 입금자명이 채워진 상세를 다시 받으면 입금 안내로 바뀐다.
