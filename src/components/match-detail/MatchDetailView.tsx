@@ -111,14 +111,16 @@ export function MatchDetailView({
         sheet ??
         (match && (
           <div className="flex items-center gap-(--spacing-gap-large) border-0 border-t border-solid border-(--border-neutral-default) p-(--spacing-padding-large)">
-            <div className="flex w-[113px] shrink-0 flex-col gap-(--spacing-gap-micro)">
+            <div className="flex min-w-[113px] shrink-0 flex-col gap-(--spacing-gap-micro) whitespace-nowrap">
               <p className="typography-heading-bold m-0 text-(color:--fg-neutral-default)">
                 {formatPrice(
                   isHost ? match.participationFee : match.paymentAmount,
                 )}
               </p>
               <p className="typography-caption-r-medium m-0 text-(color:--fg-neutral-tertiary)">
-                호스트 수락 후 입금 안내
+                {isHost
+                  ? "참가비"
+                  : `매칭 수수료 ${formatPrice(match.paymentAmount - match.participationFee)} 포함`}
               </p>
             </div>
             <ActionButton
