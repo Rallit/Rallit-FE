@@ -32,6 +32,8 @@ export type PlayerProfile = RecentPlayer &
     rankBadge: { month: number; rank: number } | null;
     // 나와 겨룬 전적입니다. 내 프로필이면 null입니다.
     headToHead: { myWins: number; draws: number; myLosses: number } | null;
+    // 내 프로필이면 언제나 false입니다.
+    favorite: boolean;
   };
 
 export type PlayerFilter = {

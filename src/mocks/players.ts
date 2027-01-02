@@ -53,7 +53,7 @@ export const mockRecentPlayers: RecentPlayer[] = [
 ];
 
 // 상태 한 줄의 다섯 가지 모습(연승, 상승, 하락, 순위, 순위 없음)을 모두 볼 수 있습니다.
-export const mockFavoritePlayers: FavoritePlayer[] = (
+let mockFavoritePlayers: FavoritePlayer[] = (
   [
     ["하린", 1, 1, 4],
     ["민준", 2, -1, 1],
@@ -70,6 +70,38 @@ export const mockFavoritePlayers: FavoritePlayer[] = (
   rankChange,
   winStreak,
 }));
+
+export function getMockFavoritePlayers() {
+  return mockFavoritePlayers;
+}
+
+export function setMockFavoritePlayer(userId: number, favorite: boolean) {
+  const others = mockFavoritePlayers.filter(
+    (player) => player.userId !== userId,
+  );
+  const { nickname, profileImageUrl } = findMockPlayer(userId);
+  mockFavoritePlayers = favorite
+    ? [
+        ...others,
+        {
+          userId,
+          nickname,
+          profileImageUrl,
+          rank: null,
+          rankChange: null,
+          winStreak: 0,
+        },
+      ]
+    : others;
+}
+
+function findMockPlayer(userId: number) {
+  return (
+    [...mockRecentPlayers, ...mockPlayers].find(
+      (player) => player.userId === userId,
+    ) ?? mockPlayers[0]
+  );
+}
 
 export function createMockPlayerPage(
   filter: PlayerFilter,
@@ -122,15 +154,13 @@ function createMockMyProfile(): PlayerProfile {
     ageGroup: "TWENTIES",
     rankBadge: { month: lastMonth, rank: 12 },
     headToHead: null,
+    favorite: false,
   };
 }
 
 export function createMockPlayerProfile(userId: number): PlayerProfile {
   if (userId === 1) return createMockMyProfile();
-  const player =
-    [...mockRecentPlayers, ...mockPlayers].find(
-      (candidate) => candidate.userId === userId,
-    ) ?? mockPlayers[0];
+  const player = findMockPlayer(userId);
   // 배지와 나와의 전적이 없는 모습은 ID가 짝수인 회원에서 볼 수 있습니다.
   const hasRecord = userId % 2 === 1;
 
@@ -144,6 +174,7 @@ export function createMockPlayerProfile(userId: number): PlayerProfile {
     ageGroup: "TWENTIES",
     rankBadge: hasRecord ? { month: lastMonth, rank: 3 } : null,
     headToHead: hasRecord ? { myWins: 1, draws: 0, myLosses: 1 } : null,
+    favorite: mockFavoritePlayers.some((player) => player.userId === userId),
   };
 }
 

@@ -3,13 +3,14 @@ import { ActionButton } from "@/components/ActionButton";
 import { Header } from "@/components/Header";
 import { MatchLoadError } from "@/components/home/MatchLoadError";
 import { IconButton } from "@/components/IconButton";
+import { useAuthContext } from "@/hooks/useAuthContext";
 import { useHostedMatchCount } from "@/hooks/useHostedMatchCount";
 import { usePlayerProfile } from "@/hooks/usePlayerProfile";
+import { FavoriteButton } from "./FavoriteButton";
 import { PlayerProfileCard } from "./PlayerProfileCard";
 import { PlayerProfileSkeleton } from "./PlayerProfileSkeleton";
 import { PlayerRankingCard } from "./PlayerRankingCard";
 import forwardIcon from "../../../assets/icons/forward.svg";
-import likeIcon from "../../../assets/icons/like.svg";
 import reportIcon from "../../../assets/icons/report.svg";
 
 type PlayerProfileSheetProps = {
@@ -17,6 +18,7 @@ type PlayerProfileSheetProps = {
   onClose: () => void;
   onPropose: () => void;
   onOpenHostedMatches: () => void;
+  onFavoriteFailed: () => void;
   children?: ReactNode;
 };
 
@@ -25,10 +27,14 @@ export function PlayerProfileSheet({
   onClose,
   onPropose,
   onOpenHostedMatches,
+  onFavoriteFailed,
   children,
 }: PlayerProfileSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closed = useRef(false);
+  const { authState } = useAuthContext();
+  const isMe =
+    authState.status === "authenticated" && authState.user.id === userId;
   const { state, retry } = usePlayerProfile(userId);
   // 프로필 응답에 호스팅 매치 건수가 없어 따로 조회합니다.
   const hostedCount = useHostedMatchCount(userId);
@@ -105,12 +111,12 @@ export function PlayerProfileSheet({
               profile={state.profile}
               label="플레이어 정보"
               headerAction={
-                <IconButton
-                  aria-label="찜하기"
-                  icon={likeIcon}
-                  disabled
-                  className="-m-2.5"
-                />
+                !isMe && (
+                  <FavoriteButton
+                    player={state.profile}
+                    onFailed={onFavoriteFailed}
+                  />
+                )
               }
             >
               {state.profile.proposalAvailable && (
