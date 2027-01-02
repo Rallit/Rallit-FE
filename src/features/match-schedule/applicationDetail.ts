@@ -71,6 +71,15 @@ export function isCanceledByHost({ status, cancellation }: ApplicationDetail) {
   return status === "CANCELED" && cancellation?.reason === "MATCH_CANCELED";
 }
 
+// 결제 정보를 입력해 송금만 남은 상태. 자리가 찬 신청은 제외한다.
+export function isAwaitingDeposit({ status, payment }: ApplicationDetail) {
+  return (
+    status === "PAYMENT_PENDING" &&
+    Boolean(payment?.payerName) &&
+    payment?.seatAvailable !== false
+  );
+}
+
 export function getApplicationSummary(detail: ApplicationDetail): Summary {
   switch (detail.status) {
     case "PENDING":
@@ -88,6 +97,14 @@ export function getApplicationSummary(detail: ApplicationDetail): Summary {
           variant: "neutral",
           title: "자리가 모두 찼어요",
           description: "지금은 참가비를 송금하지 마세요",
+        };
+      }
+      if (isAwaitingDeposit(detail)) {
+        return {
+          badge: "입금 대기",
+          variant: "neutral",
+          title: "호스트가 매치를 수락했어요",
+          description: "입금 기한까지 참가비를 송금해 주세요.",
         };
       }
       return {
@@ -148,12 +165,10 @@ export type ApplicationStep = {
 };
 
 // 진행 단계는 확정 전의 신청에만 보여준다.
-export function getApplicationSteps({
-  status,
-  appliedAt,
-  acceptedAt,
-  payment,
-}: ApplicationDetail): ApplicationStep[] | null {
+export function getApplicationSteps(
+  detail: ApplicationDetail,
+): ApplicationStep[] | null {
+  const { status, appliedAt, acceptedAt, payment } = detail;
   if (
     status !== "PENDING" &&
     status !== "PAYMENT_PENDING" &&
@@ -171,7 +186,11 @@ export function getApplicationSteps({
   return [
     step("참가 신청", true, appliedAt),
     step("호스트의 수락", status !== "PENDING", acceptedAt),
-    step(reported ? "입금" : "결제", reported, payment?.paymentReportedAt),
+    step(
+      reported || isAwaitingDeposit(detail) ? "입금 확인 요청" : "결제",
+      reported,
+      payment?.paymentReportedAt,
+    ),
     step("참가확정", false),
   ];
 }

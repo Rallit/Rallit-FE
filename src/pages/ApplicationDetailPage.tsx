@@ -5,6 +5,8 @@ import type { ApplicationDetail } from "@/apis/applications.types";
 import { ApplicationMatchInfo } from "@/components/application-detail/ApplicationMatchInfo";
 import { ApplicationSteps } from "@/components/application-detail/ApplicationSteps";
 import { HostCancellationCard } from "@/components/application-detail/HostCancellationCard";
+import { PaymentStatusCard } from "@/components/application-detail/PaymentStatusCard";
+import { ActionButton } from "@/components/ActionButton";
 import { Badge } from "@/components/Badge";
 import { BottomCTA } from "@/components/BottomCTA";
 import { Dialog } from "@/components/Dialog";
@@ -22,10 +24,13 @@ import {
   getApplicationSummary,
   getCancelErrorMessage,
   getPaymentPath,
+  isAwaitingDeposit,
   isCanceledByHost,
 } from "@/features/match-schedule/applicationDetail";
 import {
   clearPaymentNotice,
+  formatDueDateTime,
+  formatFee,
   peekPaymentNotice,
 } from "@/features/match-schedule/payment";
 import { SCHEDULE_PENDING_PATH } from "@/features/match-schedule/schedule";
@@ -107,29 +112,53 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
     Date.parse(pendingPayment.paymentDueAt) > state.now &&
     (!seatFull || Boolean(pendingPayment.payerName));
 
+  function openPayment() {
+    void navigate(getPaymentPath(applicationId), {
+      state: { fromDetail: true },
+    });
+  }
+
+  let footer = null;
+  if (canPay && seatFull) {
+    footer = (
+      <div className="py-(--spacing-padding-large)">
+        <BottomCTA
+          primaryAction={{
+            children: "입금 안내 보기",
+            onClick: openPayment,
+          }}
+        />
+      </div>
+    );
+  } else if (canPay && !isAwaitingDeposit(state.data)) {
+    // 결제 정보를 입력한 뒤에는 본문의 입금 안내 상자에서 입금하러 간다.
+    footer = (
+      <div className="flex items-center gap-(--spacing-gap-large) border-0 border-t border-solid border-(--border-neutral-default) p-(--spacing-padding-large)">
+        <div className="grid w-[113px] shrink-0 gap-(--spacing-gap-micro)">
+          <p className="typography-heading-bold m-0">
+            {formatFee(state.data.match.participationFee)}
+          </p>
+          <p className="typography-caption-r-medium m-0 text-(color:--fg-neutral-tertiary)">
+            참가비
+          </p>
+        </div>
+        <ActionButton size="M" className="flex-1" onClick={openPayment}>
+          참가하기
+        </ActionButton>
+      </div>
+    );
+  }
+
   return (
     <PageLayout
       header={<Header variant="subpage" title="현황" onBack={goBack} />}
-      footer={
-        canPay && (
-          <div className="py-(--spacing-padding-large)">
-            <BottomCTA
-              primaryAction={{
-                children: seatFull ? "입금 안내 보기" : "참가하기",
-                onClick: () =>
-                  void navigate(getPaymentPath(applicationId), {
-                    state: { fromDetail: true },
-                  }),
-              }}
-            />
-          </div>
-        )
-      }
+      footer={footer}
     >
       {state.status === "success" ? (
         <ApplicationDetailView
           detail={state.data}
           now={state.now}
+          onPay={canPay ? openPayment : undefined}
           onCancel={() => {
             setErrorMessage(null);
             setDialogOpen(true);
@@ -190,20 +219,24 @@ function ApplicationDetailLoader({ applicationId }: { applicationId: number }) {
 type ApplicationDetailViewProps = {
   detail: ApplicationDetail;
   now: number;
+  // 입금 기한이 지나면 넘기지 않는다.
+  onPay?: () => void;
   onCancel: () => void;
 };
 
 function ApplicationDetailView({
   detail,
   now,
+  onPay,
   onCancel,
 }: ApplicationDetailViewProps) {
   const navigate = useNavigate();
   const { match, host, payment, status } = detail;
   const summary = getApplicationSummary(detail);
   const steps = getApplicationSteps(detail);
+  const awaitingDeposit = isAwaitingDeposit(detail);
   const remaining =
-    status === "PAYMENT_PENDING" && payment
+    status === "PAYMENT_PENDING" && payment && !awaitingDeposit
       ? formatRemaining(payment.paymentDueAt, now)
       : null;
   // 자리를 잡았거나 만료, 호스트 취소로 끝난 신청은 언제든 조회되고
@@ -239,6 +272,52 @@ function ApplicationDetailView({
       </section>
 
       {steps && <ApplicationSteps steps={steps} />}
+
+      {awaitingDeposit && payment && (
+        <PaymentStatusCard
+          title="입금 안내"
+          rows={[
+            {
+              label: "입금할 금액",
+              value: formatFee(payment.amount),
+              strong: true,
+            },
+            {
+              label: "입금 기한",
+              value: formatDueDateTime(payment.paymentDueAt),
+            },
+          ]}
+          notice="입금 확인 전에는 참가 자리가 확보되지 않아요"
+        >
+          {onPay && (
+            <ActionButton fullWidth onClick={onPay}>
+              입금하기
+            </ActionButton>
+          )}
+        </PaymentStatusCard>
+      )}
+
+      {status === "PAYMENT_REPORTED" && payment && (
+        <PaymentStatusCard
+          title="입금 안내"
+          rows={[
+            {
+              label: "입금 요청 금액",
+              value: formatFee(payment.amount),
+              strong: true,
+            },
+            {
+              label: "입금 상태",
+              value: (
+                <Badge variant="blue" fitContent>
+                  입금 확인 중
+                </Badge>
+              ),
+            },
+          ]}
+          notice="입금 확인이 완료될 때까지 중복 입금하지 않도록 주의해 주세요"
+        />
+      )}
 
       {isCanceledByHost(detail) && match.cancellation && (
         <HostCancellationCard host={host} cancellation={match.cancellation} />
